@@ -1,0 +1,656 @@
+---
+title: "ML Fundamentals and Model Evaluation"
+subtitle: "Understanding How Machine Learning Models Work"
+format: revealjs
+---
+
+## ML Fundamentals {.title-slide}
+
+**Understanding How Machine Learning Models Work**
+
+ISM6251 | Week 4 - Part A
+Training • Evaluation • Validation
+
+## Learning Objectives
+
+::: {.callout-note}
+**By the end of this section, you will be able to:**
+:::
+
+- Understand the supervised learning workflow
+- Split data appropriately for training and testing
+- Evaluate model performance using appropriate metrics
+- Recognize and prevent overfitting and underfitting
+- Apply cross-validation techniques
+- Understand bias-variance tradeoff
+
+# The Supervised Learning Workflow
+
+## Supervised Learning Process
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### The Goal
+
+Given input features **X** and target **y**, learn a function **f** such that:
+
+**y = f(X)**
+
+Then use **f** to predict **y** for new, unseen **X**.
+
+### Components
+
+- **Training Data:** Examples with known outcomes
+- **Model/Algorithm:** Learning method (linear regression, decision tree, etc.)
+- **Parameters:** Model learns these from data
+- **Predictions:** Model's output for new data
+:::
+
+::: {.column width="50%"}
+```python
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+
+# 1. Prepare data
+X = df[['feature1', 'feature2', 'feature3']]
+y = df['target']
+
+# 2. Split data
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# 3. Train model
+model = LinearRegression()
+model.fit(X_train, y_train)
+
+# 4. Make predictions
+predictions = model.predict(X_test)
+
+# 5. Evaluate
+from sklearn.metrics import mean_squared_error
+mse = mean_squared_error(y_test, predictions)
+```
+:::
+
+::::
+
+# Train/Test Split
+
+## Why Split the Data?
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### The Problem
+
+If we evaluate on the same data we trained on:
+
+- Model has "seen the answers"
+- Appears more accurate than it really is
+- Won't generalize to new data
+- **This is called overfitting**
+
+### The Solution
+
+Split data into:
+
+- **Training Set:** Model learns from this
+- **Test Set:** Evaluate performance on this
+- Sometimes: **Validation Set:** For hyperparameter tuning
+:::
+
+::: {.column width="50%"}
+```python
+# Simple train/test split (80/20)
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y,
+    test_size=0.2,      # 20% for testing
+    random_state=42     # Reproducibility
+)
+
+# Train/validation/test split
+X_temp, X_test, y_temp, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+X_train, X_val, y_train, y_val = train_test_split(
+    X_temp, y_temp, test_size=0.25, random_state=42
+)  # 0.25 of 0.8 = 0.2 of total
+
+# Result: 60% train, 20% val, 20% test
+```
+:::
+
+::::
+
+## Best Practices for Splitting
+
+::: {.callout-warning}
+### Common Mistakes to Avoid
+
+1. **Data Leakage:** Preprocessing before splitting
+2. **Temporal Leakage:** Using future data to predict past (time series)
+3. **Imbalanced Splits:** Not preserving class distribution
+4. **Multiple Splits:** Accidentally using test set multiple times
+:::
+
+```python
+# WRONG: Scaling before split (data leakage!)
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)  # Fit on ALL data
+X_train, X_test = train_test_split(X_scaled, y)
+
+# CORRECT: Split first, then scale
+X_train, X_test, y_train, y_test = train_test_split(X, y)
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)  # Fit only on train
+X_test_scaled = scaler.transform(X_test)        # Transform test
+
+# For imbalanced data (e.g., 95% class 0, 5% class 1)
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y,
+    test_size=0.2,
+    stratify=y,  # Maintains class distribution
+    random_state=42
+)
+```
+
+# Model Evaluation Metrics
+
+## Regression Metrics
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Mean Absolute Error (MAE)
+
+Average of absolute errors
+
+```python
+from sklearn.metrics import mean_absolute_error
+
+mae = mean_absolute_error(y_test, predictions)
+```
+
+**Interpretation:** Average prediction error in original units
+
+**Pros:** Easy to interpret, robust to outliers
+
+**Cons:** Doesn't heavily penalize large errors
+
+### Mean Squared Error (MSE)
+
+Average of squared errors
+
+```python
+from sklearn.metrics import mean_squared_error
+
+mse = mean_squared_error(y_test, predictions)
+```
+
+**Pros:** Penalizes large errors
+
+**Cons:** Sensitive to outliers, not in original units
+:::
+
+::: {.column width="50%"}
+### Root Mean Squared Error (RMSE)
+
+Square root of MSE
+
+```python
+rmse = np.sqrt(mean_squared_error(y_test, predictions))
+```
+
+**Pros:** In original units, penalizes large errors
+
+**Most commonly used for regression**
+
+### R² (R-Squared)
+
+Proportion of variance explained
+
+```python
+from sklearn.metrics import r2_score
+
+r2 = r2_score(y_test, predictions)
+```
+
+**Range:** -∞ to 1 (1 is perfect, 0 means model is no better than predicting mean)
+
+**Pros:** Scale-independent, easy to interpret
+
+**Cons:** Can be misleading with poor models
+:::
+
+::::
+
+## Classification Metrics
+
+### Accuracy
+
+```python
+from sklearn.metrics import accuracy_score
+
+accuracy = accuracy_score(y_test, predictions)
+```
+
+**Simple but misleading for imbalanced data!**
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Confusion Matrix
+
+```python
+from sklearn.metrics import confusion_matrix
+import seaborn as sns
+
+cm = confusion_matrix(y_test, predictions)
+sns.heatmap(cm, annot=True, fmt='d')
+```
+
+|  | Predicted 0 | Predicted 1 |
+|---|---|---|
+| **Actual 0** | True Negative (TN) | False Positive (FP) |
+| **Actual 1** | False Negative (FN) | True Positive (TP) |
+:::
+
+::: {.column width="50%"}
+### Precision and Recall
+
+**Precision:** Of predicted positives, how many are correct?
+
+- Precision = TP / (TP + FP)
+- "How accurate are positive predictions?"
+
+**Recall (Sensitivity):** Of actual positives, how many did we find?
+
+- Recall = TP / (TP + FN)
+- "How many positives did we catch?"
+
+**F1-Score:** Harmonic mean of precision and recall
+
+- F1 = 2 × (Precision × Recall) / (Precision + Recall)
+:::
+
+::::
+
+## When to Use Which Metric?
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Regression
+
+- **MAE:** When all errors equally important
+- **RMSE:** When large errors are especially bad
+- **R²:** For comparing models, understanding fit quality
+- **MAPE:** When relative errors matter (percentage)
+
+### Business Context Matters!
+
+Predicting house prices:
+
+- RMSE in dollars
+- R² for model comparison
+- Consider: Is $50K error on $500K house same as on $100K house?
+:::
+
+::: {.column width="50%"}
+### Classification
+
+**Balanced Classes:**
+
+- Accuracy is fine
+
+**Imbalanced Classes:**
+
+- Focus on precision/recall
+- F1-score for balance
+
+**Cost-Sensitive:**
+
+- **Fraud Detection:** Maximize recall (catch fraud)
+- **Spam Filter:** Balance (don't lose important emails)
+- **Medical Diagnosis:** Maximize recall (don't miss disease)
+
+**ROC-AUC:** For comparing models, threshold-independent
+:::
+
+::::
+
+# Overfitting and Underfitting
+
+## The Goldilocks Problem
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Underfitting (High Bias)
+
+**Model is too simple**
+
+- Can't capture data patterns
+- Poor performance on training AND test
+- High training error, high test error
+
+**Signs:**
+- Low R² on training
+- Model assumptions violated
+- Very simple model (e.g., linear for non-linear data)
+
+**Solution:**
+- More complex model
+- Add features
+- Remove regularization
+:::
+
+::: {.column width="50%"}
+### Overfitting (High Variance)
+
+**Model is too complex**
+
+- Memorizes training data
+- Great on training, poor on test
+- Low training error, high test error
+
+**Signs:**
+- Large gap between train/test performance
+- Very complex model
+- Many features vs few samples
+
+**Solution:**
+- Simpler model
+- More training data
+- Feature selection
+- Regularization
+- Cross-validation
+:::
+
+::::
+
+## Detecting Over/Underfitting
+
+```python
+from sklearn.model_selection import learning_curve
+import matplotlib.pyplot as plt
+
+# Generate learning curves
+train_sizes, train_scores, test_scores = learning_curve(
+    model, X, y, cv=5,
+    train_sizes=np.linspace(0.1, 1.0, 10)
+)
+
+# Plot
+plt.figure(figsize=(10, 6))
+plt.plot(train_sizes, train_scores.mean(axis=1), label='Training Score')
+plt.plot(train_sizes, test_scores.mean(axis=1), label='Cross-Validation Score')
+plt.xlabel('Training Set Size')
+plt.ylabel('Score')
+plt.legend()
+plt.title('Learning Curves')
+
+# Interpretation:
+# - Both curves low: Underfitting
+# - Training high, test low: Overfitting
+# - Both high and close: Good fit!
+```
+
+# Cross-Validation
+
+## Why Cross-Validation?
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Problem with Single Split
+
+- Performance depends on the split
+- Might get lucky/unlucky with test set
+- Wastes data (test set not used for training)
+
+### Solution: K-Fold Cross-Validation
+
+1. Split data into K folds
+2. Train on K-1 folds, test on 1
+3. Repeat K times (each fold as test once)
+4. Average the K performance scores
+
+**More reliable estimate of model performance**
+:::
+
+::: {.column width="50%"}
+```python
+from sklearn.model_selection import cross_val_score
+
+# 5-fold cross-validation
+scores = cross_val_score(
+    model, X, y,
+    cv=5,                    # Number of folds
+    scoring='r2'             # Metric to use
+)
+
+print(f"Scores: {scores}")
+print(f"Mean: {scores.mean():.3f} (+/- {scores.std():.3f})")
+
+# Different scoring metrics
+# Regression: 'r2', 'neg_mean_squared_error', 'neg_mean_absolute_error'
+# Classification: 'accuracy', 'precision', 'recall', 'f1', 'roc_auc'
+```
+:::
+
+::::
+
+## Types of Cross-Validation
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### K-Fold CV
+
+```python
+from sklearn.model_selection import KFold
+
+kfold = KFold(n_splits=5, shuffle=True, random_state=42)
+scores = cross_val_score(model, X, y, cv=kfold)
+```
+
+**Standard approach**
+
+### Stratified K-Fold
+
+```python
+from sklearn.model_selection import StratifiedKFold
+
+skfold = StratifiedKFold(n_splits=5)
+scores = cross_val_score(model, X, y, cv=skfold)
+```
+
+**For imbalanced classification** - maintains class distribution
+:::
+
+::: {.column width="50%"}
+### Leave-One-Out CV (LOOCV)
+
+```python
+from sklearn.model_selection import LeaveOneOut
+
+loo = LeaveOneOut()
+scores = cross_val_score(model, X, y, cv=loo)
+```
+
+**K = n (each sample is a fold)** - computationally expensive but maximum data usage
+
+### Time Series CV
+
+```python
+from sklearn.model_selection import TimeSeriesSplit
+
+tscv = TimeSeriesSplit(n_splits=5)
+scores = cross_val_score(model, X, y, cv=tscv)
+```
+
+**Respects temporal order** - no future data in training
+:::
+
+::::
+
+# Bias-Variance Tradeoff
+
+## Understanding the Tradeoff
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Components of Error
+
+**Total Error = Bias² + Variance + Irreducible Error**
+
+**Bias:**
+- Error from wrong assumptions
+- Underfitting
+- Model too simple
+
+**Variance:**
+- Error from sensitivity to training data
+- Overfitting
+- Model too complex
+
+**Irreducible Error:**
+- Noise in data
+- Can't be reduced
+:::
+
+::: {.column width="50%"}
+### The Tradeoff
+
+As model complexity increases:
+
+- **Bias decreases** (model can fit data better)
+- **Variance increases** (model becomes more sensitive)
+
+**Goal:** Find the sweet spot
+
+- Minimum total error
+- Balance bias and variance
+
+::: {.callout-tip}
+**In Practice:**
+
+- Start simple
+- Gradually increase complexity
+- Use cross-validation to evaluate
+- Stop when test error stops improving
+:::
+:::
+
+::::
+
+# Hyperparameter Tuning
+
+## Finding Optimal Parameters
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Parameters vs Hyperparameters
+
+**Parameters:**
+- Learned from data
+- Example: regression coefficients
+
+**Hyperparameters:**
+- Set before training
+- Control learning process
+- Example: learning rate, tree depth
+
+### Tuning Methods
+
+**Grid Search:**
+- Try all combinations
+- Thorough but slow
+
+**Random Search:**
+- Try random combinations
+- Faster, often good enough
+:::
+
+::: {.column width="50%"}
+```python
+from sklearn.model_selection import GridSearchCV
+from sklearn.tree import DecisionTreeRegressor
+
+# Define parameter grid
+param_grid = {
+    'max_depth': [3, 5, 7, 10],
+    'min_samples_split': [2, 5, 10],
+    'min_samples_leaf': [1, 2, 4]
+}
+
+# Grid search with cross-validation
+grid_search = GridSearchCV(
+    DecisionTreeRegressor(),
+    param_grid,
+    cv=5,
+    scoring='r2',
+    n_jobs=-1  # Use all CPU cores
+)
+
+grid_search.fit(X_train, y_train)
+
+print("Best params:", grid_search.best_params_)
+print("Best score:", grid_search.best_score_)
+
+# Use best model
+best_model = grid_search.best_estimator_
+```
+:::
+
+::::
+
+# Key Takeaways
+
+## Summary
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Core Concepts
+
+- **Train/Test Split:** Essential for honest evaluation
+- **Metrics:** Choose based on problem and costs
+- **Overfitting:** Model memorizes instead of learning
+- **Cross-Validation:** More reliable performance estimates
+- **Bias-Variance:** Balance model complexity
+:::
+
+::: {.column width="50%"}
+### Best Practices
+
+1. Always split data before preprocessing
+2. Use appropriate metrics for your problem
+3. Check for overfitting with learning curves
+4. Use cross-validation for model selection
+5. Tune hyperparameters systematically
+6. Keep business context in mind
+:::
+
+::::
+
+::: {.callout-tip}
+**Remember:** A model that performs perfectly on training data but poorly on test data is useless. Always evaluate on held-out data!
+:::
+
+## Next: Linear Regression
+
+In Part B, we'll apply these concepts to linear regression:
+
+- Understanding the linear regression model
+- Training and interpreting coefficients
+- Assumptions and diagnostics
+- Feature selection
+- Regularization (Ridge and Lasso)
+
+**Get ready to build your first regression models!**

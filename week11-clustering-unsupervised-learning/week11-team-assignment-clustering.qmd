@@ -1,0 +1,252 @@
+---
+title: "ISM 6136: Data Mining"
+subtitle: "Unsupervised Learning Techniques: Clustering Assignment"
+author: "Dr. Tim Smith"
+date: today
+format: 
+  html:
+    toc: true
+    code-fold: false
+    code-tools: true
+    highlight-style: github
+---
+
+# Assignment Type: Group Project
+
+Use your assigned final project teams for this assignment.
+
+# 1. Introduction & Objectives
+
+Clustering is a fundamental technique in unsupervised learning with applications ranging from customer segmentation to anomaly detection. This assignment focuses on implementing and comparing various clustering algorithms on real-world datasets.
+
+Your team's primary goal is to build, evaluate, and compare different clustering algorithms across multiple datasets. You will gain hands-on experience with K-means, Hierarchical Clustering, and DBSCAN, learning when each is most appropriate. The process will involve data loading, preprocessing, model implementation, parameter tuning, and rigorous evaluation to determine the most effective clustering approach for each dataset.
+
+## Learning Objectives:
+
+- Gain practical experience implementing and configuring scikit-learn's clustering algorithms.
+- Load and process both synthetic and real-world datasets.
+- Apply essential data preprocessing techniques for clustering.
+- Compare the performance of different clustering algorithms on multiple datasets.
+- Implement and interpret results from different parameter settings.
+- Select, apply, and interpret appropriate evaluation metrics for clustering.
+- Visualize clustering results effectively.
+- Clearly document and present the machine learning workflow in a structured Jupyter Notebook.
+- Collaborate effectively within a team environment.
+
+# 2. Datasets
+
+You will work with three datasets:
+
+## Dataset A: Synthetic Clusters
+- A synthetic dataset created using scikit-learn's `make_blobs` function.
+- This will serve as a baseline for well-defined, separable clusters.
+- Code is provided to generate this dataset.
+
+## Dataset B: Mall Customer Segmentation
+- Source: Download from [Kaggle - Mall Customer Segmentation](https://www.kaggle.com/datasets/vjchoudhary7/customer-segmentation-tutorial-in-python)
+- Description: Contains shopping data from customers at a mall.
+- Features: CustomerID, Gender, Age, Annual Income, Spending Score.
+- Goal: Segment customers based on shopping behavior.
+
+## Dataset C: Wine Quality
+- Source: Download from [UCI Machine Learning Repository - Wine Quality](https://archive.ics.uci.edu/ml/datasets/wine+quality)
+- Description: Physicochemical properties of red and white wines.
+- Features: Various chemical properties like acidity, pH, alcohol content, etc.
+- Goal: Discover natural groupings in wine properties.
+
+# 3. Assignment Tasks
+
+Your team will complete the following steps, documenting your process in a single Jupyter Notebook:
+
+## Part 1: Data Loading, Exploration, and Preprocessing
+
+### For Synthetic Dataset:
+1. Generate the synthetic dataset using the provided code.
+2. Explore the data through visualizations and statistics.
+
+### For Real-World Datasets:
+1. Load both the Mall Customer and Wine Quality datasets.
+2. Conduct exploratory data analysis:
+   - Check data shape, data types, and summary statistics.
+   - Identify and handle missing values.
+   - Create visualizations to understand data distributions.
+   - Examine relationships between features using correlation matrices and scatter plots.
+
+### Data Preprocessing:
+1. Standardize/normalize features as appropriate.
+2. Remove or impute missing values if necessary.
+3. Select relevant features for clustering.
+4. Justify your preprocessing decisions for each dataset.
+
+## Part 2: Clustering Implementation
+
+For each dataset, implement the following clustering algorithms:
+
+### 1. K-means Clustering:
+- Determine the optimal number of clusters using the Elbow Method and Silhouette Analysis.
+- Implement K-means with the optimal k value.
+- Visualize the resulting clusters.
+
+### 2. Hierarchical Clustering:
+- Create and analyze dendrograms.
+- Implement Agglomerative Clustering with appropriate linkage methods (try at least two different methods).
+- Determine cluster count from dendrogram analysis.
+- Visualize the resulting clusters.
+
+### 3. DBSCAN:
+- Experiment with different epsilon (eps) and min_samples parameters.
+- Implement DBSCAN with the best parameters.
+- Identify and analyze outliers detected by DBSCAN.
+- Visualize the resulting clusters, highlighting outliers.
+
+## Part 3: Evaluation and Comparison
+
+For each clustering result:
+
+1. Calculate and interpret internal validation metrics:
+   - Silhouette Score
+   - Davies-Bouldin Index
+   - Calinski-Harabasz Index
+
+2. Create comparison tables showing:
+   - Performance metrics for each algorithm across all datasets.
+   - Key characteristics of the resulting clusters.
+
+3. Analyze and discuss:
+   - Strengths and weaknesses of each algorithm based on your results.
+   - Which algorithm performed best for each dataset and why?
+   - How the clusters differ between algorithms for the same dataset.
+   - The impact of parameter choices on clustering results.
+
+## Part 4: Business Insights and Applications
+
+1. For the Mall Customer dataset:
+   - Characterize each customer segment in business terms.
+   - Propose targeted marketing strategies for each segment.
+   
+2. For the Wine Quality dataset:
+   - Describe the characteristics of each wine cluster.
+   - Suggest how wineries might use these insights for product development or quality control.
+
+3. For both real-world datasets:
+   - Identify potential business applications of your clustering results.
+   - Discuss limitations of your analysis and how they might be addressed.
+
+## Part 5: Conclusion and Recommendations
+
+1. Summarize key findings from your clustering analysis across all datasets.
+2. Compare clustering algorithms based on their:
+   - Performance (according to evaluation metrics).
+   - Ease of use and parameter sensitivity.
+   - Interpretability of results.
+   - Computational efficiency.
+   
+3. Provide recommendations for which clustering algorithm would be most appropriate in different scenarios.
+4. Reflect on challenges encountered and potential improvements for future work.
+
+# 4. Code Template
+
+Below is a starter template to help your team begin the assignment:
+
+```python
+# Import necessary libraries
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.datasets import make_blobs
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans, AgglomerativeClustering, DBSCAN
+from sklearn.metrics import silhouette_score, davies_bouldin_score, calinski_harabasz_score
+from scipy.cluster.hierarchy import dendrogram, linkage
+import warnings
+warnings.filterwarnings('ignore')
+
+# Set random seed for reproducibility
+np.random.seed(42)
+
+# PART 1: DATA LOADING AND EXPLORATION
+
+# Dataset A: Generate synthetic data
+X_synthetic, y_true = make_blobs(
+    n_samples=300,
+    centers=4,
+    n_features=2,
+    random_state=42,
+    cluster_std=0.8
+)
+
+# Dataset B: Load Mall Customer data
+# mall_data = pd.read_csv('Mall_Customers.csv')
+
+# Dataset C: Load Wine Quality data
+# wine_data = pd.read_csv('winequality-red.csv', sep=';')
+
+# EDA and preprocessing code here...
+
+# PART 2: CLUSTERING IMPLEMENTATION
+
+# K-means implementation
+# kmeans = KMeans(n_clusters=k, random_state=42)
+# y_kmeans = kmeans.fit_predict(X)
+
+# Hierarchical Clustering implementation
+# Z = linkage(X, method='ward')
+# hierarchical = AgglomerativeClustering(n_clusters=k, linkage='ward')
+# y_hierarchical = hierarchical.fit_predict(X)
+
+# DBSCAN implementation
+# dbscan = DBSCAN(eps=0.5, min_samples=5)
+# y_dbscan = dbscan.fit_predict(X)
+
+# PART 3: EVALUATION AND COMPARISON
+
+# Evaluation code here...
+
+# PART 4 & 5: BUSINESS INSIGHTS AND CONCLUSION
+
+# Analysis and recommendations here...
+```
+
+# 5. Deliverables
+
+Submit a single, well-commented Jupyter Notebook (.ipynb file) containing:
+
+1. **Introduction:** Brief overview of the assignment, datasets, and objectives.
+2. **Team Members:** List the names of all contributing team members.
+3. **Data Loading, Exploration & Preprocessing:** Code, visualizations, and explanations of your preprocessing decisions.
+4. **Clustering Implementation:** Code and output for all three algorithms on all three datasets, with clear visualizations.
+5. **Evaluation & Comparison:** Metrics, comparison tables, and thorough analysis of results.
+6. **Business Insights:** Practical interpretations and applications of your clustering results.
+7. **Conclusion & Recommendations:** Summary of findings and recommendations for algorithm selection.
+
+The notebook should be well-organized, with appropriate section headings, and include detailed markdown explanations. All code must be fully commented and running correctly.
+
+# 6. Grading Rubric
+
+| Category | Excellent (90-100%) | Good (75-89%) | Fair (60-74%) | Poor (< 60%) | Points |
+|----------|---------------------|---------------|---------------|--------------|--------|
+| Data Exploration & Preprocessing | Comprehensive exploration with insightful visualizations. Appropriate preprocessing with clear justification. | Good exploration with useful visualizations. Appropriate preprocessing. | Basic exploration and preprocessing with minor issues. | Limited or incorrect exploration and preprocessing. | 20 |
+| K-means Implementation | Correctly implemented with optimal k selection. Clear visualizations and analysis of results. | Well-implemented with reasonable k selection. Good visualizations. | Implemented with some issues in k selection or interpretation. | Major implementation or interpretation errors. | 15 |
+| Hierarchical Clustering Implementation | Excellent dendrogram analysis and implementation with multiple linkage methods. Thorough interpretation. | Good dendrogram analysis and implementation. Clear interpretation. | Basic implementation with limited analysis of dendrograms or linkage methods. | Poor implementation with major issues. | 15 |
+| DBSCAN Implementation | Thorough parameter experimentation. Excellent handling and analysis of outliers. Clear visualizations. | Good parameter selection and analysis. Proper outlier handling. | Basic implementation with limited parameter exploration or outlier analysis. | Poor implementation with major issues. | 15 |
+| Evaluation & Comparison | Comprehensive comparison using all metrics. Insightful analysis of algorithm strengths/weaknesses. | Good comparison and analysis using appropriate metrics. | Basic comparison with limited analysis. | Inadequate or incorrect evaluation. | 15 |
+| Business Insights | Highly relevant, creative business applications with detailed segment characterization. | Good business applications with clear segment descriptions. | Basic business insights with limited depth. | Minimal or irrelevant business insights. | 10 |
+| Conclusion & Recommendations | Thorough summary with insightful recommendations and critical reflection. | Clear summary with solid recommendations. | Basic summary with limited recommendations. | Incomplete or inaccurate conclusion. | 5 |
+| Presentation & Organization | Exceptionally well-organized notebook with clear documentation, excellent visualizations, and proper markdown usage. | Well-organized notebook with good documentation and visualizations. | Adequately organized with basic documentation. | Disorganized, poorly documented notebook. | 5 |
+
+Total Points: 100
+
+# 7. Submission Guidelines
+
+- Due Date: [Insert Due Date Here]
+- Submit through Canvas as a single .ipynb file named "GroupX_Clustering_Assignment.ipynb" where X is your group number.
+- Ensure all team members' names are included in the notebook.
+- All required datasets should be properly referenced in your code with appropriate file paths.
+- Make sure your notebook runs from start to finish without errors.
+
+# References & Resources
+
+- Scikit-learn Documentation: [Clustering](https://scikit-learn.org/stable/modules/clustering.html)
+- Aggarwal, C. C., & Reddy, C. K. (2013). Data clustering: algorithms and applications. CRC press.
+- Course slides on Unsupervised Learning and Clustering

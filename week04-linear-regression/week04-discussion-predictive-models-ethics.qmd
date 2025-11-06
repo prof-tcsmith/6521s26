@@ -1,0 +1,366 @@
+---
+title: "Week 4 Discussion: Ethics in Predictive Modeling"
+subtitle: "Fairness, Accountability, and Social Impact"
+format: html
+---
+
+## Discussion Overview
+
+Now that we're building predictive models, it's crucial to consider their ethical implications. Linear regression models, despite their simplicity, are used in high-stakes decisions: credit scoring, hiring, insurance pricing, and more. This week, we explore the ethical responsibilities of building and deploying predictive models.
+
+::: {.callout-note}
+## Discussion Guidelines
+
+**Participation Requirements:**
+
+- Initial post due by Wednesday 11:59 PM
+- Respond to at least 2 classmates by Sunday 11:59 PM
+- Posts should be substantive (250-300 words minimum)
+- Include specific examples and ethical reasoning
+:::
+
+## Part 1: Case Study Analysis (Required)
+
+Choose ONE of the following real-world scenarios and provide a comprehensive ethical analysis:
+
+### Scenario A: Predictive Policing
+
+**Context:** A city deploys a predictive model to forecast crime hotspots and allocate police resources. The model uses historical crime data, demographic information, and socioeconomic indicators.
+
+**The Issue:** Historical data reflects biased policing practices - certain neighborhoods were over-policed, leading to more arrests regardless of actual crime rates. The model now predicts these same areas as high-risk, perpetuating the cycle.
+
+**Questions to Address:**
+
+1. What are the ethical problems with using historical policing data?
+2. Who is harmed by this model? How?
+3. What are the feedback loops created by this system?
+4. What alternative approaches could reduce bias while still achieving public safety goals?
+5. Should certain types of predictive models be prohibited in certain contexts?
+
+### Scenario B: Algorithmic Lending
+
+**Context:** A bank uses a regression model to predict loan default risk and set interest rates. Features include: income, employment history, debt-to-income ratio, zip code, and education level.
+
+**The Issue:** The model systematically assigns higher interest rates to applicants from certain zip codes, which correlate with race and socioeconomic status. While the model doesn't explicitly use race, it produces disparate impact.
+
+**Questions to Address:**
+
+1. Is it ethical to use zip code as a feature if it correlates with protected characteristics?
+2. How do we balance predictive accuracy with fairness?
+3. Who is responsible when a model produces discriminatory outcomes: the data scientist, the bank, regulators, or everyone?
+4. What features should be off-limits even if they improve model performance?
+5. How could the model be modified to reduce disparate impact while maintaining predictive power?
+
+### Scenario C: Automated Resume Screening
+
+**Context:** A tech company builds a model to screen resumes and predict job performance. The model is trained on historical data of successful hires and uses features like: university attended, years of experience, previous companies, skills listed, and gaps in employment.
+
+**The Issue:** The model favors candidates from prestigious universities and well-known tech companies. It penalizes employment gaps (which disproportionately affect women due to childcare). The model learns and amplifies existing biases in hiring practices.
+
+**Questions to Address:**
+
+1. What historical biases might be embedded in the training data?
+2. How does the model potentially discriminate against protected groups?
+3. What's the difference between correlation and causation in predicting job performance?
+4. What alternative evaluation criteria could reduce bias?
+5. Should AI be used in hiring decisions at all? What are the tradeoffs?
+
+## Part 2: Your Project Reflection (Required)
+
+Reflect on the real estate price prediction assignment:
+
+### Ethical Considerations in Your Model
+
+1. **Feature Selection:** Did any features you used potentially introduce bias? (e.g., neighborhood as a proxy for demographics)
+
+2. **Stakeholder Impact:** Your model will be used by:
+   - **Sellers:** Might under/overprice homes
+   - **Buyers:** Might overpay or miss opportunities
+   - **Communities:** Property values affect taxes, schools, services
+
+   Who could be harmed if your model is biased or inaccurate?
+
+3. **Interpretability:** Can you explain WHY your model makes certain predictions? Why does this matter ethically?
+
+4. **Transparency:** If you were deploying this model, what information should you disclose to users?
+
+5. **Monitoring:** How would you detect if your model becomes biased over time?
+
+## Part 3: Ethical Framework (Required)
+
+Develop your personal ethical framework for predictive modeling:
+
+### Your Ethical Checklist
+
+Create a checklist of at least 7 items you would review before deploying a predictive model. For each item, explain WHY it matters.
+
+Example items might include:
+- ☐ Analyzed training data for historical biases
+- ☐ Checked for disparate impact across demographic groups
+- ☐ Ensured model is interpretable to affected parties
+- ☐ Established monitoring for model drift and bias
+- ☐ [Your items here]
+
+### Difficult Trade-offs
+
+Describe a situation where you might face conflicting ethical considerations. For example:
+
+- Model accuracy vs. fairness
+- Transparency vs. competitive advantage
+- Personalization vs. privacy
+- Innovation speed vs. thorough vetting
+
+How would you navigate such conflicts?
+
+## Part 4: Respond to Classmates (Required)
+
+::: {.callout-important}
+## Response Requirements
+
+Respond substantively to **at least 2 classmates** by:
+
+- Offering alternative perspectives on their case study
+- Sharing examples that support or challenge their reasoning
+- Asking probing questions about edge cases
+- Suggesting additional ethical considerations
+- Discussing how to implement their proposed solutions
+:::
+
+## Discussion Prompts (Optional)
+
+### Prompt 1: The "Accurate but Unfair" Dilemma
+If a model is highly accurate but produces disparate impact, what should we do? Is perfect fairness possible? Should we accept some unfairness for greater overall benefit?
+
+### Prompt 2: Regulation and Accountability
+Should predictive models used in high-stakes decisions (lending, hiring, criminal justice) be regulated? Required to be audited? Made open source? Who should have oversight?
+
+### Prompt 3: The Human in the Loop
+Should AI predictions always require human review? In what circumstances? How do we prevent humans from simply rubber-stamping AI decisions?
+
+### Prompt 4: Unintended Consequences
+Models optimize what we measure. What are some examples where optimizing for a metric led to harmful unintended consequences? How can we anticipate and prevent this?
+
+## Grading Criteria
+
+### Initial Post (10 points)
+
+- **Case Analysis (4 points):** Thorough, thoughtful analysis of all questions
+- **Personal Reflection (3 points):** Honest reflection on own work and ethical considerations
+- **Ethical Framework (3 points):** Well-developed, practical checklist and reasoning
+
+### Responses to Classmates (10 points)
+
+- **Engagement (5 points):** Substantive responses that advance the conversation
+- **Perspective (3 points):** Adds new insights, challenges assumptions constructively
+- **Professionalism (2 points):** Respectful, evidence-based discourse
+
+## Example Discussion Post
+
+::: {.callout-note collapse="true"}
+## Click to see an example post
+
+### Post by Taylor Martinez
+
+**Case Study: Algorithmic Lending**
+
+I chose to analyze Scenario B about algorithmic lending because I have personal experience in banking and have seen how loan decisions affect people's lives.
+
+**Ethical Problems with Zip Code:**
+
+Using zip code as a feature is deeply problematic even though it's not explicitly discriminatory. Zip codes are highly correlated with race and socioeconomic status due to historical redlining and ongoing segregation. By using zip code, the model essentially uses race as a proxy variable without explicitly mentioning it. This is sometimes called "digital redlining."
+
+The fundamental issue is that zip code reflects systemic inequities rather than individual creditworthiness. Someone living in a "risky" zip code might be financially responsible, but they're penalized for circumstances beyond their control. This perpetuates wealth gaps and denies opportunities for economic mobility.
+
+**Balancing Accuracy and Fairness:**
+
+This is perhaps the hardest ethical question. Banks argue they need accurate predictions to manage risk and remain profitable. From a pure business perspective, if zip code improves predictions, shouldn't they use it?
+
+I would argue no. Here's why:
+
+1. **Feedback Loops:** If people in certain zip codes can't get fair loans, they can't build wealth or improve their areas, reinforcing the conditions that made the zip code "risky" in the first place.
+
+2. **Social Contract:** Banks benefit from FDIC insurance and monetary policy. They have social responsibilities beyond profit maximization.
+
+3. **Alternative Features:** Instead of zip code, use features that better capture actual financial behavior: payment history, savings patterns, debt management, income stability.
+
+4. **Fairness Metrics:** Implement constraints ensuring similar approval rates and interest rates across demographics with comparable financial indicators.
+
+The trade-off isn't really accuracy vs. fairness - it's short-term profit vs. long-term social good and sustainable business.
+
+**Responsibility:**
+
+I believe responsibility is shared but weighted differently:
+
+**Data Scientists (40%):** Have technical expertise to identify bias, obligation to raise concerns, and power to implement fairness constraints. We can't hide behind "just following orders."
+
+**Banks (35%):** Make final deployment decisions, set priorities, and have greatest power and resources. They choose whether to prioritize fairness.
+
+**Regulators (15%):** Should establish standards, audit practices, and enforce compliance. Current regulations are insufficient for algorithmic decisions.
+
+**Society (10%):** Consumers and voters should demand accountability, support fair lending laws, and hold institutions accountable.
+
+**Off-Limits Features:**
+
+In my view, these features should be prohibited even if they improve accuracy:
+
+1. **Direct proxies for protected characteristics:** Zip code, school district, first names that correlate with race/ethnicity
+2. **Features that punish social outcomes:** Unemployment gaps (may reflect caregiving, health issues, discrimination)
+3. **Network effects:** Social media connections, contact networks (unfairly penalize marginalized groups)
+
+However, I'm open to debate on this. Some argue that if we prohibit too many features, we just push discrimination underground where it's harder to detect and fix.
+
+**Model Modifications:**
+
+Here's how I would modify the model:
+
+1. **Remove zip code** and similar geographic proxies
+2. **Add economic mobility features:** Savings rate relative to income, payment history trend, financial education completion
+3. **Implement fairness constraints:** Ensure demographic parity in approval rates and average interest rates for applicants with similar financial indicators
+4. **Regular bias audits:** Monitor disparate impact and adjust model quarterly
+5. **Human review:** Require explanation for any above-average interest rate
+6. **Appeal process:** Allow applicants to contest decisions with additional context
+
+**Reflection on Real Estate Model:**
+
+**Features and Bias:**
+
+In my price prediction model, I used "neighborhood" as a feature. This raises similar concerns to the lending scenario. Neighborhoods correlate with demographics due to historical segregation and ongoing inequality. My model might perpetuate these patterns by:
+
+- Undervaluing homes in minority neighborhoods regardless of actual quality
+- Creating self-fulfilling prophecies about "desirable" vs "undesirable" areas
+- Making it harder for residents to build wealth through home equity
+
+Should I remove neighborhood? That's tricky. Unlike lending (where we're making consequential individual decisions), price prediction reflects market realities. If I don't include neighborhood, my predictions will be less accurate and less useful.
+
+Perhaps the answer is:
+1. Include neighborhood but analyze for bias patterns
+2. Provide uncertainty estimates that are larger for underrepresented neighborhoods
+3. Educate users about limitations and potential biases
+4. Advocate for policies that address root causes of neighborhood price disparities
+
+**Stakeholder Harm:**
+
+My model could harm:
+
+- **Sellers in undervalued neighborhoods:** Might list too low, leaving money on table
+- **Buyers in overvalued areas:** Might overpay based on inflated predictions
+- **Communities:** If model reinforces biases, it affects property tax revenue, school funding, and community investment
+- **Real estate market:** Widespread use of biased models could amplify inequality
+
+**Interpretability:**
+
+My model can explain predictions through feature coefficients. This is ethically important because:
+
+1. **Accountability:** Users can understand and question predictions
+2. **Bias Detection:** We can identify if problematic features dominate
+3. **Trust:** Transparency builds appropriate trust (and distrust when warranted)
+4. **Improvement:** Clear explanations enable targeted fixes
+
+If I had used a black-box model (neural network), it would be harder to identify and fix ethical issues.
+
+**Transparency:**
+
+If deploying my model, I would disclose:
+
+1. **Model architecture and features used**
+2. **Training data characteristics** (time period, geographic coverage, potential biases)
+3. **Accuracy metrics by neighborhood/property type**
+4. **Known limitations** (e.g., "less accurate for luxury properties")
+5. **Update frequency** and how to report concerns
+6. **Disclaimer** that predictions are estimates, not valuations
+
+**Monitoring:**
+
+I would monitor:
+
+1. **Prediction errors by neighborhood:** Are some areas consistently under/over-predicted?
+2. **User feedback:** Track complaints or reports of inaccurate predictions
+3. **Market shifts:** Real estate markets change; model should be retrained regularly
+4. **Fairness metrics:** Compare prediction accuracy across demographics
+5. **Feature drift:** Are relationships between features and price changing?
+
+**My Ethical Checklist:**
+
+☐ **Understand Data Provenance:** Where did training data come from? What biases might it contain?
+
+☐ **Analyze for Historical Bias:** Does training data reflect discriminatory practices?
+
+☐ **Check for Proxy Variables:** Do any features correlate with protected characteristics?
+
+☐ **Assess Disparate Impact:** Does model perform differently for different groups?
+
+☐ **Ensure Interpretability:** Can I explain WHY model makes predictions?
+
+☐ **Plan for Monitoring:** How will I detect if model becomes biased over time?
+
+☐ **Consider Stakeholder Harm:** Who could be harmed by this model? How severely?
+
+☐ **Document Limitations:** What are the model's weaknesses and edge cases?
+
+☐ **Establish Accountability:** Who is responsible for model decisions and outcomes?
+
+☐ **Prepare for Appeals:** How can affected parties contest or question predictions?
+
+☐ **Regular Audits:** Schedule periodic reviews for bias and accuracy degradation
+
+**Difficult Trade-offs:**
+
+One conflict I anticipate: **accuracy vs. fairness**.
+
+Imagine my employer says: "Your model has 85% accuracy with neighborhood as a feature, but only 78% without it. We're losing money with the less accurate model. Include neighborhood."
+
+How would I respond?
+
+1. **Quantify the trade-off:** What's the cost of the accuracy loss? Is it actually significant for business decisions?
+
+2. **Propose alternatives:** Can I achieve similar accuracy with less problematic features? (Local school quality, crime rates, amenity access - though these have issues too!)
+
+3. **Frame it as risk management:** "The 7% accuracy gain exposes us to discrimination lawsuits, reputational damage, and regulatory scrutiny. The long-term costs likely exceed short-term accuracy gains."
+
+4. **Suggest compromise:** Use neighborhood but implement fairness constraints, regular audits, and transparent communication about limitations
+
+5. **Escalate if needed:** If employer insists on problematic approach, document concerns, consult company ethics board or legal, or consider whether this is the right workplace for me
+
+Ultimately, I believe data scientists have a responsibility to push back against unethical uses of our models, even at personal cost. If we don't advocate for responsible AI, who will?
+:::
+
+## Key Ethical Principles
+
+::: {.callout-tip}
+## Core Principles for Ethical ML
+
+**Justice:**
+- Fair treatment across groups
+- No disparate impact without justification
+- Consider historical context of inequities
+
+**Beneficence:**
+- Maximize benefit, minimize harm
+- Consider vulnerable populations
+- Think about long-term consequences
+
+**Transparency:**
+- Explainable models when possible
+- Disclose limitations and biases
+- Make audit trails
+
+**Accountability:**
+- Clear responsibility for outcomes
+- Mechanisms for appeal and redress
+- Regular monitoring and auditing
+:::
+
+## Additional Resources
+
+- [Fairness and Machine Learning Book](https://fairmlbook.org/)
+- [AI Now Institute](https://ainowinstitute.org/)
+- [ACM Code of Ethics](https://www.acm.org/code-of-ethics)
+- ["Weapons of Math Destruction" by Cathy O'Neil](https://weaponsofmathdestructionbook.com/)
+- [Google's PAIR: People + AI Research](https://pair.withgoogle.com/)
+- [ProPublica Machine Bias Series](https://www.propublica.org/series/machine-bias)
+
+## Questions?
+
+These are complex issues with no easy answers. Don't hesitate to express uncertainty or ask questions. The best ethical discussions involve grappling with difficult trade-offs together.
+
+**Let's have a thoughtful discussion this week!**

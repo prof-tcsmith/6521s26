@@ -1,0 +1,835 @@
+---
+title: "Introduction to Neural Networks with scikit-learn"
+format: html
+---
+
+# 1Learning Outcomes
+
+By the end of this notebook, you will be able to:
+
+1. Understand the fundamental concepts of artificial neural networks
+2. Differentiate between neural networks and traditional machine learning algorithms
+3. Implement multi-layer perceptrons using scikit-learn’s`MLPClassifier`
+4. Configure key neural network hyperparameters (layers, neurons, activation functions)
+5. Apply neural networks to real-world classification problems
+6. Evaluate and compare neural network performance with other models
+
+# 2Introduction to Neural Networks
+
+## 2.1What Are Neural Networks?
+
+**Artificial Neural Networks (ANNs)**are computational models inspired by the structure and function of biological neural networks in the human brain. They consist of interconnected processing units called**neurons**(or nodes) organized in layers that can learn complex patterns from data.
+
+### 2.1.1Historical Context
+
+- **1943**: Warren McCulloch and Walter Pitts created the first mathematical model of a neuron
+- **1958**: Frank Rosenblatt invented the Perceptron, the first neural network algorithm
+- **1986**: Backpropagation algorithm popularized by Rumelhart, Hinton, and Williams
+- **2010s**: Deep learning revolution enabled by:
+- Increased computational power (GPUs)
+- Large datasets (Big Data)
+- Improved algorithms (ReLU, dropout, batch normalization)
+
+### 2.1.2Why Neural Networks?
+
+Neural networks excel at:
+
+- **Non-linear pattern recognition**: Capturing complex, non-linear relationships
+- **Automatic feature extraction**: Learning relevant features from raw data
+- **Scalability**: Performance improves with more data
+- **Flexibility**: Applicable to various domains (vision, NLP, time series)
+
+### 2.1.3Neural Networks vs Traditional ML
+
+| Aspect | Traditional ML | Neural Networks |
+| --- | --- | --- |
+| Feature Engineering | Manual feature selection required | Automatic feature learning |
+| Data Requirements | Performs well with smaller datasets | Requires large datasets |
+| Interpretability | Often more interpretable | “Black box” nature |
+| Computational Cost | Generally lower | Higher (training) |
+| Non-linearity | Limited by model choice | Highly flexible |
+
+# 3Neural Network Architecture
+
+## 3.1Basic Components
+
+### 3.1.11. Neurons (Nodes)
+
+A neuron is the fundamental unit that: - Receives inputs from previous layer - Applies weights to each input - Sums weighted inputs and adds bias - Passes result through activation function
+
+**Mathematical representation**:\[
+y = f\left(\sum_{i=1}^{n} w_i x_i + b\right)
+\]
+
+Where: -\(x_i\)= input features -\(w_i\)= weights -\(b\)= bias term -\(f\)= activation function
+
+### 3.1.22. Layers
+
+Neural networks are organized into layers:
+
+- **Input Layer**: Receives raw features (one neuron per feature)
+- **Hidden Layers**: Intermediate layers that learn representations
+- **Output Layer**: Produces final predictions
+
+### 3.1.33. Activation Functions
+
+Activation functions introduce**non-linearity**, enabling networks to learn complex patterns.
+
+| Function | Formula | Range | Use Case |
+| --- | --- | --- | --- |
+| ReLU | \(f(x) = \max(0, x)\) | \([0, \infty)\) | Most common for hidden layers |
+| Sigmoid | \(f(x) = \frac{1}{1 + e^{-x}}\) | \((0, 1)\) | Binary classification output |
+| Tanh | \(f(x) = \frac{e^x - e^{-x}}{e^x + e^{-x}}\) | \((-1, 1)\) | Alternative to sigmoid |
+| Softmax | \(f(x_i) = \frac{e^{x_i}}{\sum_j e^{x_j}}\) | \((0, 1)\), sums to 1 | Multi-class output |
+
+**Why ReLU is Popular**: - Computationally efficient - Reduces vanishing gradient problem - Introduces sparsity (some neurons output zero)
+
+# 4Multi-Layer Perceptron (MLP)
+
+## 4.1What is an MLP?
+
+A**Multi-Layer Perceptron**is a feedforward neural network with: - At least one hidden layer - Fully connected layers (each neuron connects to all neurons in next layer) - Non-linear activation functions
+
+### 4.1.1Forward Propagation
+
+1. Input data flows through network layer by layer
+2. Each layer transforms data:\(h^{(l)} = f(W^{(l)} h^{(l-1)} + b^{(l)})\)
+3. Final layer produces predictions
+
+### 4.1.2Backpropagation & Training
+
+1. **Loss Function**: Measures prediction error
+- Classification: Cross-entropy loss
+- Regression: Mean squared error
+2. **Optimization**: Gradient descent variants (SGD, Adam)
+- Compute gradients using chain rule (backpropagation)
+- Update weights:\(w \leftarrow w - \alpha \frac{\partial L}{\partial w}\)
+3. **Epochs & Iterations**:
+- **Epoch**: One pass through entire training dataset
+- **Batch**: Subset of data used for one gradient update
+
+# 5scikit-learn’s MLPClassifier
+
+## 5.1Overview
+
+`MLPClassifier`implements a multi-layer perceptron for classification tasks. It’s part of`sklearn.neural_network`module.
+
+### 5.1.1Key Parameters
+
+| Parameter | Description | Default | Recommended |
+| --- | --- | --- | --- |
+| hidden_layer_sizes | Tuple of hidden layer sizes | (100,) | Start with(50,)or(100,) |
+| activation | Activation function | 'relu' | Use'relu'for most cases |
+| solver | Optimization algorithm | 'adam' | 'adam'(adaptive learning) |
+| alpha | L2 regularization parameter | 0.0001 | Increase if overfitting |
+| learning_rate | Learning rate schedule | 'constant' | 'adaptive'for auto-tuning |
+| max_iter | Maximum training iterations | 200 | Increase if not converging |
+| random_state | Random seed for reproducibility | None | Set for consistent results |
+
+### 5.1.2Architecture Specification
+
+`hidden_layer_sizes`is a tuple where: -`(50,)`= One hidden layer with 50 neurons -`(100, 50)`= Two hidden layers with 100 and 50 neurons -`(100, 100, 50)`= Three hidden layers with 100, 100, and 50 neurons
+
+# 6Hands-On: Binary Classification
+
+## 6.1Dataset: Breast Cancer
+
+We’ll use the**Breast Cancer Wisconsin**dataset to predict whether a tumor is malignant or benign.
+
+```python
+# Import libraries
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.neural_network import MLPClassifier
+from sklearn.metrics import classification_report, confusion_matrix, accuracy_score
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Set visualization style
+sns.set_style("whitegrid")
+plt.rcParams['figure.figsize'] = (10, 6)
+```
+
+## 6.2Load and Explore Data
+
+```python
+# Load dataset
+data = load_breast_cancer()
+X = data.data
+y = data.target
+
+print(f"Dataset shape: {X.shape}")
+print(f"Number of classes: {len(np.unique(y))}")
+print(f"Class distribution: {pd.Series(y).value_counts().to_dict()}")
+print(f"\nFeature names (first 5): {data.feature_names[:5]}")
+```
+
+```
+Dataset shape: (569, 30)
+Number of classes: 2
+Class distribution: {1: 357, 0: 212}
+
+Feature names (first 5): ['mean radius' 'mean texture' 'mean perimeter' 'mean area'
+ 'mean smoothness']
+```
+
+## 6.3Data Preprocessing
+
+**Critical Step**: Neural networks require feature scaling for optimal performance.
+
+```python
+# Split data
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+# Feature scaling (standardization)
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+print(f"Training set: {X_train_scaled.shape}")
+print(f"Test set: {X_test_scaled.shape}")
+```
+
+```
+Training set: (455, 30)
+Test set: (114, 30)
+```
+
+**Why Standardization?**- Neural networks are sensitive to feature scales - Gradient descent converges faster with normalized features - Prevents features with larger ranges from dominating
+
+## 6.4Train Neural Network
+
+```python
+# Initialize MLPClassifier
+mlp = MLPClassifier(
+    hidden_layer_sizes=(100,),  # One hidden layer with 100 neurons
+    activation='relu',           # ReLU activation
+    solver='adam',               # Adam optimizer
+    max_iter=500,                # Maximum iterations
+    random_state=42
+)
+
+# Train the model
+mlp.fit(X_train_scaled, y_train)
+
+print(f"Training completed in {mlp.n_iter_} iterations")
+print(f"Number of layers: {mlp.n_layers_}")
+print(f"Number of outputs: {mlp.n_outputs_}")
+```
+
+```
+Training completed in 261 iterations
+Number of layers: 3
+Number of outputs: 1
+```
+
+## 6.5Evaluate Performance
+
+```python
+# Make predictions
+y_pred = mlp.predict(X_test_scaled)
+
+# Calculate accuracy
+accuracy = accuracy_score(y_test, y_pred)
+print(f"Test Accuracy: {accuracy:.4f}")
+
+# Detailed classification report
+print("\n" + "="*50)
+print("Classification Report:")
+print("="*50)
+print(classification_report(y_test, y_pred, target_names=data.target_names))
+```
+
+```
+Test Accuracy: 0.9649
+
+==================================================
+Classification Report:
+==================================================
+              precision    recall  f1-score   support
+
+   malignant       0.93      0.98      0.95        42
+      benign       0.99      0.96      0.97        72
+
+    accuracy                           0.96       114
+   macro avg       0.96      0.97      0.96       114
+weighted avg       0.97      0.96      0.97       114
+
+```
+
+## 6.6Confusion Matrix Visualization
+
+```python
+# Create confusion matrix
+cm = confusion_matrix(y_test, y_pred)
+
+# Visualize
+plt.figure(figsize=(8, 6))
+sns.heatmap(cm, annot=True, fmt='d', cmap='Blues',
+            xticklabels=data.target_names,
+            yticklabels=data.target_names,
+            cbar_kws={'label': 'Count'})
+plt.title('Confusion Matrix: Neural Network on Breast Cancer Dataset', fontsize=14, pad=20)
+plt.xlabel('Predicted Label', fontsize=12)
+plt.ylabel('True Label', fontsize=12)
+plt.tight_layout()
+plt.show()
+```
+
+# 7Hands-On: Multi-Class Classification
+
+## 7.1Dataset: Iris
+
+The classic**Iris**dataset contains 3 species of iris flowers with 4 features each.
+
+```python
+from sklearn.datasets import load_iris
+
+# Load dataset
+iris = load_iris()
+X = iris.data
+y = iris.target
+
+print(f"Dataset shape: {X.shape}")
+print(f"Classes: {iris.target_names}")
+print(f"Features: {iris.feature_names}")
+```
+
+```
+Dataset shape: (150, 4)
+Classes: ['setosa' 'versicolor' 'virginica']
+Features: ['sepal length (cm)', 'sepal width (cm)', 'petal length (cm)', 'petal width (cm)']
+```
+
+## 7.2Preprocessing and Training
+
+```python
+# Split and scale
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+# Train neural network with different architecture
+mlp_iris = MLPClassifier(
+    hidden_layer_sizes=(50, 30),  # Two hidden layers
+    activation='relu',
+    solver='adam',
+    max_iter=1000,
+    random_state=42
+)
+
+mlp_iris.fit(X_train_scaled, y_train)
+
+# Evaluate
+y_pred = mlp_iris.predict(X_test_scaled)
+accuracy = accuracy_score(y_test, y_pred)
+
+print(f"Test Accuracy: {accuracy:.4f}")
+print("\nClassification Report:")
+print(classification_report(y_test, y_pred, target_names=iris.target_names))
+```
+
+```
+Test Accuracy: 0.9667
+
+Classification Report:
+              precision    recall  f1-score   support
+
+      setosa       1.00      1.00      1.00        10
+  versicolor       1.00      0.90      0.95        10
+   virginica       0.91      1.00      0.95        10
+
+    accuracy                           0.97        30
+   macro avg       0.97      0.97      0.97        30
+weighted avg       0.97      0.97      0.97        30
+
+```
+
+## 7.3Multi-Class Confusion Matrix
+
+```python
+# Confusion matrix for multi-class
+cm = confusion_matrix(y_test, y_pred)
+
+plt.figure(figsize=(8, 6))
+sns.heatmap(cm, annot=True, fmt='d', cmap='Greens',
+            xticklabels=iris.target_names,
+            yticklabels=iris.target_names)
+plt.title('Confusion Matrix: Neural Network on Iris Dataset', fontsize=14, pad=20)
+plt.xlabel('Predicted Species', fontsize=12)
+plt.ylabel('True Species', fontsize=12)
+plt.tight_layout()
+plt.show()
+```
+
+# 8Architecture Experiments
+
+## 8.1Effect of Hidden Layers
+
+Let’s explore how different architectures impact performance on the Iris dataset.
+
+```python
+# Define various architectures
+architectures = [
+    (10,),           # Small single layer
+    (50,),           # Medium single layer
+    (100,),          # Large single layer
+    (50, 25),        # Two layers (decreasing)
+    (100, 50),       # Two layers (larger)
+    (100, 50, 25),   # Three layers
+]
+
+# Test each architecture
+results = []
+for arch in architectures:
+    mlp = MLPClassifier(
+        hidden_layer_sizes=arch,
+        max_iter=1000,
+        random_state=42
+    )
+    mlp.fit(X_train_scaled, y_train)
+    score = mlp.score(X_test_scaled, y_test)
+    results.append({
+        'Architecture': str(arch),
+        'Accuracy': score,
+        'Parameters': sum(layer.size for layer in mlp.coefs_)
+    })
+
+# Display results
+results_df = pd.DataFrame(results)
+print(results_df.to_string(index=False))
+```
+
+```
+ Architecture  Accuracy  Parameters
+        (10,)  0.966667          70
+        (50,)  0.966667         350
+       (100,)  0.966667         700
+     (50, 25)  0.966667        1525
+    (100, 50)  0.966667        5550
+(100, 50, 25)  0.966667        6725
+```
+
+## 8.2Visualize Architecture Performance
+
+```python
+# Plot accuracy vs architecture
+plt.figure(figsize=(12, 6))
+bars = plt.bar(range(len(results_df)), results_df['Accuracy'], color='steelblue', alpha=0.7)
+plt.axhline(y=results_df['Accuracy'].max(), color='red', linestyle='--',
+            label=f'Best: {results_df["Accuracy"].max():.4f}')
+plt.xlabel('Architecture', fontsize=12)
+plt.ylabel('Test Accuracy', fontsize=12)
+plt.title('Impact of Architecture on Model Performance', fontsize=14, pad=20)
+plt.xticks(range(len(results_df)), results_df['Architecture'], rotation=45, ha='right')
+plt.ylim([0.8, 1.0])
+plt.legend()
+plt.grid(axis='y', alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+**Key Observations**: - Deeper networks ≠ always better - Small datasets (like Iris) can perform well with simple architectures - Risk of overfitting with overly complex models on small data
+
+# 9Hyperparameter Tuning
+
+## 9.1Learning Rate and Solver Comparison
+
+```python
+from sklearn.model_selection import cross_val_score
+
+# Compare different solvers
+solvers = ['sgd', 'adam']
+results_solver = []
+
+for solver in solvers:
+    mlp = MLPClassifier(
+        hidden_layer_sizes=(100,),
+        solver=solver,
+        max_iter=1000,
+        random_state=42
+    )
+    scores = cross_val_score(mlp, X_train_scaled, y_train, cv=5)
+    results_solver.append({
+        'Solver': solver,
+        'Mean CV Score': scores.mean(),
+        'Std Dev': scores.std()
+    })
+
+results_solver_df = pd.DataFrame(results_solver)
+print("\nSolver Comparison (5-Fold CV):")
+print(results_solver_df.to_string(index=False))
+```
+
+```
+
+Solver Comparison (5-Fold CV):
+Solver  Mean CV Score  Std Dev
+   sgd       0.916667 0.026352
+  adam       0.950000 0.031180
+```
+
+## 9.2Regularization Impact
+
+```python
+# Test different alpha values (L2 regularization)
+alpha_values = [0.0001, 0.001, 0.01, 0.1, 1.0]
+results_alpha = []
+
+for alpha in alpha_values:
+    mlp = MLPClassifier(
+        hidden_layer_sizes=(100,),
+        alpha=alpha,
+        max_iter=1000,
+        random_state=42
+    )
+    mlp.fit(X_train_scaled, y_train)
+    train_score = mlp.score(X_train_scaled, y_train)
+    test_score = mlp.score(X_test_scaled, y_test)
+    results_alpha.append({
+        'Alpha': alpha,
+        'Train Accuracy': train_score,
+        'Test Accuracy': test_score,
+        'Gap': train_score - test_score
+    })
+
+results_alpha_df = pd.DataFrame(results_alpha)
+print("\nRegularization Impact:")
+print(results_alpha_df.to_string(index=False))
+```
+
+```
+
+Regularization Impact:
+ Alpha  Train Accuracy  Test Accuracy      Gap
+0.0001        0.983333       0.966667 0.016667
+0.0010        0.983333       0.966667 0.016667
+0.0100        0.983333       0.966667 0.016667
+0.1000        0.983333       0.966667 0.016667
+1.0000        0.975000       0.966667 0.008333
+```
+
+**Interpretation**: - Lower alpha = less regularization (risk of overfitting) - Higher alpha = more regularization (may underfit) - Optimal alpha minimizes train-test gap
+
+# 10Comparison with Other Models
+
+Let’s compare neural networks with traditional machine learning algorithms.
+
+```python
+from sklearn.linear_model import LogisticRegression
+from sklearn.svm import SVC
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.neighbors import KNeighborsClassifier
+
+# Define models
+models = {
+    'Logistic Regression': LogisticRegression(max_iter=1000, random_state=42),
+    'K-Nearest Neighbors': KNeighborsClassifier(n_neighbors=5),
+    'Support Vector Machine': SVC(kernel='rbf', random_state=42),
+    'Random Forest': RandomForestClassifier(n_estimators=100, random_state=42),
+    'Neural Network': MLPClassifier(hidden_layer_sizes=(100,), max_iter=1000, random_state=42)
+}
+
+# Train and evaluate each model
+comparison_results = []
+for name, model in models.items():
+    model.fit(X_train_scaled, y_train)
+    train_score = model.score(X_train_scaled, y_train)
+    test_score = model.score(X_test_scaled, y_test)
+    comparison_results.append({
+        'Model': name,
+        'Train Accuracy': train_score,
+        'Test Accuracy': test_score,
+        'Overfitting': train_score - test_score
+    })
+
+comparison_df = pd.DataFrame(comparison_results)
+print("\nModel Comparison:")
+print(comparison_df.to_string(index=False))
+```
+
+```
+
+Model Comparison:
+                 Model  Train Accuracy  Test Accuracy  Overfitting
+   Logistic Regression        0.958333       0.933333     0.025000
+   K-Nearest Neighbors        0.975000       0.933333     0.041667
+Support Vector Machine        0.975000       0.966667     0.008333
+         Random Forest        1.000000       0.900000     0.100000
+        Neural Network        0.983333       0.966667     0.016667
+```
+
+## 10.1Visualize Model Comparison
+
+```python
+# Create comparison plot
+fig, ax = plt.subplots(figsize=(12, 6))
+
+x_pos = np.arange(len(comparison_df))
+width = 0.35
+
+bars1 = ax.bar(x_pos - width/2, comparison_df['Train Accuracy'],
+               width, label='Train Accuracy', color='skyblue', alpha=0.8)
+bars2 = ax.bar(x_pos + width/2, comparison_df['Test Accuracy'],
+               width, label='Test Accuracy', color='coral', alpha=0.8)
+
+ax.set_xlabel('Model', fontsize=12)
+ax.set_ylabel('Accuracy', fontsize=12)
+ax.set_title('Model Comparison: Train vs Test Accuracy', fontsize=14, pad=20)
+ax.set_xticks(x_pos)
+ax.set_xticklabels(comparison_df['Model'], rotation=45, ha='right')
+ax.legend()
+ax.set_ylim([0.8, 1.05])
+ax.grid(axis='y', alpha=0.3)
+
+plt.tight_layout()
+plt.show()
+```
+
+# 11Advanced: MNIST Digit Classification
+
+## 11.1Load MNIST Dataset
+
+```python
+from sklearn.datasets import fetch_openml
+
+# Load MNIST (this may take a moment on first run)
+print("Loading MNIST dataset...")
+mnist = fetch_openml('mnist_784', version=1, parser='auto')
+X_mnist = mnist.data.to_numpy() / 255.0  # Normalize pixel values to [0, 1]
+y_mnist = mnist.target.astype(int).to_numpy()
+
+print(f"MNIST shape: {X_mnist.shape}")
+print(f"Classes: {np.unique(y_mnist)}")
+```
+
+```
+Loading MNIST dataset...
+MNIST shape: (70000, 784)
+Classes: [0 1 2 3 4 5 6 7 8 9]
+```
+
+## 11.2Sample Images Visualization
+
+```python
+# Display sample digits
+fig, axes = plt.subplots(2, 5, figsize=(12, 5))
+for i, ax in enumerate(axes.flat):
+    ax.imshow(X_mnist[i].reshape(28, 28), cmap='gray')
+    ax.set_title(f'Label: {y_mnist[i]}', fontsize=12)
+    ax.axis('off')
+plt.suptitle('Sample MNIST Digits', fontsize=14, y=1.02)
+plt.tight_layout()
+plt.show()
+```
+
+## 11.3Train Neural Network on MNIST
+
+```python
+# Use subset for faster training (use full dataset for best results)
+n_samples = 10000  # Adjust based on computational resources
+X_train_mnist = X_mnist[:n_samples]
+y_train_mnist = y_mnist[:n_samples]
+X_test_mnist = X_mnist[60000:61000]
+y_test_mnist = y_mnist[60000:61000]
+
+print(f"Training on {n_samples} samples...")
+
+# Train larger network
+mlp_mnist = MLPClassifier(
+    hidden_layer_sizes=(128, 64),
+    activation='relu',
+    solver='adam',
+    max_iter=20,  # Increase for better performance
+    verbose=True,
+    random_state=42
+)
+
+mlp_mnist.fit(X_train_mnist, y_train_mnist)
+```
+
+```
+Training on 10000 samples...
+Iteration 1, loss = 0.96851070
+Iteration 2, loss = 0.32729935
+Iteration 3, loss = 0.24426280
+Iteration 4, loss = 0.19811925
+Iteration 5, loss = 0.16512210
+Iteration 6, loss = 0.13824739
+Iteration 7, loss = 0.11393516
+Iteration 8, loss = 0.09689761
+Iteration 9, loss = 0.08774500
+Iteration 10, loss = 0.07416292
+Iteration 11, loss = 0.06138686
+Iteration 12, loss = 0.05123919
+Iteration 13, loss = 0.04656087
+Iteration 14, loss = 0.04172504
+Iteration 15, loss = 0.03255035
+Iteration 16, loss = 0.02672753
+Iteration 17, loss = 0.02244048
+Iteration 18, loss = 0.01907799
+Iteration 19, loss = 0.01769413
+Iteration 20, loss = 0.01404051
+```
+
+MLPClassifier(hidden_layer_sizes=(128, 64), max_iter=20, random_state=42,
+              verbose=True)
+**In a Jupyter environment, please rerun this cell to show the HTML representation or trust the notebook. On GitHub, the HTML representation is unable to render, please try loading this page with nbviewer.org.**MLPClassifier[?Documentation for MLPClassifier](https://scikit-learn.org/1.7/modules/generated/sklearn.neural_network.MLPClassifier.html)iFittedParameters
+|  | hidden_layer_sizes | (128, ...) |
+|  | activation | 'relu' |
+|  | solver | 'adam' |
+|  | alpha | 0.0001 |
+|  | batch_size | 'auto' |
+|  | learning_rate | 'constant' |
+|  | learning_rate_init | 0.001 |
+|  | power_t | 0.5 |
+|  | max_iter | 20 |
+|  | shuffle | True |
+|  | random_state | 42 |
+|  | tol | 0.0001 |
+|  | verbose | True |
+|  | warm_start | False |
+|  | momentum | 0.9 |
+|  | nesterovs_momentum | True |
+|  | early_stopping | False |
+|  | validation_fraction | 0.1 |
+|  | beta_1 | 0.9 |
+|  | beta_2 | 0.999 |
+|  | epsilon | 1e-08 |
+|  | n_iter_no_change | 10 |
+|  | max_fun | 15000 |
+
+## 11.4Evaluate MNIST Model
+
+```python
+# Predictions
+y_pred_mnist = mlp_mnist.predict(X_test_mnist)
+
+# Accuracy
+accuracy = accuracy_score(y_test_mnist, y_pred_mnist)
+print(f"\nMNIST Test Accuracy: {accuracy:.4f}")
+
+# Confusion matrix
+cm_mnist = confusion_matrix(y_test_mnist, y_pred_mnist)
+
+plt.figure(figsize=(10, 8))
+sns.heatmap(cm_mnist, annot=True, fmt='d', cmap='YlOrRd',
+            xticklabels=range(10), yticklabels=range(10))
+plt.title('MNIST Confusion Matrix', fontsize=14, pad=20)
+plt.xlabel('Predicted Digit', fontsize=12)
+plt.ylabel('True Digit', fontsize=12)
+plt.tight_layout()
+plt.show()
+```
+
+```
+
+MNIST Test Accuracy: 0.9490
+```
+
+## 11.5Visualize Misclassifications
+
+```python
+# Find misclassified examples
+misclassified_idx = np.where(y_test_mnist != y_pred_mnist)[0]
+
+if len(misclassified_idx) > 0:
+    fig, axes = plt.subplots(2, 5, figsize=(12, 5))
+    for i, ax in enumerate(axes.flat):
+        if i < len(misclassified_idx):
+            idx = misclassified_idx[i]
+            ax.imshow(X_test_mnist[idx].reshape(28, 28), cmap='gray')
+            ax.set_title(f'True: {y_test_mnist[idx]}, Pred: {y_pred_mnist[idx]}',
+                        fontsize=10, color='red')
+            ax.axis('off')
+    plt.suptitle('Misclassified MNIST Digits', fontsize=14, y=1.02, color='red')
+    plt.tight_layout()
+    plt.show()
+else:
+    print("No misclassifications found!")
+```
+
+# 12Best Practices and Tips
+
+## 12.11. Data Preprocessing
+
+- **Always scale features**: Use`StandardScaler`or`MinMaxScaler`
+- **Handle missing values**: Impute or remove
+- **Encode categorical variables**: One-hot or label encoding
+
+## 12.22. Model Configuration
+
+- **Start simple**: Begin with single hidden layer`(50,)`or`(100,)`
+- **Use ReLU**: Default activation for hidden layers
+- **Use Adam solver**: Best general-purpose optimizer
+- **Set random_state**: For reproducible results
+
+## 12.33. Training
+
+- **Monitor convergence**: Check if`max_iter`is sufficient
+- **Use early stopping**: Prevent overfitting (set`early_stopping=True`)
+- **Cross-validation**: For hyperparameter tuning
+
+## 12.44. Avoiding Overfitting
+
+- **Regularization**: Increase`alpha`parameter
+- **Simplify architecture**: Reduce layer sizes
+- **More data**: Collect additional training samples
+- **Early stopping**: Stop when validation loss stops improving
+
+## 12.55. When NOT to Use Neural Networks
+
+- **Small datasets**(< 1000 samples): Try logistic regression, SVM, or tree-based models
+- **Need interpretability**: Use decision trees or linear models
+- **Limited compute**: Neural networks require more resources
+- **Linear relationships**: Simpler models may suffice
+
+# 13Key Takeaways
+
+1. **Neural networks**learn hierarchical representations through layers of neurons
+2. **MLPClassifier**in scikit-learn provides easy-to-use neural network implementation
+3. **Feature scaling**is critical for neural network performance
+4. **Architecture matters**: But more complex ≠ always better
+5. **Hyperparameter tuning**: solver, learning rate, regularization significantly impact results
+6. **Trade-offs**: Neural networks offer flexibility but require more data and compute
+
+# 14Reflective Questions
+
+1. **Why is feature scaling particularly important for neural networks compared to tree-based models?**
+2. **What are the trade-offs between using a single hidden layer with 200 neurons versus two hidden layers with 100 neurons each?**
+3. **How does the choice of activation function affect the network’s ability to learn non-linear patterns?**
+4. **When would you choose a traditional ML algorithm (e.g., Random Forest) over a neural network?**
+5. **What strategies can you employ to prevent overfitting in neural networks?**
+
+# 15Further Exploration
+
+## 15.1Exercises
+
+1. **Experiment with activation functions**: Try`'tanh'`,`'logistic'`, and compare performance
+2. **Learning rate schedules**: Test`'constant'`,`'invscaling'`, and`'adaptive'`
+3. **Custom dataset**: Apply`MLPClassifier`to your own classification problem
+4. **Grid search**: Use`GridSearchCV`to find optimal hyperparameters
+5. **Deep networks**: Try architectures with 4-5 hidden layers on MNIST
+
+## 15.2Resources
+
+- [scikit-learn Neural Network Documentation](https://scikit-learn.org/stable/modules/neural_networks_supervised.html)
+- [Neural Networks and Deep Learning (Free Book)](http://neuralnetworksanddeeplearning.com/)
+- [Deep Learning Specialization (Coursera)](https://www.coursera.org/specializations/deep-learning)
+
+# 16Summary
+
+In this notebook, you learned:
+
+✅ Fundamental concepts of neural networks and their biological inspiration ✅ Architecture components: neurons, layers, activation functions ✅ Implementing MLPClassifier for classification tasks ✅ Importance of preprocessing and feature scaling ✅ Hyperparameter tuning: layers, neurons, solvers, regularization ✅ Comparing neural networks with traditional ML algorithms ✅ Practical application to real-world datasets (Breast Cancer, Iris, MNIST)
+
+**Next steps**: Explore deep learning frameworks (TensorFlow, PyTorch) for more complex architectures and larger datasets!

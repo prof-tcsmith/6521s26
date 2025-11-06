@@ -1,0 +1,205 @@
+---
+title: "Week 6 Assignment: Customer Retention with K-Nearest Neighbors"
+format: html
+---
+
+## Assignment Overview
+
+**Points**: 20 points
+**Submission Format**: Jupyter Notebook (.ipynb file)
+**Dataset**: `hotel_bookings.csv`
+
+## Business Context: Sunset Resorts Customer Retention Challenge 🏖️
+
+Sunset Resorts, a premium hotel chain with 15 properties across coastal destinations, is facing a critical business challenge: **booking cancellations**. Currently, 28% of all reservations are being cancelled, causing significant revenue loss and operational inefficiencies.
+
+### The Business Impact
+
+- **Lost Revenue**: Each cancelled booking represents an average loss of $850 in unrealized revenue
+- **Operational Chaos**: Last-minute cancellations leave rooms empty that could have been sold
+- **Overbooking Risks**: Without accurate predictions, the hotel either overbooks (angry customers) or underbooks (lost revenue)
+- **Marketing Waste**: Promotional emails and pre-arrival services sent to customers who will cancel
+
+### Your Mission
+
+As the newly hired Data Scientist at Sunset Resorts, you've been tasked with building a **K-Nearest Neighbors classifier** to predict which bookings are likely to be cancelled. The operations team will use your model to:
+
+1. **Proactively reach out** to high-risk bookings with special offers
+2. **Optimize overbooking** strategies based on predicted cancellations
+3. **Improve revenue forecasting** for better resource planning
+
+### Why This Matters
+
+- **False Positives** (predicting cancellation when customer keeps booking): Minor cost - unnecessary retention offer (~$50 value)
+- **False Negatives** (missing a cancellation): Major cost - empty room that could have been sold ($850 loss)
+
+This means we need to carefully balance our model's precision and recall!
+
+## The Dataset
+
+The file `hotel_bookings.csv` contains 5,000 historical hotel bookings with the following features:
+
+### Features
+
+- `lead_time`: Days between booking and arrival (numeric)
+- `stays_in_weekend_nights`: Number of weekend nights (numeric)
+- `stays_in_week_nights`: Number of week nights (numeric)
+- `adults`: Number of adults (numeric)
+- `children`: Number of children (numeric)
+- `previous_cancellations`: Number of previous cancellations by this customer (numeric)
+- `previous_bookings_not_canceled`: Number of previous bookings not cancelled (numeric)
+- `booking_changes`: Number of changes made to the booking (numeric)
+- `days_in_waiting_list`: Days on waiting list before confirmation (numeric)
+- `average_daily_rate`: Average daily rate in USD (numeric)
+- `total_of_special_requests`: Number of special requests made (numeric)
+- `customer_type`: Type of customer (categorical: 'Transient', 'Contract', 'Group')
+- `deposit_type`: Deposit type (categorical: 'No Deposit', 'Refundable', 'Non Refund')
+
+### Target Variable
+
+- `is_cancelled`: 1 if booking was cancelled, 0 otherwise
+
+## Assignment Tasks (20 points total)
+
+### Task 1: Data Exploration and Preparation (4 points)
+
+**1.1 Load and Explore the Data (1 point)**
+
+- Load the dataset and display basic information
+- Check for missing values
+- Display the distribution of the target variable (how many cancellations vs. non-cancellations)
+
+**1.2 Exploratory Data Analysis (2 points)**
+
+Create at least 3 meaningful visualizations that help understand the relationship between features and cancellation. For example:
+
+- Cancellation rate by lead time
+- Cancellation rate by deposit type
+- Average daily rate for cancelled vs. non-cancelled bookings
+
+**1.3 Categorical Encoding (1 point)**
+
+- Handle categorical variables (customer_type and deposit_type) using appropriate encoding (one-hot or label encoding)
+- Separate features (X) and target variable (y)
+
+### Task 2: Model Development (6 points)
+
+**2.1 Train-Test Split (1 point)**
+
+- Split the data into 70% training and 30% testing sets
+- Use `random_state=42` for reproducibility
+- Ensure stratification based on the target variable
+
+**2.2 Feature Standardization (1 point)**
+
+- **IMPORTANT**: Fit StandardScaler on training data ONLY
+- Transform both training and test sets using the fitted scaler
+- Explain why standardization is critical for KNN and why we fit only on training data
+
+**2.3 Finding Optimal K (2 points)**
+
+- Test K values from 1 to 30
+- For each K, train the model and calculate the accuracy on both training and test sets
+- Create an "elbow plot" showing training and test accuracy vs. K
+- Select and justify your choice of optimal K
+
+**2.4 Train Final Model (2 points)**
+
+- Train your final KNN model with the optimal K value
+- Make predictions on the test set
+- Print the first 10 predictions alongside actual values
+
+### Task 3: Model Evaluation (6 points)
+
+**3.1 Confusion Matrix (2 points)**
+
+- Generate and display the confusion matrix
+- Interpret each quadrant in business terms:
+  - True Positives: Correctly predicted cancellations
+  - False Positives: Incorrectly predicted cancellations
+  - True Negatives: Correctly predicted kept bookings
+  - False Negatives: Missed cancellations
+
+**3.2 Classification Metrics (2 points)**
+
+Calculate and interpret the following metrics:
+
+- **Accuracy**: Overall correctness
+- **Precision**: When we predict cancellation, how often are we right?
+- **Recall**: Of all actual cancellations, how many did we catch?
+- **F1-Score**: Harmonic mean of precision and recall
+
+**3.3 Business Impact Analysis (2 points)**
+
+Using your confusion matrix results, calculate:
+
+- Total cost of false negatives (missed cancellations × $850)
+- Total cost of false positives (unnecessary offers × $50)
+- Total potential savings if model is deployed
+- Write a brief recommendation: Should Sunset Resorts deploy this model?
+
+### Task 4: Feature Importance Analysis (2 points)
+
+**4.1 Neighbor Analysis (1 point)**
+
+- Select 5 test samples that were cancelled
+- For each sample, find its 5 nearest neighbors from the training set
+- Report how many of these neighbors were also cancellations
+
+**4.2 Feature Impact (1 point)**
+
+- Remove the top 3 most important features (based on your EDA)
+- Retrain the model and compare performance
+- What does this tell us about feature importance in KNN?
+
+### Task 5: Business Recommendations (2 points)
+
+Write a brief executive summary (200-300 words) that includes:
+
+- Model performance in business terms (not just metrics)
+- Recommended threshold adjustments if needed
+- Top 3 actionable insights for the operations team
+- Suggestions for model improvement with more data/time
+
+## Submission Requirements
+
+1. **File Naming**: `week06_[YourStudentID]_knn.ipynb`
+2. **Code Quality**:
+   - Clear variable names
+   - Comments explaining major steps
+   - No unnecessary code or outputs
+3. **Markdown Cells**: Use markdown to explain your reasoning and interpret results
+
+## Grading Rubric
+
+| Criteria | Excellent (100%) | Good (85%) | Satisfactory (70%) | Needs Improvement (50%) |
+|----------|------------------|------------|-------------------|------------------------|
+| **Data Exploration** | Thorough EDA with insightful visualizations | Good EDA with basic visualizations | Basic exploration completed | Minimal exploration |
+| **Model Development** | Optimal K well-justified, clean implementation | Good K selection and implementation | Model works but limited justification | Basic implementation |
+| **Evaluation** | All metrics calculated and well-interpreted | Metrics calculated with basic interpretation | Some metrics missing or misinterpreted | Minimal evaluation |
+| **Business Analysis** | Excellent business insights and recommendations | Good business understanding | Basic business connection | Limited business context |
+| **Code Quality** | Clean, well-commented, professional | Mostly clean with good comments | Functional but messy | Difficult to follow |
+
+## Tips for Success
+
+1. **Start Early**: This assignment requires thoughtful analysis, not just coding
+2. **Think Business**: Always connect your technical findings to business impact
+3. **Visualize**: Good visualizations make patterns obvious
+4. **Document**: Explain your thinking - we want to see your reasoning
+5. **Test Thoroughly**: Ensure your code runs from top to bottom without errors
+
+## Academic Integrity
+
+This is an individual assignment. You may discuss concepts with classmates, but all code and analysis must be your own. Use of AI tools is permitted for debugging and syntax help, but the logic and interpretation must be your original work.
+
+## Getting Help
+
+- **Office Hours**: [Insert office hours]
+- **Discussion Forum**: Post conceptual questions (no code solutions)
+- **Email**: For personal circumstances only
+
+Good luck! Remember, you're not just building a model - you're solving a real business problem that could save Sunset Resorts millions of dollars annually.
+
+---
+
+*Note: This assignment is based on a simplified version of real hotel booking data. Actual production models would include additional features and more sophisticated techniques.*

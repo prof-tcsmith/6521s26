@@ -1,0 +1,424 @@
+---
+title: "Week 9 Assignment: Ensemble Methods"
+format: html
+---
+
+## 1Assignment Overview
+
+In this assignment, you’ll apply ensemble methods (Bagging, Boosting, and Stacking) to predict customer churn for a telecommunications company. You’ll compare multiple ensemble approaches, tune hyperparameters, and provide actionable business insights based on model interpretations.
+
+**Due Date:**[Insert due date]**Total Points:**20 points**Submission:**Upload your rendered HTML file to Canvas
+
+## 2Learning Objectives
+
+By completing this assignment, you will:
+
+- Implement and compare multiple ensemble methods (Random Forest, Gradient Boosting, Voting, Stacking)
+- Understand when to use each ensemble approach based on bias-variance characteristics
+- Tune hyperparameters for ensemble models using appropriate strategies
+- Interpret ensemble model predictions using feature importance
+- Make data-driven business recommendations based on model insights
+
+## 3Dataset Description
+
+You will work with a telecommunications customer churn dataset containing information about:
+
+- **Customer demographics**: tenure, contract type, payment method
+- **Service usage**: phone service, internet service, streaming services
+- **Billing**: monthly charges, total charges
+- **Target variable**: Churn (whether customer left in the last month)
+
+### 3.1Load the Dataset
+
+```python
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.model_selection import train_test_split, cross_val_score, GridSearchCV
+from sklearn.preprocessing import LabelEncoder, StandardScaler
+from sklearn.metrics import (classification_report, confusion_matrix,
+                             accuracy_score, precision_score, recall_score,
+                             f1_score, roc_auc_score, roc_curve)
+
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import (BaggingClassifier, RandomForestClassifier,
+                              AdaBoostClassifier, GradientBoostingClassifier,
+                              VotingClassifier, StackingClassifier)
+from sklearn.linear_model import LogisticRegression
+from sklearn.svm import SVC
+
+import warnings
+warnings.filterwarnings('ignore')
+
+# Set random seed for reproducibility
+np.random.seed(42)
+
+# Load the dataset
+# Dataset source: https://raw.githubusercontent.com/prof-tcsmith/data/master/TelcoChurn.csv
+url = 'https://raw.githubusercontent.com/prof-tcsmith/data/master/TelcoChurn.csv'
+churn_df = pd.read_csv(url)
+
+print(f"Dataset shape: {churn_df.shape}")
+print(f"\nChurn distribution:")
+print(churn_df['Churn'].value_counts(normalize=True))
+print(f"\nFirst few rows:")
+churn_df.head()
+```
+
+```
+Dataset shape: (7043, 21)
+
+Churn distribution:
+Churn
+No     0.6767
+Yes    0.3233
+Name: proportion, dtype: float64
+
+First few rows:
+```
+
+|  | customerID | gender | SeniorCitizen | Partner | Dependents | tenure | PhoneService | MultipleLines | InternetService | OnlineSecurity | ... | DeviceProtection | TechSupport | StreamingTV | StreamingMovies | Contract | PaperlessBilling | PaymentMethod | MonthlyCharges | TotalCharges | Churn |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | C0000000 | Male | 1 | No | Yes | 21 | Yes | No | DSL | No | ... | Yes | No | No | Yes | Two year | Yes | Electronic check | 98.92 | 1998.69 | Yes |
+| 1 | C0000001 | Male | 1 | No | Yes | 47 | Yes | No | DSL | No | ... | No | No | No | Yes | Two year | No | Electronic check | 83.66 | 3894.80 | No |
+| 2 | C0000002 | Male | 1 | No | No | 38 | Yes | No | Fiber optic | No | ... | No | Yes | Yes | Yes | Two year | No | Electronic check | 120.48 | 4509.34 | No |
+| 3 | C0000003 | Male | 0 | No | Yes | 39 | Yes | No | Fiber optic | Yes | ... | No | Yes | Yes | Yes | Two year | No | Credit card (automatic) | 119.92 | 4642.62 | No |
+| 4 | C0000004 | Female | 0 | No | Yes | 26 | Yes | No | No | No internet service | ... | No internet service | No internet service | No internet service | No internet service | Month-to-month | No | Credit card (automatic) | 31.74 | 892.11 | No |
+
+5 rows × 21 columns
+
+:::: {.callout-note}
+## Dataset Note
+
+This dataset contains real-world characteristics including:
+
+- Class imbalance (fewer churners than non-churners)
+- Mixed data types (numerical and categorical)
+- Missing values (TotalCharges may have some issues)
+
+You’ll need to handle these appropriately in your preprocessing.
+
+::::
+
+## 4Task 1: Data Preprocessing and Exploration (3 points)
+
+### 4.11.1 Data Cleaning
+
+Clean the dataset and handle any data quality issues:
+
+```python
+# Your code here for data cleaning
+```
+
+**Requirements:**
+
+- Check for and handle missing values
+- Convert data types appropriately (especially TotalCharges)
+- Encode categorical variables (use LabelEncoder or one-hot encoding)
+- Create a clean dataset ready for modeling
+
+### 4.21.2 Exploratory Data Analysis
+
+Explore patterns in customer churn:
+
+```python
+# Your code here for EDA
+```
+
+**Create visualizations showing:**
+
+- Churn rate by contract type
+- Churn rate by tenure (consider binning tenure into groups)
+- Relationship between monthly charges and churn
+- At least 2 other meaningful relationships
+
+### 4.31.3 Train/Test Split and Preprocessing
+
+Prepare data for modeling:
+
+```python
+# Your code here for train/test split and scaling
+```
+
+**Requirements:**
+
+- Split data 70/30 (train/test) with stratification on Churn
+- Scale numerical features (use StandardScaler)
+- Keep track of feature names for interpretation later
+
+**Analysis Questions:**
+
+1. What is the churn rate in your dataset? Is this a balanced or imbalanced classification problem?
+2. Which features show the strongest relationship with churn? Support your answer with visualizations.
+3. Why is it important to scale features for some ensemble methods but not others?
+
+## 5Task 2: Bagging and Random Forest (4 points)
+
+### 5.12.1 Implement Bagging Classifier
+
+Build a bagging ensemble with decision trees:
+
+```python
+# Your code here for bagging classifier
+```
+
+**Requirements:**
+
+- Use 100 estimators (decision trees)
+- Set max_depth=10 for base estimators
+- Calculate training and test accuracy
+- Report cross-validation score (5-fold)
+
+### 5.22.2 Implement Random Forest
+
+Build and tune a Random Forest model:
+
+```python
+# Your code here for Random Forest
+```
+
+**Requirements:**
+
+- Start with n_estimators=100
+- Tune at least 3 hyperparameters: n_estimators, max_depth, max_features
+- Use cross-validation for tuning
+- Report best hyperparameters and best CV score
+
+### 5.32.3 Feature Importance Analysis
+
+Analyze which features drive churn predictions:
+
+```python
+# Your code here for feature importance
+```
+
+**Requirements:**
+
+- Extract feature importances from your best Random Forest
+- Create a horizontal bar plot showing top 10 most important features
+- Discuss which features matter most and why
+
+### 5.42.4 Out-of-Bag (OOB) Score
+
+Compare OOB score with cross-validation:
+
+```python
+# Your code here for OOB analysis
+```
+
+**Requirements:**
+
+- Train a Random Forest with oob_score=True
+- Compare OOB score with your cross-validation score
+- Explain why OOB scoring is useful
+
+**Analysis Questions:**
+
+1. How does your Random Forest perform compared to the simple Bagging classifier? What explains the difference?
+2. Which features are most important for predicting churn? Do these align with business intuition?
+3. How many trees does your Random Forest need? Show evidence (e.g., plot performance vs number of trees).
+
+## 6Task 3: Boosting Methods (5 points)
+
+### 6.13.1 Implement AdaBoost
+
+Build an AdaBoost classifier:
+
+```python
+# Your code here for AdaBoost
+```
+
+**Requirements:**
+
+- Use decision stumps (max_depth=1) as base estimators
+- Try different values of n_estimators (50, 100, 200)
+- Try different learning_rates (0.01, 0.1, 1.0)
+- Report best combination using cross-validation
+
+### 6.23.2 Implement Gradient Boosting
+
+Build a Gradient Boosting classifier:
+
+```python
+# Your code here for Gradient Boosting
+```
+
+**Requirements:**
+
+- Tune learning_rate and n_estimators together
+- Tune max_depth (try 3, 5, 8)
+- Use cross-validation for evaluation
+- Report training and test performance
+
+### 6.33.3 Compare Training vs Test Performance
+
+Analyze overfitting across boosting configurations:
+
+```python
+# Your code here for overfitting analysis
+```
+
+**Create a plot showing:**
+
+- Training accuracy vs test accuracy for different hyperparameter values
+- Identify where overfitting begins to occur
+
+### 6.43.4 Learning Rate Impact
+
+Visualize the impact of learning rate:
+
+```python
+# Your code here for learning rate analysis
+```
+
+**Requirements:**
+
+- Fix n_estimators at 100
+- Plot test accuracy for learning_rates: [0.01, 0.05, 0.1, 0.5, 1.0]
+- Show the tradeoff between learning rate and performance
+
+**Analysis Questions:**
+
+1. Which boosting method performs better: AdaBoost or Gradient Boosting? Why might this be?
+2. What is the optimal learning_rate for your Gradient Boosting model? Explain the tradeoff.
+3. How do boosting methods compare to bagging/Random Forest in terms of training vs test accuracy? What does this tell you about bias vs variance?
+
+## 7Task 4: Voting and Stacking (4 points)
+
+### 7.14.1 Implement Voting Classifier
+
+Create a voting ensemble combining different model types:
+
+```python
+# Your code here for voting classifier
+```
+
+**Requirements:**
+
+- Combine at least 3 different models (e.g., Logistic Regression, Random Forest, Gradient Boosting)
+- Try both hard voting and soft voting
+- Report performance of individual models and ensemble
+- Compare voting ensemble with best individual model
+
+### 7.24.2 Implement Stacking Classifier
+
+Create a stacking ensemble with meta-learner:
+
+```python
+# Your code here for stacking classifier
+```
+
+**Requirements:**
+
+- Use same 3+ base models as voting classifier
+- Use Logistic Regression as meta-model (final_estimator)
+- Use cv=5 for generating meta-features
+- Compare stacking with voting and individual models
+
+### 7.34.3 Comprehensive Model Comparison
+
+Create a comparison table and visualization:
+
+```python
+# Your code here for model comparison
+```
+
+**Create a comparison showing:**
+
+- Model names
+- Cross-validation accuracy (mean ± std)
+- Test accuracy
+- Precision, Recall, F1-score for churn class
+- Training time (optional but valuable)
+
+**Visualization:**Create a bar plot comparing test accuracy across all models.
+
+**Analysis Questions:**
+
+1. Does soft voting outperform hard voting? Why or why not?
+2. Does stacking improve over voting? Explain when stacking is worth the extra complexity.
+3. Which ensemble method would you recommend for this churn prediction problem? Justify your answer considering accuracy, interpretability, and business needs.
+
+## 8Task 5: Business Insights and Recommendations (4 points)
+
+### 8.15.1 Model Selection and Justification
+
+**Write a 2-3 paragraph recommendation addressing:**
+
+- Which model should the company deploy for churn prediction?
+- Balance accuracy, interpretability, training time, and business value
+- Discuss the bias-variance characteristics of your chosen model
+- Explain how this model targets the right error components for this problem
+
+### 8.25.2 Feature-Based Retention Strategies
+
+Based on your feature importance analysis:
+
+**Provide 3 specific, actionable recommendations:**
+
+1. Which customer characteristics predict churn most strongly?
+2. What interventions could reduce churn for high-risk customers?
+3. How should the company prioritize retention efforts based on your model?
+
+### 8.35.3 Deployment Considerations
+
+**Address the following practical concerns:**
+
+1. **Prediction Threshold**: Should you use the default 0.5 threshold, or adjust it? Consider the business costs of false positives (offering retention incentives to customers who wouldn’t churn) vs false negatives (missing customers who will churn).
+2. **Model Retraining**: How often should this model be retrained? What signals would indicate the model needs updating?
+3. **Interpretability for Stakeholders**: How would you explain your ensemble model’s predictions to non-technical business managers? What tools or visualizations would help?
+
+### 8.45.4 Ethical Considerations
+
+**Discuss potential ethical concerns:**
+
+- Could the model unfairly discriminate against certain customer groups?
+- How would you monitor for and prevent discriminatory predictions?
+- What safeguards would you put in place?
+
+**Analysis Questions:**
+
+1. In what scenarios might a simpler Random Forest be preferable to a more complex stacking ensemble, even if stacking has slightly better accuracy?
+2. If customers discover the features your model uses, how might they “game the system”? How would you address this?
+3. What additional data (not in this dataset) would be most valuable for improving churn predictions?
+
+## 9Grading Rubric
+
+:::: {.callout-warning}
+## Total Points: 20
+
+::::
+
+| Component | Points | Evaluation Criteria |
+| --- | --- | --- |
+| Task 1: Data Prep & EDA | 3 | • Data properly cleaned and preprocessed (1 pt)• Meaningful EDA with good visualizations (1 pt)• Correct train/test split with appropriate scaling (1 pt) |
+| Task 2: Bagging & Random Forest | 4 | • Both Bagging and Random Forest implemented correctly (1 pt)• Proper hyperparameter tuning with justification (1.5 pts)• Feature importance analysis with business interpretation (1 pt)• Clear comparison and insights (0.5 pt) |
+| Task 3: Boosting Methods | 5 | • Both AdaBoost and Gradient Boosting implemented correctly (1.5 pts)• Proper hyperparameter tuning (learning_rate, n_estimators, max_depth) (1.5 pts)• Overfitting analysis with visualizations (1 pt)• Clear understanding of boosting bias-variance tradeoffs (1 pt) |
+| Task 4: Voting & Stacking | 4 | • Both voting and stacking implemented correctly (1.5 pts)• Comprehensive model comparison table (1 pt)• Clear comparison between hard/soft voting and stacking (1 pt)• Well-justified model selection (0.5 pt) |
+| Task 5: Business Insights | 4 | • Strong model recommendation with clear justification (1 pt)• Actionable retention strategies based on features (1 pt)• Thoughtful deployment and threshold considerations (1 pt)• Ethical considerations addressed (1 pt) |
+
+## 10Submission Requirements
+
+Submit your rendered HTML file to Canvas:
+
+- **File name format**:`week09-assignment-YOURNAME.html`
+- **Due:**[Insert specific due date and time]
+
+**Success Tips:**
+
+- Start early - ensemble methods can take time to train
+- Focus on comparing methods systematically, not just implementing them
+- Connect technical findings to business insights throughout
+- Use cross-validation consistently for fair comparisons
+- Pay attention to overfitting, especially with boosting methods
+
+:::: {.callout-tip}
+## Key Takeaway
+
+The goal is not just to find the “best” model, but to understand**when and why**different ensemble methods work well. Consider the bias-variance tradeoff, interpretability needs, and business constraints in your analysis.
+
+::::
+
+*Remember: In real-world applications, a slightly less accurate model that’s easier to interpret and deploy may be more valuable than a complex model with marginal accuracy gains.*

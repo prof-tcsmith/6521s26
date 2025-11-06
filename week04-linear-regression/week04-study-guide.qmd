@@ -1,0 +1,1184 @@
+---
+title: "Week 4 Study Guide"
+subtitle: "ML Fundamentals & Linear Regression"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: false
+    theme: cosmo
+---
+
+# Week 4: ML Fundamentals & Linear Regression
+
+## Overview
+
+Week 4 marked your transition from data preparation to actual machine learning! You learned the supervised learning workflow, model evaluation concepts, and built your first predictive models using linear regression. This week combines theory (understanding how models learn) with practice (building and evaluating models).
+
+---
+
+## Learning Objectives Recap
+
+By the end of Week 4, you should be able to:
+
+- Execute the complete supervised learning workflow
+- Implement proper train/test/validation splits
+- Recognize and prevent overfitting and underfitting
+- Evaluate models using appropriate metrics
+- Apply cross-validation techniques
+- Build linear regression models for prediction
+- Interpret model coefficients in business context
+- Use regularization (Ridge and Lasso) to improve models
+- Create production-ready ML pipelines
+
+---
+
+## Key Concepts and Definitions
+
+### The Supervised Learning Paradigm
+
+::: {.callout-important}
+## Core Equation
+**y = f(X) + ε**
+
+Where:
+- **y**: Target variable (what we predict)
+- **X**: Features (what we use to predict)
+- **f**: The model (learned from data)
+- **ε**: Irreducible error (noise)
+
+**Goal**: Learn f from training data so we can predict y for new X
+:::
+
+---
+
+## Part 1: The ML Workflow
+
+### The 5-Step Process (ML Perspective)
+
+::: {.callout-tip}
+## Essential Workflow (Memorize!)
+1. **Prepare Data**: Features (X) and target (y)
+2. **Split Data**: Train/validation/test sets
+3. **Train Model**: Learn patterns from training data
+4. **Evaluate Model**: Measure performance on held-out data
+5. **Deploy & Monitor**: Use in production, track performance
+:::
+
+### Step 1: Data Preparation
+
+```python
+# Separate features and target
+X = df.drop('target', axis=1)  # Features
+y = df['target']                # Target
+
+# Check shapes
+print(f"Features: {X.shape}")
+print(f"Target: {y.shape}")
+```
+
+### Step 2: Train/Test Split
+
+::: {.callout-important}
+## Why Split?
+If we evaluate on training data:
+- Model has "seen the answers"
+- Overly optimistic performance
+- Won't generalize to new data
+
+**Solution**: Hold out data for honest evaluation
+:::
+
+#### Simple Train/Test Split (80/20)
+
+```python
+from sklearn.model_selection import train_test_split
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y,
+    test_size=0.2,      # 20% for testing
+    random_state=42     # Reproducibility
+)
+```
+
+#### Train/Validation/Test Split (60/20/20)
+
+```python
+# First split: 80% temp, 20% test
+X_temp, X_test, y_temp, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# Second split: 60% train, 20% validation (of original)
+X_train, X_val, y_train, y_val = train_test_split(
+    X_temp, y_temp, test_size=0.25, random_state=42
+)  # 0.25 of 0.8 = 0.2 of total
+```
+
+**When to use validation set:**
+- Hyperparameter tuning
+- Model selection
+- Iterative development
+- Want to preserve test set for final evaluation
+
+### Step 3: Train Model
+
+```python
+from sklearn.linear_model import LinearRegression
+
+# Initialize model
+model = LinearRegression()
+
+# Fit to training data
+model.fit(X_train, y_train)
+
+# Model has learned!
+print(f"Intercept: {model.intercept_}")
+print(f"Coefficients: {model.coef_}")
+```
+
+### Step 4: Evaluate Model
+
+```python
+# Make predictions
+y_pred = model.predict(X_test)
+
+# Calculate metrics
+from sklearn.metrics import r2_score, mean_squared_error
+import numpy as np
+
+r2 = r2_score(y_test, y_pred)
+rmse = np.sqrt(mean_squared_error(y_test, y_pred))
+
+print(f"R² Score: {r2:.4f}")
+print(f"RMSE: {rmse:.2f}")
+```
+
+---
+
+## Part 2: Critical Data Splitting Concepts
+
+### Data Leakage - The Silent Killer
+
+::: {.callout-warning}
+## CRITICAL: Avoid Data Leakage!
+**Data leakage** = Information from test set influencing training
+
+**Common causes:**
+1. Preprocessing before splitting
+2. Using entire dataset to fit transformers
+3. Looking at test set during development
+4. Feature engineering with future information
+:::
+
+#### Example: The Wrong Way (Data Leakage)
+
+```python
+# WRONG! Scaling uses information from test set
+from sklearn.preprocessing import StandardScaler
+
+scaler = StandardScaler()
+X_scaled = scaler.fit(X)  # Fits on ALL data (includes test!)
+X_train, X_test = train_test_split(X_scaled, y)
+# Model now has indirect knowledge of test set
+```
+
+#### Example: The Right Way
+
+```python
+# CORRECT! Split first, then scale
+X_train, X_test, y_train, y_test = train_test_split(X, y)
+
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)  # Fit only on train
+X_test_scaled = scaler.transform(X_test)        # Transform test
+```
+
+### Stratification for Imbalanced Data
+
+```python
+# For classification with imbalanced classes
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y,
+    test_size=0.2,
+    stratify=y,  # Maintains class distribution
+    random_state=42
+)
+```
+
+---
+
+## Part 3: Model Evaluation Metrics
+
+### Regression Metrics
+
+::: {.callout-tip}
+## Choose Based on Problem Context
+- **MAE**: When all errors equally important
+- **RMSE**: When large errors especially bad
+- **R²**: For comparing models
+- **MAPE**: When relative errors matter
+:::
+
+#### 1. Mean Absolute Error (MAE)
+
+**Formula:** MAE = (1/n) × Σ|actual - predicted|
+
+```python
+from sklearn.metrics import mean_absolute_error
+
+mae = mean_absolute_error(y_test, y_pred)
+```
+
+**Interpretation:** Average prediction error in original units
+
+**Pros:**
+- Easy to understand
+- Same units as target
+- Robust to outliers
+
+**Cons:**
+- Doesn't penalize large errors heavily
+
+**Example:** MAE = $10,000 means predictions are off by $10K on average
+
+#### 2. Mean Squared Error (MSE) and RMSE
+
+**Formula:**
+- MSE = (1/n) × Σ(actual - predicted)²
+- RMSE = √MSE
+
+```python
+from sklearn.metrics import mean_squared_error
+import numpy as np
+
+mse = mean_squared_error(y_test, y_pred)
+rmse = np.sqrt(mse)
+```
+
+**Interpretation:** Average squared error (MSE) or root thereof (RMSE)
+
+**Pros:**
+- Penalizes large errors
+- RMSE in original units
+- Most commonly used
+
+**Cons:**
+- Sensitive to outliers
+- MSE not interpretable (squared units)
+
+**Example:** RMSE = $15,000 means typical prediction error is $15K
+
+#### 3. R² (R-Squared / Coefficient of Determination)
+
+**Formula:** R² = 1 - (SS_residual / SS_total)
+
+```python
+from sklearn.metrics import r2_score
+
+r2 = r2_score(y_test, y_pred)
+# Or directly from model
+r2 = model.score(X_test, y_test)
+```
+
+**Interpretation:** Proportion of variance explained by model
+
+**Range:**
+- 1.0 = Perfect predictions
+- 0.0 = Model no better than predicting mean
+- <0.0 = Model worse than predicting mean
+
+**Pros:**
+- Scale-independent
+- Easy to interpret (percentage)
+- Standard metric for comparison
+
+**Cons:**
+- Can be misleading with small samples
+- Always increases with more features
+
+**Example:** R² = 0.85 means model explains 85% of variance
+
+#### 4. Mean Absolute Percentage Error (MAPE)
+
+**Formula:** MAPE = (100/n) × Σ|actual - predicted| / |actual|
+
+```python
+mape = np.mean(np.abs((y_test - y_pred) / y_test)) * 100
+```
+
+**Interpretation:** Average percentage error
+
+**Example:** MAPE = 8% means predictions are 8% off on average
+
+### Classification Metrics (Preview)
+
+#### Confusion Matrix
+
+|  | Predicted 0 | Predicted 1 |
+|---|---|---|
+| **Actual 0** | True Negative (TN) | False Positive (FP) |
+| **Actual 1** | False Negative (FN) | True Positive (TP) |
+
+#### Key Metrics
+
+**Accuracy:** (TP + TN) / Total - Overall correctness
+
+**Precision:** TP / (TP + FP) - Of predicted positives, how many correct?
+
+**Recall:** TP / (TP + FN) - Of actual positives, how many found?
+
+**F1-Score:** 2 × (Precision × Recall) / (Precision + Recall) - Harmonic mean
+
+---
+
+## Part 4: Overfitting vs Underfitting
+
+### The Goldilocks Problem
+
+::: {.callout-important}
+## Three Scenarios
+
+**Underfitting (High Bias)**
+- Model too simple
+- Poor performance on training AND test
+- Can't capture patterns
+
+**Good Fit (Just Right)**
+- Appropriate complexity
+- Good performance on both sets
+- Generalizes well
+
+**Overfitting (High Variance)**
+- Model too complex
+- Great on training, poor on test
+- Memorizes noise
+:::
+
+### Detecting Overfitting/Underfitting
+
+| Indicator | Underfitting | Good Fit | Overfitting |
+|-----------|--------------|----------|-------------|
+| **Train Error** | High | Low | Very Low |
+| **Test Error** | High | Low | High |
+| **Gap** | Small | Small | Large |
+| **R² Train** | Low (~0.5) | Good (~0.85) | Very High (~0.99) |
+| **R² Test** | Low (~0.5) | Good (~0.80) | Low (~0.60) |
+
+### Example: Checking for Overfitting
+
+```python
+# Evaluate on both sets
+train_r2 = model.score(X_train, y_train)
+test_r2 = model.score(X_test, y_test)
+
+print(f"Training R²: {train_r2:.4f}")
+print(f"Test R²: {test_r2:.4f}")
+print(f"Gap: {train_r2 - test_r2:.4f}")
+
+# Interpretation
+if train_r2 - test_r2 > 0.1:
+    print("Warning: Possible overfitting!")
+elif test_r2 < 0.6:
+    print("Warning: Possible underfitting!")
+else:
+    print("Model appears well-fitted")
+```
+
+### Learning Curves
+
+**Visualize training vs validation performance over training set size:**
+
+```python
+from sklearn.model_selection import learning_curve
+
+train_sizes, train_scores, val_scores = learning_curve(
+    model, X, y,
+    cv=5,
+    train_sizes=np.linspace(0.1, 1.0, 10)
+)
+
+# Plot
+import matplotlib.pyplot as plt
+
+plt.plot(train_sizes, train_scores.mean(axis=1), label='Training')
+plt.plot(train_sizes, val_scores.mean(axis=1), label='Validation')
+plt.xlabel('Training Set Size')
+plt.ylabel('Score')
+plt.legend()
+plt.title('Learning Curves')
+```
+
+**Interpretation:**
+- **Both curves low:** Underfitting (need more features/complexity)
+- **Train high, validation low with gap:** Overfitting (need more data/regularization)
+- **Both high and converging:** Good fit!
+
+### Solutions
+
+**For Underfitting:**
+- Add more features
+- Increase model complexity
+- Reduce regularization
+- Train longer
+
+**For Overfitting:**
+- Get more training data
+- Reduce features (feature selection)
+- Increase regularization
+- Use simpler model
+- Apply cross-validation
+
+---
+
+## Part 5: Cross-Validation
+
+### Why Cross-Validation?
+
+::: {.callout-tip}
+## Problems with Single Split
+- Performance depends on random split
+- Might get lucky/unlucky
+- Wastes data (test set not used for training)
+
+## Solution: K-Fold Cross-Validation
+- Split data into K folds
+- Train K times, each time using different fold as validation
+- Average the K performance scores
+- More reliable estimate!
+:::
+
+### K-Fold Cross-Validation
+
+```python
+from sklearn.model_selection import cross_val_score
+
+# 5-fold cross-validation
+scores = cross_val_score(
+    model, X, y,
+    cv=5,           # Number of folds
+    scoring='r2'    # Metric
+)
+
+print(f"Scores: {scores}")
+print(f"Mean: {scores.mean():.3f} (+/- {scores.std():.3f})")
+```
+
+**How it works:**
+1. Split data into 5 parts
+2. Train on 4 parts, validate on 1
+3. Repeat 5 times (each part is validation once)
+4. Average the 5 scores
+
+### Types of Cross-Validation
+
+#### Standard K-Fold
+```python
+from sklearn.model_selection import KFold
+
+kfold = KFold(n_splits=5, shuffle=True, random_state=42)
+scores = cross_val_score(model, X, y, cv=kfold)
+```
+
+#### Stratified K-Fold (Classification)
+```python
+from sklearn.model_selection import StratifiedKFold
+
+skfold = StratifiedKFold(n_splits=5)
+scores = cross_val_score(model, X, y, cv=skfold)
+```
+**Use when:** Imbalanced classes (maintains class distribution)
+
+#### Leave-One-Out (LOOCV)
+```python
+from sklearn.model_selection import LeaveOneOut
+
+loo = LeaveOneOut()
+scores = cross_val_score(model, X, y, cv=loo)
+```
+**Use when:** Very small dataset (K = n samples)
+**Warning:** Computationally expensive!
+
+#### Time Series Split
+```python
+from sklearn.model_selection import TimeSeriesSplit
+
+tscv = TimeSeriesSplit(n_splits=5)
+scores = cross_val_score(model, X, y, cv=tscv)
+```
+**Use when:** Time-dependent data (respects temporal order)
+
+---
+
+## Part 6: Linear Regression
+
+### What is Linear Regression?
+
+::: {.callout-note}
+## The Model
+**y = β₀ + β₁X₁ + β₂X₂ + ... + βₙXₙ + ε**
+
+Where:
+- **β₀**: Intercept (y when all X = 0)
+- **β₁, β₂, ..., βₙ**: Coefficients (slopes)
+- **ε**: Error term
+
+**Goal:** Find coefficients that minimize prediction error
+:::
+
+### Simple vs Multiple Linear Regression
+
+| Type | Equation | Example |
+|------|----------|---------|
+| **Simple** | y = β₀ + β₁X | Price = β₀ + β₁(sqft) |
+| **Multiple** | y = β₀ + β₁X₁ + β₂X₂ + ... | Price = β₀ + β₁(sqft) + β₂(bedrooms) + ... |
+
+### How It Works: Ordinary Least Squares (OLS)
+
+::: {.callout-important}
+## Optimization Goal
+**Minimize:** Sum of Squared Errors (SSE)
+
+SSE = Σ(actual - predicted)²
+
+The line that makes squared errors as small as possible!
+:::
+
+### Building a Linear Regression Model
+
+```python
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import r2_score, mean_squared_error
+import numpy as np
+
+# 1. Prepare data
+X = df[['sqft', 'bedrooms', 'bathrooms', 'age']]
+y = df['price']
+
+# 2. Split data
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# 3. Create and train model
+model = LinearRegression()
+model.fit(X_train, y_train)
+
+# 4. Make predictions
+y_pred = model.predict(X_test)
+
+# 5. Evaluate
+r2 = r2_score(y_test, y_pred)
+rmse = np.sqrt(mean_squared_error(y_test, y_pred))
+
+print(f"R² Score: {r2:.4f}")
+print(f"RMSE: ${rmse:,.2f}")
+```
+
+### Interpreting Coefficients
+
+```python
+# Display coefficients
+import pandas as pd
+
+coef_df = pd.DataFrame({
+    'Feature': X.columns,
+    'Coefficient': model.coef_
+}).sort_values('Coefficient', ascending=False)
+
+print(coef_df)
+print(f"\nIntercept: ${model.intercept_:,.2f}")
+```
+
+**Interpretation:**
+- **Intercept:** Expected y when all features are 0 (often not meaningful)
+- **Coefficient:** Change in y for one-unit increase in X, **holding all other variables constant**
+
+**Example:**
+```
+sqft coefficient: $150
+→ Each additional square foot increases price by $150,
+  holding bedrooms, bathrooms, and age constant
+```
+
+::: {.callout-warning}
+## Key Phrase: "Holding other variables constant"
+This is crucial! Coefficients show the effect of ONE variable while others are fixed.
+:::
+
+---
+
+## Part 7: Regularization
+
+### The Problem with Many Features
+
+**Issues:**
+- Model can overfit
+- Coefficients become unstable
+- Small data changes → large coefficient changes
+- Multicollinearity (correlated features)
+
+### The Solution: Regularization
+
+::: {.callout-tip}
+## Core Idea
+Add penalty for large coefficients to the loss function:
+
+**New Objective:** Minimize (Error + λ × Penalty)
+
+Where λ (lambda/alpha) controls regularization strength
+:::
+
+### Ridge Regression (L2 Regularization)
+
+**Penalty:** Sum of squared coefficients (L2 norm)
+
+**Objective:** Minimize [SSE + λ × Σβ²]
+
+```python
+from sklearn.linear_model import Ridge
+from sklearn.preprocessing import StandardScaler
+
+# IMPORTANT: Scale features first!
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+# Ridge regression
+ridge = Ridge(alpha=1.0)  # alpha = λ
+ridge.fit(X_train_scaled, y_train)
+
+# Evaluate
+y_pred = ridge.predict(X_test_scaled)
+r2 = ridge.score(X_test_scaled, y_test)
+```
+
+**Characteristics:**
+- Shrinks coefficients toward zero
+- Keeps all features
+- Helps with multicollinearity
+- Larger α → more shrinkage
+
+**When to use:**
+- Many features
+- Multicollinearity present
+- Want to keep all features
+
+### Lasso Regression (L1 Regularization)
+
+**Penalty:** Sum of absolute coefficients (L1 norm)
+
+**Objective:** Minimize [SSE + λ × Σ|β|]
+
+```python
+from sklearn.linear_model import Lasso
+
+# Lasso regression
+lasso = Lasso(alpha=0.1)
+lasso.fit(X_train_scaled, y_train)
+
+# Many coefficients will be exactly 0!
+print(f"Non-zero coefficients: {np.sum(lasso.coef_ != 0)}")
+```
+
+**Characteristics:**
+- Can set coefficients to exactly zero
+- Performs automatic feature selection
+- Creates sparse solutions
+
+**When to use:**
+- Many features, want selection
+- Believe only subset of features important
+- Want interpretable model
+
+### ElasticNet: Best of Both Worlds
+
+**Penalty:** Combination of L1 and L2
+
+```python
+from sklearn.linear_model import ElasticNet
+
+elastic = ElasticNet(
+    alpha=0.1,      # Overall regularization
+    l1_ratio=0.5    # Mix: 0=Ridge, 1=Lasso, 0.5=equal
+)
+elastic.fit(X_train_scaled, y_train)
+```
+
+**When to use:**
+- Many correlated features
+- Want some feature selection
+- Best of both methods
+
+### Choosing the Regularization Parameter (α)
+
+```python
+from sklearn.model_selection import GridSearchCV
+
+# Test multiple alpha values
+alphas = np.logspace(-4, 4, 50)
+param_grid = {'alpha': alphas}
+
+grid_search = GridSearchCV(
+    Ridge(),
+    param_grid,
+    cv=5,
+    scoring='r2'
+)
+
+grid_search.fit(X_train_scaled, y_train)
+print(f"Best alpha: {grid_search.best_params_['alpha']:.4f}")
+print(f"Best score: {grid_search.best_score_:.4f}")
+
+# Use best model
+best_model = grid_search.best_estimator_
+```
+
+---
+
+## Part 8: Model Assumptions (LINE)
+
+::: {.callout-important}
+## Four Key Assumptions
+Linear regression makes assumptions about the data. Check these!
+:::
+
+### 1. Linearity
+**Assumption:** Relationship between X and y is linear
+
+**Check:** Residual plot should show random scatter
+```python
+residuals = y_test - y_pred
+plt.scatter(y_pred, residuals)
+plt.axhline(y=0, color='r', linestyle='--')
+plt.xlabel('Predicted')
+plt.ylabel('Residuals')
+```
+
+**If violated:** Try polynomial features or non-linear models
+
+### 2. Independence
+**Assumption:** Observations are independent
+
+**Check:** Domain knowledge, autocorrelation plots for time series
+
+**If violated:** Use time series methods, add lag features
+
+### 3. Normality
+**Assumption:** Residuals are normally distributed
+
+**Check:** Q-Q plot, histogram of residuals
+```python
+from scipy import stats
+stats.probplot(residuals, dist="norm", plot=plt)
+plt.title("Q-Q Plot")
+```
+
+**If violated:** Transform target variable, use robust methods
+
+### 4. Equal Variance (Homoscedasticity)
+**Assumption:** Constant variance of residuals
+
+**Check:** Residual plot - spread should be constant
+
+**If violated:** Transform variables, weighted regression
+
+---
+
+## Part 9: Feature Engineering for Regression
+
+### Polynomial Features
+
+```python
+from sklearn.preprocessing import PolynomialFeatures
+
+# Create polynomial features
+poly = PolynomialFeatures(degree=2, include_bias=False)
+X_poly = poly.fit_transform(X)
+
+# Now includes: original features + squares + interactions
+# Example: [x1, x2] → [x1, x2, x1², x1×x2, x2²]
+```
+
+**Use when:** Relationship is non-linear but still want linear regression
+
+**Warning:** High degrees (>3) can cause severe overfitting!
+
+### Interaction Features
+
+```python
+# Manual creation
+df['sqft_bedrooms'] = df['sqft'] * df['bedrooms']
+df['age_distance'] = df['age'] * df['distance']
+```
+
+**Use when:** Effect of one variable depends on another
+
+### Feature Scaling
+
+::: {.callout-warning}
+## Critical for Regularization!
+**Must scale before Ridge/Lasso/ElasticNet**
+:::
+
+```python
+from sklearn.preprocessing import StandardScaler
+
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+
+# Features now have mean=0, std=1
+```
+
+---
+
+## Common Pitfalls and Misconceptions
+
+### Pitfall 1: Not Splitting Data
+**Wrong:** Train and test on same data
+**Right:** Always use separate test set
+
+### Pitfall 2: Data Leakage
+**Wrong:** Scale before split
+**Right:** Split, then fit scaler on train only
+
+### Pitfall 3: Forgetting to Scale for Regularization
+**Wrong:** Ridge/Lasso without scaling
+**Right:** Always StandardScaler before regularization
+
+### Pitfall 4: Overinterpreting R²
+**Wrong:** "R² = 0.9 means my model is great!"
+**Right:** Check test R², look at residuals, consider business context
+
+### Pitfall 5: Ignoring Model Assumptions
+**Wrong:** Build model, ignore diagnostics
+**Right:** Check LINE assumptions with diagnostic plots
+
+### Pitfall 6: Using Alpha = 1.0 Without Tuning
+**Wrong:** Default alpha might not be optimal
+**Right:** Use GridSearchCV to find best alpha
+
+---
+
+## Practice Questions
+
+### Conceptual Questions
+
+1. **Why must we split data before training? What happens if we don't?**
+
+::: {.callout-note collapse="true"}
+## Answer
+We split to evaluate model on unseen data. If we test on training data, the model has "memorized the answers" and will appear more accurate than it really is. This leads to overfitting - the model won't generalize well to new, real-world data.
+:::
+
+2. **Explain the difference between overfitting and underfitting.**
+
+::: {.callout-note collapse="true"}
+## Answer
+**Underfitting:** Model is too simple, can't capture patterns. Poor performance on both training and test sets.
+
+**Overfitting:** Model is too complex, memorizes training data including noise. Great performance on training, poor on test.
+
+**Goal:** Balance complexity to generalize well (good on both sets).
+:::
+
+3. **What does R² = 0.75 mean? Is it good?**
+
+::: {.callout-note collapse="true"}
+## Answer
+R² = 0.75 means the model explains 75% of the variance in the target variable.
+
+Whether it's "good" depends on:
+- The problem domain (social sciences often have lower R²)
+- Business requirements (is 75% accurate enough?)
+- Comparison to baseline
+- Other metrics (RMSE in business units)
+
+Generally, 0.7-0.9 is considered good for many applications.
+:::
+
+4. **When would you use Lasso instead of Ridge?**
+
+::: {.callout-note collapse="true"}
+## Answer
+Use Lasso when:
+- You have many features and want automatic feature selection
+- You believe only a subset of features are truly important
+- You want a sparse, interpretable model
+- You're willing to completely eliminate some features
+
+Use Ridge when:
+- All features might be useful
+- Features are highly correlated
+- You want to shrink but keep all features
+:::
+
+### Coding Questions
+
+5. **Implement a complete train/test workflow with evaluation.**
+
+::: {.callout-note collapse="true"}
+## Answer
+```python
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import r2_score, mean_squared_error
+import numpy as np
+
+# 1. Prepare
+X = df.drop('target', axis=1)
+y = df['target']
+
+# 2. Split
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# 3. Train
+model = LinearRegression()
+model.fit(X_train, y_train)
+
+# 4. Predict
+y_pred = model.predict(X_test)
+
+# 5. Evaluate
+print(f"R²: {r2_score(y_test, y_pred):.4f}")
+print(f"RMSE: {np.sqrt(mean_squared_error(y_test, y_pred)):.2f}")
+```
+:::
+
+6. **Implement Ridge regression with hyperparameter tuning.**
+
+::: {.callout-note collapse="true"}
+## Answer
+```python
+from sklearn.linear_model import Ridge
+from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import GridSearchCV
+
+# Split
+X_train, X_test, y_train, y_test = train_test_split(X, y)
+
+# Scale (IMPORTANT!)
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+# Tune alpha
+param_grid = {'alpha': np.logspace(-3, 3, 50)}
+grid = GridSearchCV(Ridge(), param_grid, cv=5, scoring='r2')
+grid.fit(X_train_scaled, y_train)
+
+# Best model
+best_ridge = grid.best_estimator_
+print(f"Best alpha: {grid.best_params_['alpha']:.4f}")
+print(f"Test R²: {best_ridge.score(X_test_scaled, y_test):.4f}")
+```
+:::
+
+7. **Perform 5-fold cross-validation and interpret results.**
+
+::: {.callout-note collapse="true"}
+## Answer
+```python
+from sklearn.model_selection import cross_val_score
+
+model = LinearRegression()
+scores = cross_val_score(model, X, y, cv=5, scoring='r2')
+
+print(f"Scores: {scores}")
+print(f"Mean: {scores.mean():.4f}")
+print(f"Std: {scores.std():.4f}")
+
+# Interpretation
+if scores.std() < 0.05:
+    print("Model is stable across folds")
+else:
+    print("Model performance varies - might be sensitive to data split")
+```
+:::
+
+### Application Questions
+
+8. **Your model has train R² = 0.95 and test R² = 0.65. What's wrong? How do you fix it?**
+
+::: {.callout-note collapse="true"}
+## Answer
+**Problem:** Overfitting! Large gap between train and test performance.
+
+**Solutions:**
+1. **Get more training data** (best solution)
+2. **Regularization:** Use Ridge or Lasso
+3. **Feature selection:** Remove irrelevant features
+4. **Simpler model:** Remove polynomial features if used
+5. **Cross-validation:** Use CV for better model selection
+6. **More aggressive regularization:** Increase alpha
+
+```python
+# Try Ridge with higher alpha
+ridge = Ridge(alpha=10.0)
+ridge.fit(X_train_scaled, y_train)
+```
+:::
+
+9. **You build a model predicting house prices. The intercept is -$50,000. How do you interpret this?**
+
+::: {.callout-note collapse="true"}
+## Answer
+The intercept represents the predicted price when all features equal zero. A negative intercept often indicates:
+
+1. **Not meaningful:** No house has 0 sqft, 0 bedrooms, etc.
+2. **Extrapolation:** Model shouldn't be used for feature values outside training range
+3. **Focus on coefficients:** They show how features affect price
+
+For practical interpretation, focus on:
+- How each feature changes price (coefficients)
+- Predictions within reasonable feature ranges
+- Overall model performance (R², RMSE)
+
+The intercept itself rarely has business meaning.
+:::
+
+10. **When should you use cross-validation vs a simple train/test split?**
+
+::: {.callout-note collapse="true"}
+## Answer
+**Use train/test split when:**
+- Large dataset (>10,000 samples)
+- Fast initial experimentation
+- Time/computational constraints
+- Final model evaluation
+
+**Use cross-validation when:**
+- Small to medium dataset
+- Want robust performance estimate
+- Hyperparameter tuning
+- Model selection/comparison
+- Results depend heavily on split
+
+**Best practice:** Use CV for development and hyperparameter tuning, then final evaluation on held-out test set.
+:::
+
+---
+
+## Quick Reference Tables
+
+### Train/Val/Test Split Guide
+
+| Dataset Size | Recommended Split | Reasoning |
+|-------------|-------------------|-----------|
+| <1,000 | 60/20/20 or 5-fold CV | Need all data for training |
+| 1,000-10,000 | 70/15/15 or 60/20/20 | Standard split |
+| 10,000-100,000 | 80/10/10 | Can afford larger test set |
+| >100,000 | 90/5/5 or 95/2.5/2.5 | Small % still large absolute |
+
+### Evaluation Metrics Comparison
+
+| Metric | Range | Units | Interpretation | When to Use |
+|--------|-------|-------|----------------|-------------|
+| **MAE** | [0, ∞) | Same as target | Average error | Easy interpretation |
+| **RMSE** | [0, ∞) | Same as target | RMS error | Penalize large errors |
+| **R²** | (-∞, 1] | None | % variance explained | Model comparison |
+| **MAPE** | [0, ∞) | Percentage | % error | Relative errors matter |
+
+### Regularization Comparison
+
+| Method | Penalty | Effect | Feature Selection | Use Case |
+|--------|---------|--------|-------------------|----------|
+| **None** | None | None | No | Few features, no correlation |
+| **Ridge** | L2 (Σβ²) | Shrink to 0 | No | Many features, keep all |
+| **Lasso** | L1 (Σ\|β\|) | Set to 0 | Yes | Many features, want selection |
+| **ElasticNet** | L1 + L2 | Both | Some | Correlated features, some selection |
+
+### Overfitting vs Underfitting
+
+| Metric | Underfitting | Good Fit | Overfitting |
+|--------|--------------|----------|-------------|
+| Train R² | 0.50 | 0.85 | 0.99 |
+| Test R² | 0.48 | 0.83 | 0.60 |
+| Gap | 0.02 | 0.02 | 0.39 |
+| Action | More complexity | Deploy! | Regularize/more data |
+
+---
+
+## Study Tips
+
+### For Quizzes
+1. **Master the workflow:** Prepare → Split → Train → Evaluate
+2. **Understand metrics:** When to use MAE vs RMSE vs R²
+3. **Know overfitting signs:** Large train/test gap
+4. **Memorize CV types:** K-fold, stratified, time series
+5. **Understand regularization:** Ridge vs Lasso differences
+
+### For Coding Assignments
+1. **Always split first:** Before any preprocessing
+2. **Check for data leakage:** Fit only on training
+3. **Scale for regularization:** StandardScaler before Ridge/Lasso
+4. **Validate everything:** Check shapes, look at predictions
+5. **Plot diagnostics:** Residuals, learning curves
+
+### Common Exam Topics
+- Implementing train/test splits correctly
+- Avoiding data leakage
+- Calculating and interpreting metrics
+- Identifying overfitting/underfitting
+- Applying regularization
+- Interpreting coefficients
+- Cross-validation implementation
+
+---
+
+## Pre-Assessment Checklist
+
+Before assessments, ensure you can:
+
+- [ ] Explain supervised learning workflow
+- [ ] Implement proper train/test/validation splits
+- [ ] Avoid data leakage in preprocessing
+- [ ] Calculate R², RMSE, MAE and interpret them
+- [ ] Identify overfitting vs underfitting
+- [ ] Implement k-fold cross-validation
+- [ ] Build and evaluate linear regression models
+- [ ] Interpret regression coefficients correctly
+- [ ] Apply Ridge and Lasso regularization
+- [ ] Use GridSearchCV for hyperparameter tuning
+- [ ] Create diagnostic plots (residuals, Q-Q)
+- [ ] Build scikit-learn pipelines
+
+---
+
+## Additional Resources
+
+### Documentation
+- [Scikit-learn User Guide](https://scikit-learn.org/stable/user_guide.html)
+- [Linear Models Documentation](https://scikit-learn.org/stable/modules/linear_model.html)
+- [Model Evaluation Guide](https://scikit-learn.org/stable/modules/model_evaluation.html)
+
+### Further Reading
+- An Introduction to Statistical Learning (ISLR) - Chapter 3
+- Python Machine Learning by Sebastian Raschka
+
+### Practice
+- Kaggle competitions (House Prices, etc.)
+- DataCamp courses on supervised learning
+
+---
+
+## Final Tips for Success
+
+::: {.callout-tip}
+## Keys to Mastery
+1. **Practice the workflow** end-to-end multiple times
+2. **Understand, don't memorize** - know WHY, not just HOW
+3. **Always validate** - Check for overfitting every time
+4. **Think business context** - Metrics should relate to real impact
+5. **Diagnose problems** - Use plots to understand model behavior
+6. **Start simple** - Linear regression before complex models
+7. **Document decisions** - Why this split? Why this alpha?
+8. **Debug systematically** - Check shapes, types, ranges at each step
+:::
+
+Week 4 is where ML becomes real. You're no longer just preparing data - you're building models that make predictions! Master these fundamentals, as every advanced technique builds on this foundation.
+
+Good luck, and remember: The best model is one that generalizes well to new data!

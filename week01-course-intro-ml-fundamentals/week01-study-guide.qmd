@@ -1,0 +1,484 @@
+---
+title: "Week 1 Study Guide"
+subtitle: "Course Introduction & Machine Learning Fundamentals"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: false
+    theme: cosmo
+---
+
+# Week 1: Course Introduction & ML Fundamentals
+
+## Overview
+
+This week introduced the foundational concepts of machine learning, the course structure, and prepared you for hands-on ML work. This study guide summarizes key concepts, provides practice questions, and highlights important points for assessments.
+
+---
+
+## Learning Objectives Recap
+
+By the end of Week 1, you should be able to:
+
+- Explain what machine learning is and how it differs from traditional programming
+- Identify the three main types of machine learning
+- Understand the ML workflow from problem definition to deployment
+- Set up a Python development environment for ML
+- Use basic Python, Jupyter Notebooks, and Git
+
+---
+
+## Key Concepts and Definitions
+
+### What is Machine Learning?
+
+::: {.callout-important}
+## Core Definition (Know This!)
+**Arthur Samuel (1959)**: "Field of study that gives computers the ability to learn without being explicitly programmed."
+
+**Tom Mitchell (1997)**: A program learns from experience **E** with respect to task **T** and performance measure **P**, if its performance at T, as measured by P, improves with experience E.
+:::
+
+**Key Components:**
+- **Task (T)**: What we're trying to do (classify, predict, cluster)
+- **Experience (E)**: The data we learn from
+- **Performance (P)**: How we measure success
+
+### Traditional Programming vs Machine Learning
+
+| Aspect | Traditional Programming | Machine Learning |
+|--------|------------------------|------------------|
+| **Approach** | Explicit rules defined by programmer | Rules learned from data |
+| **Logic** | Fixed and deterministic | Adaptive and probabilistic |
+| **Updates** | Manual code changes | Automatic improvement with more data |
+| **Best for** | Well-defined rules | Complex patterns, large data |
+
+**Example:**
+- Traditional: `if temperature > 90: return "Hot"`
+- ML: Model learns temperature classifications from labeled data
+
+---
+
+## Types of Machine Learning
+
+### 1. Supervised Learning
+
+::: {.callout-note}
+## Definition
+Learning from **labeled** examples where we know the correct output.
+:::
+
+**Characteristics:**
+- Training data includes both inputs (X) and outputs (y)
+- Goal: Learn mapping function f: X → y
+- Can make predictions on new data
+
+**Two Main Categories:**
+
+#### Classification (Discrete Outcomes)
+- **Binary**: Two classes (Yes/No, True/False)
+  - Example: Email spam detection
+- **Multi-class**: Multiple categories
+  - Example: Product categorization
+- **Multi-label**: Multiple tags per instance
+  - Example: Movie genre classification
+
+**Common Algorithms:** Logistic Regression, Decision Trees, Random Forest, SVM, Neural Networks
+
+#### Regression (Continuous Outcomes)
+- Predict numerical values
+- Examples: House price prediction, sales forecasting, temperature prediction
+
+**Common Algorithms:** Linear Regression, Polynomial Regression, Ridge/Lasso, Neural Networks
+
+### 2. Unsupervised Learning
+
+::: {.callout-note}
+## Definition
+Finding patterns in data **without** labels or known outputs.
+:::
+
+**Main Tasks:**
+
+#### Clustering
+- Group similar data points together
+- Examples: Customer segmentation, document organization
+- Algorithms: K-Means, DBSCAN, Hierarchical Clustering
+
+#### Dimensionality Reduction
+- Reduce number of features while preserving information
+- Examples: Feature extraction, data visualization
+- Algorithms: PCA, t-SNE, Autoencoders
+
+### 3. Reinforcement Learning
+
+::: {.callout-note}
+## Definition
+Learning through interaction with an environment via **trial and error**.
+:::
+
+**Components:**
+- **Agent**: The learner/decision maker
+- **Environment**: What the agent interacts with
+- **State**: Current situation
+- **Action**: What the agent can do
+- **Reward**: Feedback signal
+- **Policy**: Strategy for choosing actions
+
+**Applications:** Game playing, robotics, autonomous vehicles, dynamic pricing
+
+---
+
+## The Machine Learning Workflow
+
+::: {.callout-tip}
+## The 8-Step Process (Memorize This!)
+:::
+
+### 1. Problem Definition
+- **What to do**: Define business problem and success criteria
+- **Key questions**:
+  - What are we trying to predict/classify/understand?
+  - Is ML the right approach?
+  - What does success look like?
+- **Output**: Clear problem statement, success metrics
+
+### 2. Data Collection
+- **What to do**: Gather relevant data from various sources
+- **Sources**: Databases, APIs, surveys, sensors, third-party
+- **Considerations**: Quality, relevance, completeness, legal rights
+
+### 3. Data Preparation
+- **What to do**: Clean and transform raw data
+- **Tasks**:
+  - Handle missing values
+  - Remove duplicates
+  - Fix inconsistencies
+  - Detect outliers
+  - Encode categorical variables
+  - Scale/normalize features
+- **Time investment**: 60-80% of project time!
+
+### 4. Model Selection
+- **What to do**: Choose appropriate algorithm(s)
+- **Factors**: Problem type, data size, interpretability needs, resources
+- **Best practice**: Start simple, then increase complexity if needed
+
+### 5. Model Training
+- **What to do**: Feed training data to algorithm
+- **Process**: Algorithm learns patterns and adjusts parameters
+- **Includes**: Hyperparameter tuning, cross-validation
+
+### 6. Model Evaluation
+- **What to do**: Measure performance on test set
+- **Metrics**:
+  - Regression: RMSE, MAE, R²
+  - Classification: Accuracy, Precision, Recall, F1, ROC-AUC
+- **Check for**: Overfitting, underfitting, bias
+
+### 7. Deployment
+- **What to do**: Put model into production
+- **Options**: Batch processing, real-time API, edge deployment
+- **Considerations**: Scalability, latency, integration
+
+### 8. Monitoring & Maintenance
+- **What to do**: Track performance over time
+- **Monitor**: Model drift, data drift, system health
+- **Actions**: Retrain, recalibrate, update features
+
+---
+
+## ML in Business
+
+### Real-World Success Stories
+
+**Netflix:**
+- Problem: Content discovery
+- Solution: Recommendation engine
+- Impact: 80% of views from recommendations
+- Value: $1B+ annual savings
+
+**Amazon:**
+- Problem: Inventory optimization
+- Solution: Demand forecasting
+- Impact: 20-50% inventory cost reduction
+
+**JPMorgan (COiN):**
+- Problem: Manual contract review
+- Solution: NLP + ML
+- Impact: 360,000 hours → seconds
+
+### When to Use ML
+
+::: {.callout-tip}
+## Good Candidates ✓
+- Large amounts of data available
+- Complex patterns exist
+- Problem scales beyond human capacity
+- Need for personalization
+- Environment changes over time
+:::
+
+::: {.callout-warning}
+## Poor Candidates ✗
+- Simple rules suffice
+- Limited or no data
+- Need 100% accuracy
+- Complete transparency required
+- Legal/ethical constraints
+:::
+
+---
+
+## Important Formulas
+
+::: {.callout-important}
+While Week 1 focused on concepts, understand these relationships:
+
+**Model Learning:**
+```
+Predicted Output = f(Input Features) + Error
+y = f(X) + ε
+```
+
+**Performance Improvement:**
+```
+Better Performance = More Data + Better Features + Better Algorithm
+```
+:::
+
+---
+
+## Common Pitfalls and Misconceptions
+
+### Misconception 1: "More data always helps"
+**Reality**: Quality > Quantity. Bad data leads to bad models ("Garbage in, garbage out")
+
+### Misconception 2: "ML can solve any problem"
+**Reality**: ML needs patterns, sufficient data, and appropriate problem framing
+
+### Misconception 3: "Complex models are always better"
+**Reality**: Simpler models often generalize better and are easier to interpret
+
+### Misconception 4: "ML is just about algorithms"
+**Reality**: 80% is data preparation, 20% is modeling
+
+### Misconception 5: "Once deployed, we're done"
+**Reality**: Models degrade over time and need monitoring/retraining
+
+---
+
+## Practice Questions
+
+### Concept Understanding
+
+1. **Define machine learning in your own words. How does it differ from traditional programming?**
+
+::: {.callout-note collapse="true"}
+## Answer
+Machine learning is a method where computers learn patterns from data rather than following explicit programmed rules. Unlike traditional programming where we write specific instructions, ML algorithms discover patterns and rules automatically from examples. Traditional programming requires us to define every scenario, while ML adapts to new patterns.
+:::
+
+2. **What are the three main types of machine learning? Give a business example of each.**
+
+::: {.callout-note collapse="true"}
+## Answer
+- **Supervised**: Predicting customer churn using historical customer data with known outcomes
+- **Unsupervised**: Segmenting customers into groups based on purchasing behavior without predefined categories
+- **Reinforcement**: Optimizing ad bidding strategy through trial and error with rewards
+:::
+
+3. **Explain Tom Mitchell's definition of machine learning using a spam detection example.**
+
+::: {.callout-note collapse="true"}
+## Answer
+- **Task (T)**: Classify emails as spam or not spam
+- **Experience (E)**: Historical emails labeled as spam or legitimate
+- **Performance (P)**: Accuracy of classification (e.g., 95% correct)
+- The spam filter learns from labeled examples and improves its accuracy over time.
+:::
+
+### Application Questions
+
+4. **A bank wants to automate loan approval. Which type of ML is most appropriate and why?**
+
+::: {.callout-note collapse="true"}
+## Answer
+**Supervised learning - Classification**. The bank has historical data of approved/rejected loans with known outcomes. This is a binary classification problem where the model learns from past decisions (labeled data) to predict whether new applications should be approved or rejected.
+:::
+
+5. **Why do we split data into training and testing sets? What happens if we don't?**
+
+::: {.callout-note collapse="true"}
+## Answer
+We split to evaluate model performance on unseen data. If we test on training data, the model has already "seen the answers" and will appear more accurate than it really is. Testing on separate data gives an honest estimate of how the model will perform on new, real-world data.
+:::
+
+6. **Rank the ML workflow steps by time investment. Where is most time spent?**
+
+::: {.callout-note collapse="true"}
+## Answer
+**Data Preparation (60-80%)** - cleaning, handling missing values, feature engineering
+**Model Selection & Training (10-20%)** - choosing and training algorithms
+**Evaluation (5-10%)** - testing and validating
+**Other steps (5-10%)** - problem definition, deployment, monitoring
+:::
+
+### Business Scenario Questions
+
+7. **A retail company has the following data: customer age, income, purchase history, and whether they responded to a marketing campaign. What type of ML problem is this?**
+
+::: {.callout-note collapse="true"}
+## Answer
+**Supervised Learning - Binary Classification**. The target variable (responded to campaign: yes/no) is known for historical data, making this a supervised learning problem. It's binary classification because there are two outcomes.
+:::
+
+8. **An e-commerce site wants to recommend products to users. They have no explicit ratings, only purchase history. What type of ML approach could work?**
+
+::: {.callout-note collapse="true"}
+## Answer
+Two approaches:
+1. **Unsupervised Learning**: Clustering to find similar users or products
+2. **Supervised Learning**: Treat purchases as implicit positive feedback (binary: purchased/not purchased)
+
+Could also use collaborative filtering (finds patterns in user behavior).
+:::
+
+9. **A startup has only 100 labeled examples but needs high accuracy. What challenges will they face?**
+
+::: {.callout-note collapse="true"}
+## Answer
+Challenges:
+- **Insufficient data**: ML models typically need thousands of examples
+- **Overfitting risk**: Model may memorize small dataset
+- **Poor generalization**: Won't perform well on new data
+- **High variance**: Small changes in data cause large performance changes
+
+Solutions: Data augmentation, transfer learning, simpler models, or collect more data
+:::
+
+10. **Why might a company choose a simpler model with 85% accuracy over a complex model with 87% accuracy?**
+
+::: {.callout-note collapse="true"}
+## Answer
+Reasons:
+- **Interpretability**: Simpler models easier to explain to stakeholders
+- **Maintenance**: Less complex, easier to maintain
+- **Speed**: Faster predictions for real-time applications
+- **Generalization**: May perform better on new data
+- **Regulatory**: Some industries require explainable decisions
+- **Cost-benefit**: 2% improvement may not justify added complexity
+:::
+
+---
+
+## Quick Reference Tables
+
+### Types of ML Problems
+
+| Problem Type | Input | Output | Example |
+|-------------|-------|--------|---------|
+| Binary Classification | Features | 0 or 1 | Spam detection |
+| Multi-class Classification | Features | One of K classes | Product category |
+| Regression | Features | Continuous number | Price prediction |
+| Clustering | Features | Group assignment | Customer segmentation |
+| Dimensionality Reduction | High-dim features | Low-dim features | Data visualization |
+
+### Algorithm Cheat Sheet (Preview)
+
+| Problem | Algorithm Options | When to Use |
+|---------|------------------|-------------|
+| Linear Regression | OLS, Ridge, Lasso | Predict continuous values, linear relationships |
+| Logistic Regression | Binary, Multinomial | Binary or multi-class classification |
+| Decision Trees | CART, C4.5 | Non-linear relationships, interpretability needed |
+| Random Forest | Ensemble of trees | High accuracy, reduce overfitting |
+| K-Means | Clustering | Segment data into groups |
+| Neural Networks | MLP, CNN, RNN | Complex patterns, lots of data |
+
+---
+
+## Study Tips
+
+### For Quizzes
+1. **Memorize the 8-step ML workflow** - Often tested
+2. **Know the three types of ML** and be able to identify them from scenarios
+3. **Understand train/test split** - Why it's necessary
+4. **Learn Tom Mitchell's definition** - Task, Experience, Performance
+5. **Be able to identify appropriate ML use cases**
+
+### For Exams
+1. **Practice identifying problem types** from business scenarios
+2. **Understand the entire workflow** end-to-end
+3. **Know when ML is appropriate** vs. when it's not
+4. **Be able to explain concepts** to non-technical audiences
+5. **Understand ethical considerations** and potential biases
+
+### For Practical Work
+1. **Complete DataCamp** Python courses
+2. **Practice with Jupyter Notebooks** regularly
+3. **Set up Git** for version control
+4. **Test Honorlock** before quiz deadlines
+5. **Review example code** from lectures
+
+---
+
+## Connections to Future Topics
+
+**Week 2**: Python fundamentals will build on your environment setup
+**Week 3**: Data preparation is the longest step in the ML workflow
+**Week 4**: Linear regression is your first supervised learning algorithm
+**Week 5+**: You'll explore other supervised learning methods
+
+---
+
+## Additional Resources
+
+### Essential Reading
+- Course syllabus and policies
+- DataCamp Python courses
+- Lecture slides (review regularly)
+
+### Optional Deepening
+- "The Hundred-Page Machine Learning Book" by Andriy Burkov
+- [Google's ML Crash Course](https://developers.google.com/machine-learning/crash-course)
+- [Kaggle Learn](https://www.kaggle.com/learn) - Free tutorials
+
+### Tools to Master
+- Jupyter Notebooks
+- Git/GitHub
+- Python (numpy, pandas, scikit-learn)
+- Honorlock (for quizzes)
+
+---
+
+## Pre-Assessment Checklist
+
+Before the quiz, ensure you can:
+
+- [ ] Define machine learning and explain how it works
+- [ ] Identify the three types of ML from descriptions
+- [ ] List and explain the 8 steps of the ML workflow
+- [ ] Distinguish between supervised and unsupervised learning
+- [ ] Explain the purpose of train/test splits
+- [ ] Identify when ML is appropriate for a business problem
+- [ ] Describe real-world ML applications
+- [ ] Understand ethical considerations in ML
+- [ ] Explain the difference between classification and regression
+- [ ] Define key terms: features, labels, model, algorithm, training
+
+---
+
+## Final Tips for Success
+
+::: {.callout-tip}
+## Success Strategy
+1. **Review lecture slides** multiple times
+2. **Complete practice questions** without looking at answers first
+3. **Teach concepts** to someone else (best way to learn)
+4. **Connect theory to examples** - always think of business applications
+5. **Ask questions** in office hours or discussion forums
+6. **Start early** - don't wait until the last minute
+:::
+
+Good luck with your studies! Machine learning is a journey, and Week 1 has laid the foundation for everything to come.

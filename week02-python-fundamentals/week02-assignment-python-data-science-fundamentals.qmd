@@ -1,0 +1,188 @@
+---
+title: "Week 2 Assignment: Python Data Science Fundamentals"
+format: html
+---
+
+::: {.callout-note}
+## Assignment Overview
+
+**Due Date:** End of Week 2 (Sunday 11:59 PM)
+
+**Total Points:** 20
+
+**Learning Objectives:** Apply Python fundamentals, work with NumPy arrays, manipulate Pandas DataFrames, and create visualizations with Matplotlib.
+:::
+
+## Dataset Context
+
+You work for a retail company analyzing sales data. You'll use Python data science libraries to explore and visualize sales patterns.
+
+## Part 1: Python Fundamentals & Data Structures (5 points)
+
+### Task 1.1: Functions and Data Structures (2.5 points)
+
+Create a Python script with the following:
+
+a. Write a function `calculate_revenue(price, quantity, discount=0)` that:
+   - Calculates total revenue after applying discount
+   - Uses *args to accept multiple price-quantity pairs
+   - Returns total revenue
+
+b. Create a dictionary comprehension that generates:
+   - Keys: Product names ['Product_1' through 'Product_10']
+   - Values: Random prices between $10 and $100
+
+### Task 1.2: List Comprehensions (2.5 points)
+
+a. Given a list of sales amounts, use list comprehension to:
+   - Filter sales above $50
+   - Apply 10% tax to filtered sales
+   - Round to 2 decimal places
+
+b. Create a nested list comprehension to generate a 5x5 multiplication table
+
+## Part 2: NumPy Operations (5 points)
+
+### Task 2.1: Array Creation and Operations (2.5 points)
+
+```python
+# Use this seed for reproducibility
+np.random.seed(42)
+```
+
+a. Create a 4x5 NumPy array of random sales data (values 100-1000)
+b. Calculate:
+   - Mean sales per row (representing stores)
+   - Total sales per column (representing products)
+   - Overall standard deviation
+
+c. Find stores (rows) with mean sales > 500
+
+### Task 2.2: Array Manipulation (2.5 points)
+
+a. Create a 1D array of 20 sales values and reshape to 4x5
+b. Perform the following operations:
+   - Add 10% to all values
+   - Find and replace values > 800 with 800 (ceiling)
+   - Extract the middle 2x3 subarray
+
+c. Calculate element-wise product of two 3x3 arrays
+
+## Part 3: Pandas Data Analysis (6 points)
+
+### Task 3.1: DataFrame Operations (3 points)
+
+Use the following sales data:
+
+```python
+sales_data = {
+    'date': ['2024-01-01', '2024-01-02', '2024-01-03', '2024-01-04', '2024-01-05',
+             '2024-01-06', '2024-01-07', '2024-01-08', '2024-01-09', '2024-01-10'],
+    'product': ['A', 'B', 'A', 'C', 'B', 'A', 'C', 'B', 'A', 'C'],
+    'quantity': [5, 3, 8, 2, 6, 4, 7, 5, 3, 9],
+    'price': [100, 150, 100, 200, 150, 100, 200, 150, 100, 200],
+    'region': ['North', 'South', 'North', 'West', 'South',
+               'North', 'West', 'South', 'North', 'West']
+}
+```
+
+a. Create a DataFrame and add a 'revenue' column (quantity × price)
+b. Calculate total revenue by product
+c. Find the day with highest revenue
+d. Calculate average quantity sold by region
+
+### Task 3.2: Data Cleaning and Transformation (3 points)
+
+Create a DataFrame with missing values:
+
+```python
+messy_data = {
+    'customer_id': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    'age': [25, None, 35, 42, None, 29, 50, 33, None, 45],
+    'purchase_amount': [100, 200, None, 300, 250, None, 400, 150, 175, None],
+    'category': ['Electronics', 'Clothing', 'Electronics', 'Home', 'Clothing',
+                 'Electronics', 'Home', 'Clothing', 'Electronics', 'Home']
+}
+```
+
+a. Identify missing values per column
+b. Fill missing ages with median age
+c. Fill missing purchase amounts with mean amount by category
+d. Create a new column 'age_group' with categories: 'Young' (<30), 'Middle' (30-45), 'Senior' (>45)
+
+## Part 4: Data Visualization (4 points)
+
+### Task 4.1: Multiple Visualizations (4 points)
+
+Using the sales data from Part 3:
+
+a. Create a bar chart showing total revenue by product (use proper labels and title)
+b. Create a line plot showing daily revenue trend
+c. Create a horizontal bar chart of average quantity by region
+d. Create a 2x2 subplot figure containing:
+   - Revenue by product (bar)
+   - Daily revenue trend (line)
+   - Quantity distribution (histogram)
+   - Revenue by region (pie chart)
+
+Save the figure as 'sales_analysis.png' with 300 dpi.
+
+## Submission Requirements
+
+::: {.callout-important}
+## Files to Submit
+
+Submit a single ZIP file named `week02_assignment_[YourStudentID].zip` containing:
+
+1. `part1_python_fundamentals.py` - Solutions to Part 1
+2. `part2_numpy_operations.py` - Solutions to Part 2
+3. `part3_pandas_analysis.py` - Solutions to Part 3
+4. `part4_visualization.py` - Solutions to Part 4
+5. `sales_analysis.png` - Visualization from Part 4
+6. `analysis_report.pdf` - Brief report (1-2 pages) summarizing your findings
+:::
+
+## Grading Rubric (20 Points Total)
+
+| Component | Points | Criteria |
+|-----------|--------|----------|
+| **Part 1: Python Fundamentals** | 5 | Correct use of functions, comprehensions, data structures |
+| **Part 2: NumPy Operations** | 5 | Proper array operations, broadcasting, indexing |
+| **Part 3: Pandas Analysis** | 6 | DataFrame manipulation, grouping, handling missing data |
+| **Part 4: Visualization** | 4 | Clear, properly labeled plots with appropriate chart types |
+
+### Detailed Rubric
+
+- **Excellent (90-100%):** All requirements met, code is well-commented, goes beyond basics
+- **Good (80-89%):** All requirements met, minor issues, basic comments
+- **Satisfactory (70-79%):** Most requirements met, some errors, minimal documentation
+- **Needs Improvement (<70%):** Major requirements missing or significant errors
+
+## Important Notes
+
+::: {.callout-warning}
+## Submission Guidelines
+
+- All code must run without errors
+- Include comments explaining your logic
+- Use appropriate variable names
+- Test your code before submission
+- Cite any external resources used
+:::
+
+## Tips for Success
+
+- Start with the DataCamp exercises for practice
+- Test each function/operation individually before combining
+- Use `print()` statements to verify intermediate results
+- Refer to lecture slides and documentation
+- Ask questions in discussion forum or office hours
+
+## Extra Credit Opportunity (+2 points)
+
+Perform additional analysis:
+
+1. Calculate correlation between quantity and price
+2. Identify top-performing product-region combination
+3. Create an animated visualization showing revenue trends over time
+4. Perform statistical test to determine if revenue differs significantly by region

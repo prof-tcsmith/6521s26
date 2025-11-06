@@ -1,0 +1,976 @@
+---
+title: "Final Exam Study Guide"
+subtitle: "Machine Learning - ISM 6251"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+---
+
+# Executive Summary
+
+## What to Expect on the Final Exam
+
+::: {.callout-important}
+## Exam Coverage
+- **Weeks Covered**: Weeks 1-10 ONLY (Week 11 Clustering is NOT on the exam)
+- **Emphasis**: 70% of questions from Weeks 5-10, 30% from Weeks 1-4
+- **Format**: Multiple choice, fill-in-the-blank, and short answer questions
+- **Focus**: Practical application and conceptual understanding over mathematical derivations
+:::
+
+::: {.callout-note}
+## Linear Regression Note
+Linear regression questions will focus ONLY on fundamentals and practical use:
+- When to use linear regression
+- Interpreting R² and coefficients
+- Basic evaluation metrics (RMSE, MAE)
+- Simple practical applications
+- **NO complex math, derivations, or statistical theory**
+:::
+
+## Time Allocation Recommendation
+
+| Topic Area | Study Time | Importance |
+|-----------|-----------|-----------|
+| **Weeks 5-10** (Logistic through Neural Nets) | **70%** | **HIGH** |
+| Weeks 1-4 (Foundations) | 30% | Medium |
+
+# Study Strategy
+
+## Recommended Study Approach
+
+1. **Review Weeks 5-10 First** (3-4 days)
+   - Logistic Regression, KNN, SVM, Decision Trees, Ensembles, Neural Networks
+   - Focus on sklearn syntax and practical application
+
+2. **Review Weeks 1-4** (1-2 days)
+   - ML fundamentals, Python basics, data preparation
+   - Linear regression fundamentals only
+
+3. **Practice Questions** (1 day)
+   - Work through practice questions in this guide
+   - Review weekly assignments
+
+4. **Final Review** (1 day)
+   - Quick reference tables
+   - Common mistakes checklist
+
+# Week-by-Week Overview
+
+## Foundation Topics (Weeks 1-4)
+
+### Week 1: ML Fundamentals
+**Key Concepts** (Light Coverage):
+- Three types of ML: Supervised, Unsupervised, Reinforcement Learning
+- Supervised learning: Classification vs Regression
+- Training, Validation, Test sets
+- Basic ML workflow
+
+**What to Know**:
+- Difference between classification and regression problems
+- Purpose of train/test split
+- What supervised vs unsupervised learning means
+
+### Week 2: Python Fundamentals
+**Key Concepts** (Light Coverage):
+- NumPy: Arrays, basic operations
+- Pandas: DataFrames, `.loc[]`, `.iloc[]`, `.dropna()`, `.fillna()`
+- Matplotlib: Basic plotting
+
+**What to Know**:
+- How to select rows/columns in pandas
+- Basic data manipulation operations
+- Purpose of each library
+
+### Week 3: Data Preparation
+**Key Concepts** (Light Coverage):
+- Missing data: Drop vs Impute
+- Categorical encoding: One-hot vs Ordinal
+- Feature scaling: StandardScaler vs MinMaxScaler
+- Train/test split timing
+
+**What to Know**:
+- When to use one-hot vs ordinal encoding
+- Why we fit scaler on training data only
+- Basic missing data strategies
+
+### Week 4: Linear Regression Basics
+**Key Concepts** (Light Coverage - FUNDAMENTALS ONLY):
+- Linear regression as a predictive tool
+- R² interpretation (0 to 1, higher is better)
+- RMSE and MAE as error metrics
+- When to use linear regression (predicting continuous values)
+
+**What to Know**:
+- R² = 1 means perfect fit, R² = 0 means model no better than mean
+- RMSE is in same units as target variable
+- Linear regression is for predicting numbers (price, sales, temperature)
+- **NO MATH**: No formulas, no derivatives, no matrix algebra
+
+::: {.callout-warning}
+## Linear Regression Promise
+Remember: I promised to test only SIMPLE aspects of linear regression. Questions will focus on:
+- When to use it
+- How to interpret results
+- Basic evaluation metrics
+- **NOT** complex math or theory
+:::
+
+---
+
+## Core Topics (Weeks 5-10) - MAIN EXAM FOCUS
+
+### Week 5: Logistic Regression ⭐⭐⭐
+**Key Concepts** (HIGH IMPORTANCE):
+- Binary classification (0/1, Yes/No outcomes)
+- Confusion Matrix: TP, TN, FP, FN
+- Precision = TP / (TP + FP) - "Of predicted positives, how many were correct?"
+- Recall = TP / (TP + FN) - "Of actual positives, how many did we find?"
+- F1-Score = harmonic mean of precision and recall
+- Decision threshold (default 0.5)
+- Sigmoid function transforms output to probability [0,1]
+- **ROC Curve** (Receiver Operating Characteristic): Plots True Positive Rate vs False Positive Rate
+- **AUC** (Area Under ROC Curve): Single number metric (0.5 = random, 1.0 = perfect)
+
+**What to Know**:
+- How to read a confusion matrix
+- Calculate precision and recall from confusion matrix
+- When to prioritize precision vs recall (business context)
+- Why we can't use linear regression for classification
+- Logistic regression outputs probabilities
+- **ROC Curve interpretation**: Shows trade-off between TPR and FPR at different thresholds
+- **AUC interpretation**: Higher is better, >0.7 is decent, >0.8 is good, >0.9 is excellent
+- AUC = 0.5 means model is no better than random guessing
+
+**sklearn Syntax**:
+```python
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score, roc_curve
+
+model = LogisticRegression()
+model.fit(X_train, y_train)
+predictions = model.predict(X_test)
+probabilities = model.predict_proba(X_test)
+
+# Calculate AUC
+auc_score = roc_auc_score(y_test, probabilities[:, 1])
+
+# Get ROC curve points
+fpr, tpr, thresholds = roc_curve(y_test, probabilities[:, 1])
+```
+
+### Week 6: K-Nearest Neighbors ⭐⭐⭐
+**Key Concepts** (HIGH IMPORTANCE):
+- "Lazy learning" - no training phase, stores all data
+- Predictions based on k nearest neighbors
+- Classification: Majority vote
+- Regression: Average of neighbors
+- Distance metrics: Euclidean distance most common
+- Choosing k: Small k = complex boundary, large k = smooth boundary
+- Feature scaling is CRITICAL for KNN
+
+**What to Know**:
+- Why KNN needs feature scaling
+- How k affects model complexity
+- Odd k preferred for binary classification (avoid ties)
+- KNN can be used for both classification and regression
+- Computational cost at prediction time
+
+**sklearn Syntax**:
+```python
+from sklearn.neighbors import KNeighborsClassifier
+model = KNeighborsClassifier(n_neighbors=5)
+model.fit(X_train, y_train)
+predictions = model.predict(X_test)
+```
+
+### Week 7: Support Vector Machines ⭐⭐⭐
+**Key Concepts** (HIGH IMPORTANCE):
+- Find optimal hyperplane that maximizes margin
+- Support vectors: Data points closest to decision boundary
+- Kernels transform data to higher dimensions
+  - Linear kernel: For linearly separable data
+  - RBF (Radial Basis Function): For non-linear patterns
+- C parameter: Controls regularization
+  - Small C: More regularization, wider margin, simpler model
+  - Large C: Less regularization, narrow margin, complex model
+- Gamma parameter (RBF kernel): Controls influence of single point
+
+**What to Know**:
+- When to use linear vs RBF kernel
+- Effect of C parameter on model complexity
+- SVM is a "maximum margin" classifier
+- SVM works well for high-dimensional data
+- Feature scaling important for SVM
+
+**sklearn Syntax**:
+```python
+from sklearn.svm import SVC
+model = SVC(kernel='rbf', C=1.0, gamma='scale')
+model.fit(X_train, y_train)
+predictions = model.predict(X_test)
+```
+
+### Week 8: Decision Trees & Hyperparameter Tuning ⭐⭐⭐
+**Key Concepts** (HIGH IMPORTANCE):
+
+**Decision Trees**:
+- Splits based on features to create rules
+- Measures: Gini impurity or Entropy
+- Key hyperparameters:
+  - `max_depth`: Maximum tree depth (prevent overfitting)
+  - `min_samples_split`: Minimum samples to split node
+  - `min_samples_leaf`: Minimum samples in leaf node
+- Advantages: Interpretable, handles non-linear relationships
+- Disadvantages: Prone to overfitting
+
+**Class Imbalance**:
+- Problem: When one class is rare (fraud, disease)
+- Solutions:
+  - Oversampling minority: SMOTE
+  - Undersampling majority: Random undersampling
+  - `class_weight='balanced'` in model
+  - Ensemble methods
+
+**Hyperparameter Tuning**:
+- Grid Search: Try all combinations
+- Random Search: Sample random combinations
+- Cross-validation: k-fold CV to evaluate
+- Scoring metrics: Choose appropriate for problem
+
+**What to Know**:
+- How decision tree parameters affect overfitting
+- When to use class imbalance techniques
+- GridSearchCV syntax and usage
+- Why we use cross-validation
+- Difference between Grid Search and Random Search
+
+**sklearn Syntax**:
+```python
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.model_selection import GridSearchCV
+
+model = DecisionTreeClassifier(max_depth=5, min_samples_split=10)
+model.fit(X_train, y_train)
+
+# Grid Search
+param_grid = {'max_depth': [3, 5, 7], 'min_samples_split': [2, 5, 10]}
+grid_search = GridSearchCV(model, param_grid, cv=5)
+grid_search.fit(X_train, y_train)
+best_model = grid_search.best_estimator_
+```
+
+### Week 9: Ensemble Methods ⭐⭐⭐
+**Key Concepts** (HIGH IMPORTANCE):
+
+**Bagging (Bootstrap Aggregating)**:
+- Train multiple models on random subsets (with replacement)
+- Average predictions (regression) or vote (classification)
+- Reduces variance, prevents overfitting
+- Example: Random Forest
+
+**Random Forest**:
+- Ensemble of decision trees
+- Each tree trained on random subset of data
+- Random subset of features at each split
+- Key parameter: `n_estimators` (number of trees)
+- Very popular, often best performance
+
+**Boosting**:
+- Sequential training: Each model corrects previous errors
+- Weights samples based on previous mistakes
+- Examples: AdaBoost, Gradient Boosting, XGBoost
+- Key parameters: `n_estimators`, `learning_rate`
+- Can be prone to overfitting
+
+**What to Know**:
+- Bagging = parallel, Boosting = sequential
+- Random Forest is bagging with decision trees
+- Why ensembles usually outperform single models
+- Trade-off: Better performance but less interpretable
+- When to use Random Forest vs Gradient Boosting
+
+**sklearn Syntax**:
+```python
+from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
+
+# Random Forest
+rf = RandomForestClassifier(n_estimators=100, max_depth=10)
+rf.fit(X_train, y_train)
+
+# Gradient Boosting
+gb = GradientBoostingClassifier(n_estimators=100, learning_rate=0.1)
+gb.fit(X_train, y_train)
+```
+
+### Week 10: Neural Networks ⭐⭐⭐
+**Key Concepts** (HIGH IMPORTANCE):
+
+**Architecture**:
+- Input layer: Features
+- Hidden layers: Learn patterns (can have multiple)
+- Output layer: Predictions
+- Neurons connected with weights
+
+**Activation Functions**:
+- ReLU (Rectified Linear Unit): f(x) = max(0, x) - Most common for hidden layers
+- Sigmoid: Outputs [0, 1] - Used for binary classification output
+- Softmax: Outputs probabilities that sum to 1 - Used for multi-class output
+- Tanh: Outputs [-1, 1] - Alternative to sigmoid
+
+**Training Concepts**:
+- Epoch: One pass through entire training dataset
+- Batch: Subset of data used for one update
+- Learning rate: Step size for weight updates
+- Backpropagation: Algorithm to update weights
+
+**MLPClassifier Parameters**:
+- `hidden_layer_sizes`: Tuple defining hidden layers, e.g., (100, 50)
+- `activation`: 'relu', 'tanh', 'logistic'
+- `max_iter`: Number of epochs
+- `learning_rate_init`: Initial learning rate
+- `early_stopping`: Stop if validation score doesn't improve
+
+**What to Know**:
+- What each layer does (input, hidden, output)
+- Purpose of activation functions
+- When to use ReLU vs sigmoid vs softmax
+- What an epoch is
+- Neural networks need scaled features
+- More hidden layers/neurons = more capacity but risk overfitting
+- When to use neural networks vs simpler models
+
+**sklearn Syntax**:
+```python
+from sklearn.neural_network import MLPClassifier
+
+model = MLPClassifier(
+    hidden_layer_sizes=(100, 50),  # Two hidden layers
+    activation='relu',
+    max_iter=500,
+    random_state=42
+)
+model.fit(X_train, y_train)
+predictions = model.predict(X_test)
+```
+
+# Quick Reference Tables
+
+## Algorithm Comparison
+
+| Algorithm | Type | Pros | Cons | When to Use |
+|-----------|------|------|------|-------------|
+| **Logistic Regression** | Classification | Fast, interpretable, probabilistic | Linear boundaries only | Binary classification, baseline |
+| **KNN** | Both | Simple, no training, non-linear | Slow prediction, needs scaling | Small datasets, non-linear |
+| **SVM** | Both | Effective in high dimensions | Slow on large data, hard to interpret | High-dimensional, complex boundaries |
+| **Decision Tree** | Both | Interpretable, handles non-linear | Overfits easily | When interpretability needed |
+| **Random Forest** | Both | Accurate, robust, handles overfitting | Black box, slow | Most problems, great baseline |
+| **Gradient Boosting** | Both | High accuracy, flexible | Slow training, can overfit | Competitions, best performance |
+| **Neural Networks** | Both | Very powerful, learns complex patterns | Needs lots of data, black box | Large datasets, complex patterns |
+
+## Key Hyperparameters
+
+| Algorithm | Key Parameters | Effect |
+|-----------|---------------|--------|
+| **Logistic Regression** | `C` | Smaller = more regularization |
+| **KNN** | `n_neighbors` | Larger k = smoother boundary |
+| **SVM** | `C`, `gamma`, `kernel` | C controls margin, gamma controls influence |
+| **Decision Tree** | `max_depth`, `min_samples_split` | Smaller depth = less overfitting |
+| **Random Forest** | `n_estimators`, `max_depth` | More trees = better (to a point) |
+| **Gradient Boosting** | `n_estimators`, `learning_rate` | More trees + smaller LR = better |
+| **Neural Network** | `hidden_layer_sizes`, `max_iter` | More neurons/layers = more capacity |
+
+## Evaluation Metrics
+
+| Metric | Formula | Use Case | Interpretation |
+|--------|---------|----------|----------------|
+| **Accuracy** | (TP+TN)/(TP+TN+FP+FN) | Balanced classes | Overall correctness |
+| **Precision** | TP/(TP+FP) | Minimize false positives | Of predicted positive, % correct |
+| **Recall** | TP/(TP+FN) | Minimize false negatives | Of actual positive, % found |
+| **F1-Score** | 2×(Prec×Recall)/(Prec+Recall) | Balance prec & recall | Harmonic mean |
+| **ROC AUC** | Area under ROC curve | Overall model quality | 0.5=random, 0.7=decent, 0.8+=good |
+| **R²** | 1 - (SS_res/SS_tot) | Regression | 0-1, higher better |
+| **RMSE** | √(mean(errors²)) | Regression | Same units as target |
+
+## Confusion Matrix Reference
+
+|  | Predicted Positive | Predicted Negative |
+|---|-------------------|-------------------|
+| **Actual Positive** | TP (True Positive) | FN (False Negative) |
+| **Actual Negative** | FP (False Positive) | TN (True Negative) |
+
+**Remember**:
+- **Precision** = TP / (TP + FP) - "Of my positive predictions, how many were right?"
+- **Recall** = TP / (TP + FN) - "Of actual positives, how many did I catch?"
+
+## ROC Curve and AUC
+
+::: {.callout-note}
+## Understanding ROC and AUC
+
+**ROC Curve (Receiver Operating Characteristic)**:
+- **Y-axis**: True Positive Rate (Recall) = TP / (TP + FN)
+- **X-axis**: False Positive Rate = FP / (FP + TN)
+- Shows performance at **all possible thresholds** (not just 0.5)
+- Perfect model hugs the top-left corner
+- Diagonal line = random guessing (AUC = 0.5)
+
+**AUC (Area Under the ROC Curve)**:
+- Single number summarizing model quality
+- **Interpretation**: Probability that model ranks a random positive higher than a random negative
+- **Values**:
+  - 0.5 = Random guessing (no better than chance)
+  - 0.6-0.7 = Poor to Fair
+  - 0.7-0.8 = Decent
+  - 0.8-0.9 = Good
+  - 0.9-1.0 = Excellent
+  - 1.0 = Perfect
+
+**Why ROC/AUC is useful**:
+- Works well with imbalanced classes
+- Threshold-independent (evaluates all thresholds)
+- Easy to compare models (single number)
+- Shows trade-offs between sensitivity and specificity
+:::
+
+## Data Preprocessing Checklist
+
+```python
+# Standard ML Workflow
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+# 1. Split FIRST
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+# 2. Scale (fit on train only!)
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)  # Note: transform only!
+
+# 3. Train model
+model.fit(X_train_scaled, y_train)
+
+# 4. Evaluate
+predictions = model.predict(X_test_scaled)
+```
+
+# Practice Questions
+
+## Logistic Regression
+
+::: {.callout-tip collapse="true"}
+## Question 1: Confusion Matrix Calculation
+
+Given this confusion matrix for a disease detection model:
+
+|  | Predicted Sick | Predicted Healthy |
+|---|----------------|-------------------|
+| **Actually Sick** | 85 | 15 |
+| **Actually Healthy** | 30 | 870 |
+
+Calculate:
+a) Precision
+b) Recall
+c) Which metric should we prioritize for disease detection and why?
+
+### Answer
+
+**a) Precision = TP / (TP + FP) = 85 / (85 + 30) = 85/115 = 0.739 = 73.9%**
+
+**b) Recall = TP / (TP + FN) = 85 / (85 + 15) = 85/100 = 0.85 = 85%**
+
+**c) We should prioritize RECALL for disease detection.**
+- Missing a sick person (False Negative) is more dangerous than a false alarm
+- High recall ensures we catch most sick people, even if we have some false positives
+- False positives can be ruled out with additional testing, but false negatives might not get treatment
+:::
+
+::: {.callout-tip collapse="true"}
+## Question 2: Logistic Regression Output
+
+What does `model.predict_proba(X_test)` return in logistic regression, and how is it different from `model.predict(X_test)`?
+
+### Answer
+
+**`predict_proba(X_test)`** returns probabilities for each class (e.g., [0.3, 0.7] for a sample):
+- First value = probability of class 0
+- Second value = probability of class 1
+- Values sum to 1.0
+
+**`predict(X_test)`** returns the predicted class (0 or 1):
+- Applies default threshold of 0.5 to probabilities
+- If probability > 0.5, predicts class 1, otherwise class 0
+
+**Key difference**: `predict_proba` gives you the confidence/probability, while `predict` gives you the final decision after applying a threshold.
+:::
+
+::: {.callout-tip collapse="true"}
+## Question 3: ROC Curve and AUC
+
+You built two models to predict customer churn:
+- **Model A**: AUC = 0.65
+- **Model B**: AUC = 0.85
+
+a) Interpret each AUC score
+b) Which model should you deploy and why?
+c) What does the ROC curve show, and why is it useful?
+
+### Answer
+
+**a) AUC Interpretations:**
+
+**Model A (AUC = 0.65)**:
+- Slightly better than random guessing (0.5)
+- If you show the model a random churner and random non-churner, there's a 65% chance it will assign a higher probability to the churner
+- This is a weak model - barely better than flipping a coin
+- **Rating**: Poor performance
+
+**Model B (AUC = 0.85)**:
+- Good discriminatory power
+- 85% chance of correctly ranking a random churner higher than a random non-churner
+- This is a strong model
+- **Rating**: Good performance
+
+**b) Deploy Model B** because:
+- AUC of 0.85 indicates strong predictive ability
+- Model B can reliably distinguish churners from non-churners
+- The 0.20 difference in AUC is substantial and meaningful
+- Model A (0.65) is too weak for reliable business decisions
+
+**c) What ROC Curve Shows:**
+
+The **ROC (Receiver Operating Characteristic) Curve**:
+- Plots **True Positive Rate (Recall)** on Y-axis vs **False Positive Rate** on X-axis
+- Shows performance across ALL possible decision thresholds (not just 0.5)
+- Diagonal line (AUC = 0.5) represents random guessing
+- The more the curve bows toward the upper-left corner, the better
+
+**Why ROC is Useful:**
+1. **Threshold-independent**: Shows performance across all thresholds
+2. **Imbalance-resistant**: Works well even with imbalanced classes
+3. **Single metric (AUC)**: Summarizes entire curve with one number
+4. **Model comparison**: Easy to compare multiple models visually
+5. **Business flexibility**: Can choose optimal threshold based on FP/FN costs after seeing the curve
+
+**Example**: If false positives are very costly, you can choose a threshold that prioritizes lower FPR, even if it means lower TPR. The ROC curve shows you all the trade-off options.
+:::
+
+## K-Nearest Neighbors
+
+::: {.callout-tip collapse="true"}
+## Question 4: Feature Scaling
+
+Why is feature scaling critical for KNN but not for decision trees?
+
+### Answer
+
+**KNN requires feature scaling because**:
+- KNN uses distance calculations (Euclidean distance)
+- Features with larger scales dominate the distance calculation
+- Example: Income ($50,000-$100,000) vs Age (20-60) - income differences will overwhelm age
+- Without scaling, high-scale features control predictions
+
+**Decision Trees don't require scaling because**:
+- Trees use splits based on thresholds (e.g., "if age > 30")
+- The scale doesn't matter for threshold-based splits
+- Tree looks at each feature independently
+- A split on "income > $70,000" works regardless of scaling
+:::
+
+::: {.callout-tip collapse="true"}
+## Question 5: Choosing k
+
+You're building a KNN classifier. When would you use k=3 vs k=50?
+
+### Answer
+
+**Use k=3 (small k) when**:
+- You have clean, low-noise data
+- You want to capture local patterns and details
+- Your decision boundaries should be complex
+- Risk: May overfit to noise in training data
+
+**Use k=50 (large k) when**:
+- Your data is noisy
+- You want smooth, general decision boundaries
+- You want to avoid overfitting
+- You have plenty of data points
+- Risk: May underfit and miss important patterns
+
+**General rule**: Start with k=√n (where n is number of training samples), then tune using cross-validation.
+:::
+
+## Support Vector Machines
+
+::: {.callout-tip collapse="true"}
+## Question 6: Kernel Selection
+
+When should you use a linear kernel vs an RBF kernel in SVM?
+
+### Answer
+
+**Use Linear Kernel when**:
+- Data appears linearly separable
+- You have many features (high-dimensional data)
+- You want faster training
+- You need interpretability
+
+**Use RBF (Radial Basis Function) Kernel when**:
+- Data has non-linear patterns
+- You need complex decision boundaries
+- You have moderate number of features
+- You don't mind longer training time
+
+**How to decide**:
+1. Try linear kernel first (faster)
+2. If performance is poor, try RBF
+3. Use cross-validation to compare
+:::
+
+## Decision Trees & Hyperparameter Tuning
+
+::: {.callout-tip collapse="true"}
+## Question 7: Preventing Overfitting in Trees
+
+Name three hyperparameters that can prevent overfitting in decision trees and explain how each works.
+
+### Answer
+
+**1. `max_depth`** (Maximum depth of tree):
+- Limits how deep the tree can grow
+- Smaller values prevent the tree from learning too specific patterns
+- Example: max_depth=5 means max 5 levels of splits
+
+**2. `min_samples_split`** (Minimum samples required to split):
+- Node won't split if it has fewer samples than this value
+- Larger values force more data per split, preventing splits on small subsets
+- Example: min_samples_split=20 means need at least 20 samples to consider splitting
+
+**3. `min_samples_leaf`** (Minimum samples in leaf node):
+- Each final leaf must contain at least this many samples
+- Prevents creating leaves with very few samples (overfitting)
+- Example: min_samples_leaf=10 means each endpoint needs 10+ samples
+:::
+
+::: {.callout-tip collapse="true"}
+## Question 8: Class Imbalance
+
+You're predicting fraud (1% of transactions). Your model has 99% accuracy but catches no fraud. What's the problem and how do you fix it?
+
+### Answer
+
+**Problem**: The model learned to predict "not fraud" for everything!
+- With 99% non-fraud, predicting all "not fraud" gives 99% accuracy
+- This is the "class imbalance" problem
+- Accuracy is misleading for imbalanced data
+
+**Solutions**:
+1. **Use better metrics**: Precision, Recall, F1-Score instead of accuracy
+2. **Resample data**:
+   - Oversample minority class (SMOTE)
+   - Undersample majority class
+3. **Set `class_weight='balanced'`** in model:
+   - Automatically adjusts weights to give more importance to minority class
+4. **Collect more fraud examples** if possible
+5. **Use ensemble methods** (often handle imbalance better)
+
+**Best approach**: Combine class_weight='balanced' with appropriate metrics (Recall for fraud)
+:::
+
+## Ensemble Methods
+
+::: {.callout-tip collapse="true"}
+## Question 9: Bagging vs Boosting
+
+Explain the key difference between bagging and boosting. Give an example of each.
+
+### Answer
+
+**Bagging (Bootstrap Aggregating)**:
+- **Parallel** training: All models trained independently
+- Trains on random subsets of data (with replacement)
+- Each model has equal vote
+- **Goal**: Reduce variance, prevent overfitting
+- **Example**: Random Forest (ensemble of decision trees)
+
+**Boosting**:
+- **Sequential** training: Each model learns from previous mistakes
+- Models trained one after another
+- Later models focus on samples that earlier models got wrong
+- **Goal**: Reduce bias, improve accuracy
+- **Example**: Gradient Boosting, AdaBoost
+
+**Key Difference**:
+- Bagging = "Everyone work on your own" (parallel)
+- Boosting = "Learn from previous mistakes" (sequential)
+
+**When to use**:
+- Bagging: When your base model overfits (high variance)
+- Boosting: When your base model underfits (high bias)
+:::
+
+::: {.callout-tip collapse="true"}
+## Question 10: Random Forest Parameters
+
+What does `n_estimators=100` mean in a Random Forest, and why doesn't it cause overfitting?
+
+### Answer
+
+**`n_estimators=100`** means:
+- Build 100 different decision trees
+- Each tree votes on the final prediction
+- More trees = more stable predictions
+
+**Why it doesn't overfit**:
+1. **Randomization**: Each tree sees different random subset of data
+2. **Averaging effect**: 100 predictions averaged reduce individual tree mistakes
+3. **Bias-variance tradeoff**: More trees reduce variance without increasing bias
+4. **Diminishing returns**: After ~50-100 trees, improvement plateaus
+
+**Important notes**:
+- More trees = better performance (up to a point)
+- More trees = longer training time
+- You can't really "overfit" by adding more trees
+- Typical values: 100-500 trees
+:::
+
+## Neural Networks
+
+::: {.callout-tip collapse="true"}
+## Question 11: Activation Functions
+
+When would you use ReLU vs Sigmoid vs Softmax activation functions?
+
+### Answer
+
+**ReLU (Rectified Linear Unit)** - f(x) = max(0, x):
+- **Use in**: Hidden layers
+- **Why**: Fast to compute, prevents vanishing gradient
+- **Output**: 0 to infinity
+- **Most common choice for hidden layers**
+
+**Sigmoid** - f(x) = 1/(1+e^-x):
+- **Use in**: Output layer for binary classification
+- **Why**: Outputs probability between 0 and 1
+- **Output**: 0 to 1
+- **Example**: Disease prediction (yes/no)
+
+**Softmax** - Converts to probabilities:
+- **Use in**: Output layer for multi-class classification
+- **Why**: Outputs probabilities that sum to 1.0
+- **Output**: [0.2, 0.5, 0.3] for 3 classes
+- **Example**: Image classification (cat/dog/bird)
+
+**Summary**:
+- Hidden layers → ReLU
+- Binary classification output → Sigmoid
+- Multi-class classification output → Softmax
+:::
+
+::: {.callout-tip collapse="true"}
+## Question 12: Hidden Layer Architecture
+
+What does `hidden_layer_sizes=(100, 50)` mean in MLPClassifier, and how does it affect the model?
+
+### Answer
+
+**`hidden_layer_sizes=(100, 50)`** creates:
+- **First hidden layer**: 100 neurons
+- **Second hidden layer**: 50 neurons
+- **Architecture**: Input → 100 neurons → 50 neurons → Output
+
+**Effect on model**:
+
+**More layers/neurons = More capacity**:
+- Can learn more complex patterns
+- Better for complex problems
+- Risk of overfitting
+
+**Fewer layers/neurons = Simpler model**:
+- Faster training
+- Less risk of overfitting
+- May underfit complex data
+
+**Common patterns**:
+- Start simple: (100,) - single hidden layer
+- Pyramidal: (100, 50, 25) - decreasing size
+- Wide and shallow: (200,) - one wide layer
+- Deep: (100, 100, 100) - multiple layers of same size
+
+**How to choose**: Start simple, increase complexity if underfitting. Use cross-validation to tune.
+:::
+
+# Common Mistakes to Avoid
+
+## Data Leakage
+
+❌ **WRONG**:
+```python
+# Scaling before split - DATA LEAKAGE!
+X_scaled = scaler.fit_transform(X)
+X_train, X_test = train_test_split(X_scaled, y)
+```
+
+✅ **CORRECT**:
+```python
+# Split first, then scale
+X_train, X_test, y_train, y_test = train_test_split(X, y)
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)  # fit on train
+X_test_scaled = scaler.transform(X_test)  # transform only!
+```
+
+## Not Scaling for Distance-Based Algorithms
+
+❌ **WRONG**: Using KNN or SVM without scaling
+✅ **CORRECT**: Always scale features for KNN, SVM, Neural Networks
+
+## Using Accuracy for Imbalanced Data
+
+❌ **WRONG**: Judging fraud detection model by accuracy
+✅ **CORRECT**: Use Precision, Recall, F1-Score for imbalanced problems
+
+## Forgetting random_state
+
+❌ **WRONG**: `train_test_split(X, y, test_size=0.2)`
+✅ **CORRECT**: `train_test_split(X, y, test_size=0.2, random_state=42)`
+- Ensures reproducible results
+
+## Confusing fit() and transform()
+
+❌ **WRONG**: `X_test_scaled = scaler.fit_transform(X_test)`
+✅ **CORRECT**: `X_test_scaled = scaler.transform(X_test)`
+- Only fit on training data!
+
+# Last-Minute Review Checklist
+
+## Day Before Exam
+
+### High Priority (Weeks 5-10) ⭐
+
+- [ ] Confusion matrix: Can you calculate precision and recall?
+- [ ] Logistic regression: Understand sigmoid, probability output, decision threshold
+- [ ] ROC curve and AUC: Interpretation, what AUC values mean (0.5=random, 0.7+=good)
+- [ ] KNN: Why scaling matters, how k affects complexity
+- [ ] SVM: Linear vs RBF kernel, C parameter effect
+- [ ] Decision trees: max_depth, min_samples_split, overfitting prevention
+- [ ] Class imbalance: Solutions (SMOTE, class_weight, undersampling)
+- [ ] GridSearchCV: Syntax and purpose
+- [ ] Random Forest: Bagging concept, n_estimators parameter
+- [ ] Gradient Boosting: Sequential training, learning_rate
+- [ ] Neural networks: Hidden layers, ReLU/sigmoid/softmax, epochs
+
+### Medium Priority (Weeks 1-4)
+
+- [ ] Supervised vs unsupervised learning
+- [ ] Classification vs regression problems
+- [ ] Train/validation/test split purpose
+- [ ] Pandas: .loc vs .iloc, dropna vs fillna
+- [ ] One-hot vs ordinal encoding
+- [ ] StandardScaler vs MinMaxScaler
+- [ ] Linear regression: R² interpretation, when to use, basic metrics (RMSE, MAE)
+
+### sklearn Syntax Review
+
+Review these common patterns:
+```python
+# Standard workflow
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.[algorithm] import [Model]
+
+# Split
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+# Scale
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+# Train
+model = Model()
+model.fit(X_train, y_train)
+
+# Predict
+predictions = model.predict(X_test)
+
+# For classifiers
+probabilities = model.predict_proba(X_test)
+```
+
+## Final Hour Before Exam
+
+::: {.callout-important}
+## Quick Review Focus
+
+1. **Confusion Matrix** - Practice calculating precision/recall
+2. **Algorithm Selection Table** - Know when to use each algorithm
+3. **Key Hyperparameters Table** - Know main parameters for each model
+4. **Common Mistakes** - Review the mistakes section above
+5. **sklearn Syntax** - Review standard workflow pattern
+:::
+
+# Additional Tips
+
+## Exam Strategy
+
+1. **Read carefully**: Pay attention to whether question asks for classification or regression
+2. **Check units**: RMSE is in same units as target variable
+3. **Business context**: Think about false positive vs false negative costs
+4. **Process of elimination**: Cross out obviously wrong answers first
+5. **Time management**: Don't get stuck on one question
+
+## Key Formulas (You should know these)
+
+**Precision** = TP / (TP + FP)
+**Recall** = TP / (TP + FN)
+**F1-Score** = 2 × (Precision × Recall) / (Precision + Recall)
+**Accuracy** = (TP + TN) / (TP + TN + FP + FN)
+
+::: {.callout-note}
+## Remember About Linear Regression
+Focus on PRACTICAL use only:
+- R² interpretation (0-1 scale, higher is better)
+- RMSE/MAE as error metrics
+- When to use (predicting continuous values)
+- NO complex math on the exam!
+:::
+
+# Summary
+
+## What Matters Most
+
+**70% of exam focuses on Weeks 5-10**:
+1. **Logistic Regression** - Confusion matrix, precision/recall
+2. **KNN** - Distance-based, scaling needed, choosing k
+3. **SVM** - Kernels, C parameter, maximum margin
+4. **Decision Trees** - Hyperparameters, overfitting, interpretability
+5. **Ensembles** - Bagging vs boosting, Random Forest vs Gradient Boosting
+6. **Neural Networks** - Architecture, activation functions, epochs
+
+**30% covers Weeks 1-4**:
+- ML fundamentals and workflow
+- Python basics (pandas, numpy)
+- Data preparation essentials
+- Linear regression fundamentals (NO complex math!)
+
+## Final Thoughts
+
+::: {.callout-tip}
+## Success Strategy
+
+1. **Focus your time wisely**: 70% on Weeks 5-10
+2. **Practice questions**: Best way to prepare
+3. **Understand concepts**: Don't just memorize
+4. **Know sklearn syntax**: Common patterns repeat
+5. **Think business context**: Many questions about when/why to use algorithms
+
+**You've got this! The exam tests practical understanding, not theoretical derivations.**
+:::
+
+---
+
+**Good luck on your exam! 🎓**

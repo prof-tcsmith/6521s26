@@ -1,0 +1,224 @@
+---
+title: "Week 1 Discussion: Building Our Learning Community"
+subtitle: "Introductions and ML Aspirations"
+format: html
+---
+
+## Welcome to Our Learning Community!
+
+Welcome to the first discussion of ISM6251! This course is designed to be collaborative and interactive. Your participation in discussions will not only help you learn but also contribute to building a supportive learning environment where we can all grow together.
+
+::: {.callout-note}
+## Discussion Guidelines
+
+**Participation Requirements:**
+
+- Initial post due by Wednesday 11:59 PM
+- Respond to at least 2 classmates by Sunday 11:59 PM
+- Posts should be substantive (150-200 words minimum)
+- Be respectful, constructive, and professional
+:::
+
+## Part 1: Introduce Yourself (Required)
+
+Please share the following information about yourself:
+
+### Academic Background
+
+- **Name:** (First name is fine if you prefer)
+- **Program/Major:**
+- **Expected graduation:**
+- **Prior programming experience:** (None, beginner, intermediate, advanced)
+- **Prior experience with data analysis or machine learning:** (None, beginner, intermediate, advanced)
+
+### Professional Context
+
+- **Current professional role:** (If applicable)
+- **Industry:**
+- **Career goals:** Where do you see yourself after graduation?
+
+### Personal Interests
+
+- **What interests you most about machine learning?**
+- **What specific application or industry use case excites you?**
+- **One fun fact about yourself** (hobby, talent, interest, etc.)
+
+## Part 2: Your ML Learning Goals (Required)
+
+Reflect on and share your goals for this course:
+
+1. **Primary Learning Goal:** What is the #1 skill or knowledge you hope to gain from this course?
+
+2. **Real-World Application:** Describe one specific business problem or application you'd like to be able to solve using machine learning by the end of this course.
+
+3. **Challenge Anticipation:** What aspect of machine learning do you think will be most challenging for you, and how do you plan to address it?
+
+## Part 3: ML in the Wild (Required)
+
+Share an example of machine learning you've encountered in your daily life:
+
+1. **Description:** Describe a product, service, or application you use that employs machine learning (e.g., Netflix recommendations, spam filters, voice assistants, fraud detection, etc.)
+
+2. **Analysis:** Based on what you've learned from Week 1 materials:
+   - What type of ML do you think it uses? (supervised, unsupervised, or reinforcement learning)
+   - What problem is it solving?
+   - How does it create value for users or the business?
+
+3. **Reflection:** What impressed you about this application? What concerns (if any) do you have about how it uses ML?
+
+## Part 4: Respond to Classmates (Required)
+
+::: {.callout-important}
+## Response Requirements
+
+After posting your initial introduction, respond substantively to **at least 2 classmates** by:
+
+- Finding common ground (shared interests, goals, or experiences)
+- Asking thoughtful follow-up questions
+- Sharing relevant resources or insights
+- Offering encouragement or suggestions
+
+**Quality over quantity!** A thoughtful, engaging response is worth more than a generic "I agree" comment.
+:::
+
+### Tips for Great Responses
+
+- Reference something specific from their post
+- Share your own related experience or perspective
+- Ask open-ended questions to continue the conversation
+- Offer helpful resources if relevant
+- Be encouraging and supportive
+
+Example good response:
+
+> "Hi Sarah! I really enjoyed reading about your interest in healthcare applications of ML. I also find that area fascinating, especially after reading about how ML is being used for early disease detection. Your point about the ethical considerations is spot-on - I've been thinking a lot about bias in medical datasets. Have you come across any specific healthcare ML projects that address these concerns? Also, I noticed you mentioned you're interested in predictive analytics - there's a great Kaggle competition on patient readmission prediction that might interest you!"
+
+Example weak response:
+
+> "Great post! I agree with everything you said. Looking forward to working with you this semester."
+
+## Grading Criteria
+
+Your discussion participation will be evaluated on:
+
+### Initial Post (10 points)
+
+- **Completeness:** All required elements addressed (3 points)
+- **Depth:** Thoughtful reflection and specific examples (3 points)
+- **Clarity:** Well-organized, clear writing (2 points)
+- **Timeliness:** Posted by Wednesday deadline (2 points)
+
+### Responses to Classmates (10 points)
+
+- **Quantity:** At least 2 substantive responses (2 points)
+- **Quality:** Thoughtful engagement, not superficial (4 points)
+- **Connection:** Builds on classmates' ideas, asks questions (2 points)
+- **Timeliness:** Posted by Sunday deadline (2 points)
+
+::: {.callout-tip}
+## Discussion Best Practices
+
+**Do:**
+- Share personal experiences and perspectives
+- Ask genuine questions
+- Offer constructive feedback
+- Use examples to illustrate points
+- Engage in back-and-forth dialogue
+- Be respectful of different viewpoints
+
+**Don't:**
+- Post late or all at once at the deadline
+- Give one-word or generic responses
+- Ignore classmates' questions to you
+- Be dismissive or disrespectful
+- Plagiarize or copy from sources without attribution
+:::
+
+## Netiquette Reminder
+
+As we build our online learning community, please remember:
+
+- **Be Respectful:** Treat others as you would in a face-to-face class
+- **Assume Good Intent:** Written communication can be misinterpreted
+- **Proofread:** Check for clarity, tone, and typos before posting
+- **Stay Professional:** This is an academic setting
+- **Engage Regularly:** Check back for responses to your posts
+
+## Example Discussion Thread
+
+::: {.callout-note collapse="true"}
+## Click to see an example discussion thread
+
+### Initial Post by Alex Chen
+
+**Academic Background**
+
+I'm Alex, a second-year MBA student with a concentration in Business Analytics. I'll be graduating in Spring 2026. I have intermediate programming experience (mostly Python from an intro data analytics course) but limited exposure to machine learning specifically.
+
+**Professional Context**
+
+I currently work as a business analyst at a mid-sized retail company. We're exploring how to better leverage our customer data, which is what drew me to this course. After graduation, I hope to move into a data science or ML engineering role, ideally in the retail or e-commerce space.
+
+**Personal Interests**
+
+What excites me most about ML is its potential to personalize customer experiences at scale. I'm particularly interested in recommendation systems and demand forecasting. Fun fact: I'm an amateur photographer and love using computational photography features in modern cameras!
+
+**Learning Goals**
+
+My primary goal is to understand the end-to-end process of building and deploying ML models in a business context. I want to bridge the gap between business requirements and technical implementation. By the end of this course, I'd love to build a customer churn prediction model for my company.
+
+I anticipate feature engineering and model evaluation will be challenging - knowing which features to create and how to properly evaluate model performance beyond just accuracy. I plan to do extra practice problems and possibly work through additional Kaggle tutorials.
+
+**ML in the Wild**
+
+One ML application I use daily is Spotify's Discover Weekly playlist. I believe it uses collaborative filtering (a type of supervised learning) combined with content-based filtering to understand my music preferences and recommend new songs. The problem it solves is music discovery - helping users find new music they'll enjoy from millions of songs.
+
+This creates value by increasing user engagement and retention. What impresses me is how it balances recommendations that are familiar enough to be appealing but novel enough to be interesting. My concern is about the "filter bubble" effect - am I missing out on diverse music because the algorithm keeps me in my comfort zone?
+
+---
+
+### Response from Maria Rodriguez
+
+Hi Alex! Great to meet you! I'm also in retail (fashion industry) and completely relate to your interest in personalization. The challenge of balancing familiar vs. novel recommendations you mentioned is fascinating - it's actually called the "exploration vs. exploitation tradeoff" in reinforcement learning.
+
+Have you thought about how you might measure the business impact of your churn prediction model? I'm curious because at my company, we struggle with connecting ML metrics to actual business outcomes. Also, since you work in retail, are you seeing any interesting applications of computer vision in your company (like for inventory management or customer behavior analysis)?
+
+Looking forward to collaborating this semester!
+
+---
+
+### Response from James Taylor
+
+Alex, your Spotify example is great! I hadn't thought about the filter bubble concern - that's a really important ethical consideration. It reminds me of similar issues with social media recommendation algorithms. Do you think there's a way to design recommendation systems that actively introduce diversity while still maintaining relevance?
+
+Also, as someone with photography experience, you might find computer vision applications of ML really interesting. There's some fascinating work being done with image classification and object detection that uses similar algorithms to what we'll learn in this course.
+:::
+
+## Getting Started
+
+Ready to join the discussion? Head to Canvas and:
+
+1. Navigate to Discussions → Week 1: Building Our Learning Community
+2. Click "Reply" to create your initial post
+3. Return within 24-48 hours to read and respond to classmates
+4. Check back regularly for responses to your posts
+
+::: {.callout-tip}
+## Pro Tip
+
+Don't wait until the last minute! Post your introduction early in the week so you have time for meaningful back-and-forth conversations with classmates. The best discussions happen when people engage over several days, not all at once on Sunday night.
+:::
+
+## Questions?
+
+If you have any questions about the discussion requirements or technical issues accessing Canvas discussions, please:
+
+- Post in the "General Questions" forum on Canvas
+- Email the TA (bs441@usf.edu)
+- Come to office hours
+
+We're here to help you succeed!
+
+---
+
+**Let's build an amazing learning community together!**

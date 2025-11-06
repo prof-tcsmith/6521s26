@@ -1,0 +1,856 @@
+---
+title: "More clustering examples"
+author: "Dr. Smith"
+institute: "University of South Florida"
+date-format: long
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-location: left
+    toc-depth: 2
+    number-sections: false
+    highlight-style: github
+    code-fold: false
+    code-tools: false
+    code-block-bg: "#f5f5f5"
+    code-block-border-left: "#31BAE9"
+    code-block-line-numbers: false
+    code-overflow: scroll
+    code-link: false
+    theme:
+      light: flatly
+      dark: darkly
+    callout-appearance: simple  
+    self-contained: true
+    code-line-numbers: true
+    sidebar-width: 250px
+    body-width: 800px
+    margin-width: 250px
+    gutter-width: 1.5em
+execute:
+  echo: true
+  warning: false
+---
+
+
+```{python}
+#| label: setup
+#| include: false
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.datasets import make_blobs, make_moons
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans, AgglomerativeClustering, DBSCAN
+from sklearn.metrics import silhouette_score, davies_bouldin_score, calinski_harabasz_score
+from scipy.cluster.hierarchy import dendrogram, linkage, fcluster
+import matplotlib.colors as mcolors
+from matplotlib.lines import Line2D
+import warnings
+warnings.filterwarnings('ignore')
+
+# Set random seed for reproducibility
+np.random.seed(42)
+
+# Define consistent colors for clustering
+CLUSTER_COLORS = ['#ff7f0e', '#2ca02c', '#1f77b4']  # Orange, green, blue
+```
+
+# Introduction
+
+This notebook contains sample problems demonstrating clustering techniques in unsupervised learning. We'll explore three main clustering algorithms:
+
+1. K-means Clustering
+2. Hierarchical Clustering
+3. DBSCAN (Density-Based Spatial Clustering of Applications with Noise)
+
+For each method, we'll generate synthetic datasets, apply the clustering algorithm, visualize the results, and evaluate using appropriate metrics.
+
+# Sample Problem 1: K-means Clustering with Mall Customer Segmentation
+
+In this example, we'll work with a synthetic dataset representing mall customers. The goal is to segment customers based on their annual income and spending score.
+
+## Creating the Dataset
+
+```{python}
+# Generate synthetic mall customer data
+X, y_true = make_blobs(
+    n_samples=300,
+    centers=5,
+    n_features=2,
+    random_state=42,
+    cluster_std=1.8
+)
+
+# Create a DataFrame
+customer_data = pd.DataFrame({
+    'Annual Income (k$)': X[:, 0] * 20 + 60,  # Scale to realistic income values
+    'Spending Score (1-100)': X[:, 1] * 15 + 50  # Scale to 1-100 range
+})
+
+# Display first few rows
+customer_data.head()
+```
+
+## Data Exploration
+
+```{python}
+# Basic statistics
+customer_data.describe()
+```
+
+```{python}
+# Visualize the raw data
+plt.figure(figsize=(10, 6))
+plt.scatter(
+    customer_data['Annual Income (k$)'],
+    customer_data['Spending Score (1-100)'],
+    alpha=0.6
+)
+plt.title('Mall Customer Data', fontsize=15)
+plt.xlabel('Annual Income (k$)', fontsize=12)
+plt.ylabel('Spending Score (1-100)', fontsize=12)
+plt.grid(True, alpha=0.3)
+plt.show()
+```
+
+## Finding the Optimal Number of Clusters (Elbow Method)
+
+Before applying K-means, let's determine the optimal number of clusters.
+
+```{python}
+# Standardize the data
+scaler = StandardScaler()
+data_scaled = scaler.fit_transform(customer_data)
+
+# Calculate WCSS (Within-Cluster Sum of Square) for different k values
+wcss = []
+for k in range(1, 11):
+    kmeans = KMeans(n_clusters=k, random_state=42, n_init=10)
+    kmeans.fit(data_scaled)
+    wcss.append(kmeans.inertia_)
+
+# Plot the Elbow Graph
+plt.figure(figsize=(10, 6))
+plt.plot(range(1, 11), wcss, marker='o', linestyle='-')
+plt.title('Elbow Method for Optimal k', fontsize=15)
+plt.xlabel('Number of Clusters (k)', fontsize=12)
+plt.ylabel('WCSS', fontsize=12)
+plt.grid(True, alpha=0.3)
+plt.show()
+```
+
+::: {.callout-note collapse="true"}
+## WCSS Explained
+
+In K-means clustering, WCSS (Within-Cluster Sum of Squares) is a key metric for evaluating cluster quality, which is implemented in scikit-learn as the `inertia_` attribute of a KMeans model.
+
+WCSS measures how compact or tight the clusters are by calculating the sum of squared distances between each data point and its assigned cluster's centroid. Mathematically, it's expressed as:
+
+WCSS = Σ Σ distance²(point - centroid)
+     (sum over all clusters and all points within each cluster)
+
+When we access `kmeans.inertia_` after fitting a model, we're getting this WCSS value that the algorithm has minimized during training. Lower values indicate that data points are closer to their respective cluster centers, suggesting more cohesive clusters.
+
+In the Elbow Method code example:
+
+```python
+wcss = []
+for k in range(1, 11):
+    kmeans = KMeans(n_clusters=k, random_state=42, n_init=10)
+    kmeans.fit(data_scaled)
+    wcss.append(kmeans.inertia_)
+```
+
+We're collecting the WCSS values for different k values by accessing `inertia_`. These values naturally decrease as k increases (reaching zero when each point is its own cluster), and the "elbow point" in the resulting curve—where adding more clusters doesn't significantly reduce WCSS—often indicates the optimal number of clusters for the dataset.
+:::
+
+## Applying K-means Clustering
+
+Based on the elbow method and our domain knowledge, we'll apply K-means with 4 clusters.
+
+```{python}
+# Apply K-means with k=5
+kmeans = KMeans(n_clusters=4, random_state=42, n_init=10)
+y_kmeans = kmeans.fit_predict(data_scaled)
+
+# Add cluster labels to original data
+customer_data['Cluster'] = y_kmeans
+
+# Show the data with cluster assignments
+customer_data.head()
+```
+
+## Visualizing the Clusters
+
+```{python}
+# Visualization with colored clusters and centroids
+plt.figure(figsize=(12, 7))
+
+# Plot points with cluster colors
+scatter = plt.scatter(
+    customer_data['Annual Income (k$)'], 
+    customer_data['Spending Score (1-100)'],
+    c=customer_data['Cluster'],
+    cmap='viridis', 
+    s=60, 
+    alpha=0.7
+)
+
+# Plot centroids
+centers = scaler.inverse_transform(kmeans.cluster_centers_)
+plt.scatter(
+    centers[:, 0], 
+    centers[:, 1], 
+    c='red', 
+    s=200, 
+    alpha=0.7, 
+    marker='X',
+    edgecolors='black'
+)
+
+plt.title('Customer Segments based on Income and Spending', fontsize=15)
+plt.xlabel('Annual Income (k$)', fontsize=12)
+plt.ylabel('Spending Score (1-100)', fontsize=12)
+plt.colorbar(scatter)
+plt.grid(True, alpha=0.3)
+plt.show()
+```
+
+## Cluster Evaluation
+
+Let's evaluate our clustering using internal validation metrics:
+
+```{python}
+# Calculate evaluation metrics
+silhouette = silhouette_score(data_scaled, y_kmeans)
+davies_bouldin = davies_bouldin_score(data_scaled, y_kmeans)
+calinski_harabasz = calinski_harabasz_score(data_scaled, y_kmeans)
+
+# Display metrics
+print(f"Silhouette Score: {silhouette:.3f}")
+print(f"Davies-Bouldin Index: {davies_bouldin:.3f}")
+print(f"Calinski-Harabasz Index: {calinski_harabasz:.3f}")
+```
+
+
+:::{.callout-note collapse="true"}
+## Clustering Quality Metrics
+
+Our K-means clustering evaluation yielded the following metrics:
+
+**Silhouette Score: 0.593**  
+**Davies-Bouldin Index: 0.556**  
+**Calinski-Harabasz Index: 824.066**  
+
+But what do these numbers mean?
+
+**Silhouette Score**
+
+- **Range:** -1 to 1
+- **Interpretation:** Higher values indicate better-defined clusters
+- **What it measures:** How similar points are to their own cluster compared to other clusters
+- **Our score (0.593):** Suggests reasonably well-separated, cohesive clusters
+
+**Davies-Bouldin Index**
+
+- **Range:** 0 and above (unbounded)
+- **Interpretation:** Lower values indicate better clustering
+- **What it measures:** Average similarity between clusters, where similarity is the ratio of within-cluster distances to between-cluster distances
+- **Our score (0.556):** Indicates good separation between clusters
+
+**Calinski-Harabasz Index**
+
+- **Range:** 0 and above (unbounded)
+- **Interpretation:** Higher values indicate better-defined clusters
+- **What it measures:** Ratio of between-cluster variance to within-cluster variance
+- **Our score (824.066):** Suggests clusters are well-separated relative to their internal compactness
+
+These metrics help us objectively evaluate clustering quality beyond visual inspection, though they should be interpreted together rather than in isolation.
+:::
+
+## Cluster Interpretation
+
+Based on our clustering results, we can describe the customer segments:
+
+```{python}
+# Calculate cluster statistics
+cluster_stats = customer_data.groupby('Cluster').agg({
+    'Annual Income (k$)': ['mean', 'min', 'max'],
+    'Spending Score (1-100)': ['mean', 'min', 'max'],
+    'Cluster': 'count'
+}).rename(columns={'Cluster': 'Count'})
+
+cluster_stats
+```
+
+# Sample Problem 2: Hierarchical Clustering with Non-Linear Data
+
+In this example, we'll use hierarchical clustering on a dataset with non-linear patterns, which K-means would struggle with.
+
+## Creating the Dataset
+
+```{python}
+# Generate synthetic moons dataset
+X_moons, _ = make_moons(n_samples=200, noise=0.1, random_state=42)
+
+# Scale the data for better visualization
+X_moons = X_moons * 2
+
+# Create a DataFrame
+moon_data = pd.DataFrame({
+    'Feature 1': X_moons[:, 0],
+    'Feature 2': X_moons[:, 1]
+})
+
+# Display sample data
+moon_data.head()
+```
+
+## Visualizing the Raw Data
+
+```{python}
+plt.figure(figsize=(10, 6))
+plt.scatter(moon_data['Feature 1'], moon_data['Feature 2'], alpha=0.7)
+plt.title('Moon-shaped Data', fontsize=15)
+plt.xlabel('Feature 1', fontsize=12)
+plt.ylabel('Feature 2', fontsize=12)
+plt.grid(True, alpha=0.3)
+plt.show()
+```
+
+## Creating and Analyzing the Dendrogram
+
+Let's use a dendrogram to explore the hierarchical structure of the data:
+
+```{python}
+# Generate the linkage matrix using ward method
+Z = linkage(X_moons, method='ward')
+
+# Plot the dendrogram
+plt.figure(figsize=(14, 7))
+plt.title('Hierarchical Clustering Dendrogram', fontsize=15)
+plt.xlabel('Sample index', fontsize=12)
+plt.ylabel('Distance', fontsize=12)
+
+# Set a specific threshold that gives us 3 clusters
+cut_threshold = 15.0
+
+# Use color_threshold to show the clusters in different colors
+dendrogram_plot = dendrogram(
+    Z,
+    leaf_rotation=90,
+    leaf_font_size=8,
+    color_threshold=cut_threshold,
+    above_threshold_color='gray'
+)
+
+# Add a horizontal line at the cut point
+plt.axhline(y=cut_threshold, color='r', linestyle='--', 
+           label=f'Cut line (height = {cut_threshold})')
+plt.legend(fontsize=12)
+plt.tight_layout()
+plt.show()
+
+# Verify the number of clusters at this cut height
+hierarchical_labels = fcluster(Z, cut_threshold, criterion='distance')
+n_clusters = len(np.unique(hierarchical_labels))
+print(f"Number of clusters at cut height {cut_threshold}: {n_clusters}")
+
+# Show cluster distribution
+unique, counts = np.unique(hierarchical_labels, return_counts=True)
+for i, (cluster_id, count) in enumerate(zip(unique, counts)):
+    print(f"Cluster {i} (ID: {cluster_id}): {count} points")
+```
+
+## Applying Hierarchical Clustering
+
+Let's apply hierarchical clustering with 3 clusters to match our dendrogram:
+
+```{python}
+# Apply Hierarchical Clustering with 3 clusters
+hierarchical = AgglomerativeClustering(n_clusters=3, linkage='ward')
+y_hierarchical = hierarchical.fit_predict(X_moons)
+
+# Add cluster labels to the data
+moon_data['Cluster'] = y_hierarchical
+
+# Display sample data with clusters
+moon_data.head()
+
+# Check cluster distribution
+print("Cluster distribution:")
+print(moon_data['Cluster'].value_counts())
+```
+
+## Visualizing the Clusters with Consistent Colors
+
+```{python}
+# Function to plot clusters with consistent colors
+def plot_clusters(data, labels, colors=None, title='Clustering Results'):
+    plt.figure(figsize=(10, 6))
+    
+    # If no colors provided, use our predefined colors
+    if colors is None:
+        colors = CLUSTER_COLORS
+    
+    # Make sure we have enough colors
+    unique_clusters = np.unique(labels)
+    if len(unique_clusters) > len(colors):
+        # Generate more colors if needed
+        additional_colors = plt.cm.tab10(np.linspace(0, 1, len(unique_clusters)))
+        colors = additional_colors
+    
+    # Plot each cluster with its specific color
+    for i, cluster_id in enumerate(unique_clusters):
+        cluster_data = data[data['Cluster'] == cluster_id]
+        plt.scatter(
+            cluster_data['Feature 1'], 
+            cluster_data['Feature 2'], 
+            color=colors[i % len(colors)],
+            s=60, 
+            alpha=0.7,
+            label=f'Cluster {cluster_id}'
+        )
+
+    plt.title(title, fontsize=15)
+    plt.xlabel('Feature 1', fontsize=12)
+    plt.ylabel('Feature 2', fontsize=12)
+    plt.grid(True, alpha=0.3)
+    plt.legend()
+    plt.tight_layout()
+    plt.show()
+
+# Plot hierarchical clustering results
+plot_clusters(moon_data, y_hierarchical, colors=CLUSTER_COLORS, 
+              title='Hierarchical Clustering Results (3 Clusters)')
+```
+
+## Visualizing Individual Clusters
+
+Let's examine each cluster separately to understand the structure:
+
+```{python}
+# Plot each cluster separately to verify shape
+fig, axes = plt.subplots(1, 3, figsize=(18, 6))
+
+for i, cluster_id in enumerate([0, 1, 2]):
+    cluster_data = moon_data[moon_data['Cluster'] == cluster_id]
+    axes[i].scatter(
+        cluster_data['Feature 1'],
+        cluster_data['Feature 2'],
+        color=CLUSTER_COLORS[i],
+        s=60,
+        alpha=0.7
+    )
+    axes[i].set_title(f'Cluster {cluster_id}: {len(cluster_data)} points', fontsize=14)
+    axes[i].set_xlabel('Feature 1', fontsize=12)
+    axes[i].set_ylabel('Feature 2', fontsize=12)
+    axes[i].grid(True, alpha=0.3)
+
+plt.tight_layout()
+plt.show()
+```
+
+## Comparison with 2-Cluster Solution
+
+Let's also see what happens if we use a higher cut threshold that gives us 2 clusters:
+
+```{python}
+# Set a threshold that gives us 2 clusters
+cut_threshold_2 = 20.0
+
+# Plot the dendrogram with this threshold
+plt.figure(figsize=(14, 7))
+plt.title('Hierarchical Clustering Dendrogram (2 Clusters)', fontsize=15)
+plt.xlabel('Sample index', fontsize=12)
+plt.ylabel('Distance', fontsize=12)
+
+dendrogram(
+    Z,
+    leaf_rotation=90,
+    leaf_font_size=8,
+    color_threshold=cut_threshold_2,
+    above_threshold_color='gray'
+)
+
+plt.axhline(y=cut_threshold_2, color='r', linestyle='--', 
+           label=f'Cut line (height = {cut_threshold_2})')
+plt.legend(fontsize=12)
+plt.tight_layout()
+plt.show()
+
+# Get 2-cluster labels
+hierarchical_labels_2 = fcluster(Z, cut_threshold_2, criterion='distance')
+n_clusters_2 = len(np.unique(hierarchical_labels_2))
+print(f"Number of clusters at cut height {cut_threshold_2}: {n_clusters_2}")
+
+# Apply Hierarchical Clustering with 2 clusters
+hierarchical_2 = AgglomerativeClustering(n_clusters=2, linkage='ward')
+y_hierarchical_2 = hierarchical_2.fit_predict(X_moons)
+
+# Create a copy of the data with the 2-cluster labels
+moon_data_2 = moon_data.copy()
+moon_data_2['Cluster'] = y_hierarchical_2
+
+# Plot the 2-cluster solution
+plot_clusters(moon_data_2, y_hierarchical_2, colors=CLUSTER_COLORS[:2], 
+              title='Hierarchical Clustering Results (2 Clusters)')
+```
+
+## Cluster Evaluation
+
+Let's evaluate both the 3-cluster and 2-cluster solutions:
+
+```{python}
+# Calculate evaluation metrics for 3-cluster solution
+silhouette_3 = silhouette_score(X_moons, y_hierarchical)
+davies_bouldin_3 = davies_bouldin_score(X_moons, y_hierarchical)
+calinski_harabasz_3 = calinski_harabasz_score(X_moons, y_hierarchical)
+
+# Calculate evaluation metrics for 2-cluster solution
+silhouette_2 = silhouette_score(X_moons, y_hierarchical_2)
+davies_bouldin_2 = davies_bouldin_score(X_moons, y_hierarchical_2)
+calinski_harabasz_2 = calinski_harabasz_score(X_moons, y_hierarchical_2)
+
+# Display metrics for both solutions
+print("3-Cluster Solution:")
+print(f"Silhouette Score: {silhouette_3:.3f}")
+print(f"Davies-Bouldin Index: {davies_bouldin_3:.3f}")
+print(f"Calinski-Harabasz Index: {calinski_harabasz_3:.3f}")
+
+print("\n2-Cluster Solution:")
+print(f"Silhouette Score: {silhouette_2:.3f}")
+print(f"Davies-Bouldin Index: {davies_bouldin_2:.3f}")
+print(f"Calinski-Harabasz Index: {calinski_harabasz_2:.3f}")
+```
+
+:::{.callout-note collapse="true"}
+## Interpreting Hierarchical Clustering Metrics: 2 vs. 3 Clusters
+
+Our evaluation of hierarchical clustering on the moon-shaped data yielded:
+
+**3-Cluster Solution:**
+- Silhouette Score: 0.417
+- Davies-Bouldin Index: 0.870
+- Calinski-Harabasz Index: 253.956
+
+**2-Cluster Solution:**
+- Silhouette Score: 0.439
+- Davies-Bouldin Index: 0.779
+- Calinski-Harabasz Index: 214.766
+
+### What This Means:
+
+**Silhouette Score:** The 2-cluster solution has a slightly higher score (0.439 vs. 0.417), suggesting better cluster separation and cohesion. This makes intuitive sense since the data visually appears to form two moon shapes.
+
+**Davies-Bouldin Index:** The 2-cluster solution has a lower score (0.779 vs. 0.870), indicating better separation between clusters. Remember that lower is better for this metric.
+
+**Calinski-Harabasz Index:** Interestingly, the 3-cluster solution has a higher score (253.956 vs. 214.766). This suggests that dividing one of the moons creates clusters with better between-cluster to within-cluster variance ratio.
+
+### Conclusion:
+
+Two of the three metrics (Silhouette and Davies-Bouldin) suggest the 2-cluster solution better represents the data's natural structure, aligning with our visual intuition of two moons. The Calinski-Harabasz result reminds us that different metrics can sometimes yield conflicting advice.
+
+This example illustrates an important principle in cluster analysis: while metrics provide objective guidance, domain knowledge and the purpose of your analysis should influence your final decision on cluster count. In this case, if we know the data represents two distinct shapes, the 2-cluster solution is more appropriate despite the mixed metric results.
+:::
+
+
+# Sample Problem 3: DBSCAN for Identifying Outliers
+
+DBSCAN is particularly useful when dealing with clusters of arbitrary shapes and identifying outliers. Let's demonstrate with a dataset containing noise.
+
+## Creating the Dataset
+
+```{python}
+# Generate dataset with clusters of different densities and noise
+X_complex, _ = make_blobs(
+    n_samples=[100, 150, 80],  # Different sized clusters
+    centers=[[0, 0], [5, 5], [-5, 5]],
+    cluster_std=[1.0, 1.5, 0.5],
+    random_state=42
+)
+
+# Add noise points
+np.random.seed(42)
+n_noise = 20
+X_noise = np.random.uniform(-8, 8, (n_noise, 2))
+X_combined = np.vstack([X_complex, X_noise])
+
+# Create DataFrame
+complex_data = pd.DataFrame({
+    'Feature 1': X_combined[:, 0],
+    'Feature 2': X_combined[:, 1]
+})
+
+# Display sample data
+complex_data.head()
+```
+
+## Visualizing the Raw Data
+
+```{python}
+plt.figure(figsize=(10, 6))
+plt.scatter(complex_data['Feature 1'], complex_data['Feature 2'], alpha=0.7)
+plt.title('Complex Data with Noise', fontsize=15)
+plt.xlabel('Feature 1', fontsize=12)
+plt.ylabel('Feature 2', fontsize=12)
+plt.grid(True, alpha=0.3)
+plt.show()
+```
+
+## Applying DBSCAN Clustering
+
+```{python}
+# Apply DBSCAN
+dbscan = DBSCAN(eps=1.0, min_samples=5)
+y_dbscan = dbscan.fit_predict(X_combined)
+
+# Add cluster labels to the data
+complex_data['Cluster'] = y_dbscan
+
+# Display sample data with clusters
+complex_data.head()
+```
+
+::: {.callout-note collapse="true"}
+## DBSCAN Parameters Explained
+
+Let me elaborate on DBSCAN clustering and explain the parameters in the code example `dbscan = DBSCAN(eps=1.0, min_samples=5)`:
+
+DBSCAN (Density-Based Spatial Clustering of Applications with Noise) is a clustering algorithm that groups together points that are closely packed while marking points in low-density regions as outliers. Unlike K-means or hierarchical clustering, DBSCAN doesn't require specifying the number of clusters in advance.
+
+The two key parameters that define how DBSCAN operates are:
+
+1. **eps (ε)**: This is the maximum distance (or radius) within which two points are considered neighbors. In our example, `eps=1.0` means that any two points within a distance of 1.0 from each other are considered neighbors. 
+   - If ε is too small: Many points will be labeled as noise
+   - If ε is too large: Distinct clusters might be merged together
+
+2. **min_samples**: This defines the minimum number of points required to form a dense region (cluster). In our code, `min_samples=5` means that at least 5 points (including the point itself) must be within ε distance of a point for it to be considered a core point.
+   - If min_samples is too low: Noise might be incorrectly classified as clusters
+   - If min_samples is too high: Legitimate smaller clusters might be labeled as noise
+
+How DBSCAN works with these parameters:
+
+- **Core points**: Points that have at least `min_samples` points within ε distance of them
+- **Border points**: Points that are within ε distance of a core point but don't have enough neighbors to be core points themselves
+- **Noise points**: Points that are neither core nor border points
+
+In our example with `eps=1.0, min_samples=5`:
+1. The algorithm identifies all core points that have at least 5 neighbors within a distance of 1.0
+2. These core points and their neighbors form the initial clusters
+3. Clusters are expanded by connecting core points that are within ε distance of each other
+4. Points that don't meet these criteria are labeled as noise (assigned the cluster label -1)
+
+The strength of DBSCAN lies in its ability to:
+- Find arbitrarily shaped clusters (not just circular ones like K-means)
+- Identify and exclude outliers automatically
+- Handle datasets with varying cluster densities (though this requires careful parameter selection)
+
+This makes DBSCAN particularly useful for applications like anomaly detection, noise removal, and finding clusters in spatial data where the shapes may be irregular.
+:::
+
+## Visualizing the Clusters
+
+```{python}
+# Function to plot DBSCAN results with consistent colors
+def plot_dbscan_results(data, labels, noise_color='red', cluster_colors=None, title='DBSCAN Clustering Results'):
+    # Count number of clusters (excluding noise with label -1)
+    n_clusters = len(set(labels)) - (1 if -1 in labels else 0)
+    print(f"Number of clusters found: {n_clusters}")
+    print(f"Number of noise points: {list(labels).count(-1)}")
+    
+    plt.figure(figsize=(12, 7))
+    
+    # If no cluster colors provided, generate a colormap
+    if cluster_colors is None:
+        # Generate colors for clusters
+        colors = plt.cm.viridis(np.linspace(0, 1, n_clusters))
+    else:
+        # Use provided colors, but ensure we have enough
+        colors = cluster_colors[:n_clusters]
+    
+    # Create a mapping from cluster labels to colors
+    # Cluster -1 (noise) gets the noise_color
+    color_map = {-1: noise_color}
+    for i in range(n_clusters):
+        cluster_label = sorted(list(set(labels) - {-1}))[i]  # Get actual cluster label
+        color_map[cluster_label] = colors[i % len(colors)]  # Handle case where we have more clusters than colors
+    
+    # Plot each point with its assigned color
+    for i, point in enumerate(np.vstack([data['Feature 1'], data['Feature 2']]).T):
+        if labels[i] == -1:  # Noise points
+            plt.scatter(
+                point[0], point[1], 
+                color=color_map[-1], 
+                s=80, 
+                alpha=0.7,
+                edgecolors='k',
+                marker='x'
+            )
+        else:  # Clustered points
+            plt.scatter(
+                point[0], point[1], 
+                color=color_map[labels[i]], 
+                s=60, 
+                alpha=0.7
+            )
+
+    plt.title(title, fontsize=15)
+    plt.xlabel('Feature 1', fontsize=12)
+    plt.ylabel('Feature 2', fontsize=12)
+    plt.grid(True, alpha=0.3)
+
+    # Create a custom legend
+    legend_elements = [
+        Line2D([0], [0], marker='x', color='w', markerfacecolor=noise_color, markersize=10, label='Noise'),
+    ]
+    for i in range(n_clusters):
+        cluster_label = sorted(list(set(labels) - {-1}))[i]
+        legend_elements.append(
+            Line2D([0], [0], marker='o', color='w', markerfacecolor=color_map[cluster_label], 
+                  markersize=10, label=f'Cluster {cluster_label}')
+        )
+        
+    plt.legend(handles=legend_elements, loc='upper right')
+    plt.tight_layout()
+    plt.show()
+
+# Plot DBSCAN results with custom colors
+plot_dbscan_results(complex_data, y_dbscan)
+```
+
+::: {.callout-note collapse="true"}
+## Understanding DBSCAN Visualization
+
+In the DBSCAN clustering visualization, you'll notice several red "X" markers scattered throughout the plot. These X's represent **noise points** that the algorithm has identified.
+
+### What are noise points in DBSCAN?
+
+Noise points (labeled as -1 in the results) are data points that:
+- Do not have enough neighbors (fewer than `min_samples=5`) within the specified radius (`eps=1.0`)
+- Are not within the radius (`eps`) of any core point
+
+Unlike K-means, which forces every point into a cluster, DBSCAN explicitly identifies outliers by marking them as noise. This is one of DBSCAN's key advantages when dealing with datasets that contain:
+
+- Scattered outliers
+- Background noise
+- Points that don't naturally belong to any cluster
+
+### Why does our visualization show several noise points?
+
+In our example, we deliberately added 20 random noise points to the dataset to demonstrate DBSCAN's ability to detect outliers:
+
+```python
+# Add noise points
+np.random.seed(42)
+n_noise = 20
+X_noise = np.random.uniform(-8, 8, (n_noise, 2))
+X_combined = np.vstack([X_complex, X_noise])
+```
+
+The algorithm successfully identified most of these artificially added points as noise (marked with red X's), while correctly grouping the natural clusters.
+
+This illustrates why DBSCAN is particularly valuable for:
+- Anomaly detection
+- Data cleaning
+- Identifying meaningful patterns while ignoring random variations
+:::
+
+## Impact of DBSCAN Parameters
+
+Let's see how changing the eps parameter affects clustering results:
+
+```{python}
+# Try different eps values
+eps_values = [0.5, 1.0, 1.5, 2.0]
+fig, axes = plt.subplots(2, 2, figsize=(15, 10))
+axes = axes.flatten()
+
+for i, eps in enumerate(eps_values):
+    # Apply DBSCAN with current eps
+    dbscan = DBSCAN(eps=eps, min_samples=5)
+    y_clusters = dbscan.fit_predict(X_combined)
+    
+    # Count clusters and noise points
+    n_clusters = len(set(y_clusters)) - (1 if -1 in y_clusters else 0)
+    n_noise = list(y_clusters).count(-1)
+    
+    # Create color map for consistent coloring
+    unique_clusters = sorted(list(set(y_clusters) - {-1}))
+    color_map = {-1: 'red'}
+    for j, cluster_id in enumerate(unique_clusters):
+        color_map[cluster_id] = plt.cm.viridis(j / max(1, len(unique_clusters) - 1))
+    
+    # Plot on current axis
+    for j, point in enumerate(X_combined):
+        if y_clusters[j] == -1:  # Noise points
+            axes[i].scatter(
+                point[0], point[1], 
+                color='red', 
+                s=60, 
+                alpha=0.7,
+                edgecolors='k',
+                marker='x'
+            )
+        else:  # Clustered points
+            axes[i].scatter(
+                point[0], point[1], 
+                color=color_map[y_clusters[j]], 
+                s=40, 
+                alpha=0.7
+            )
+    
+    axes[i].set_title(f'eps={eps}: {n_clusters} clusters, {n_noise} noise points', fontsize=12)
+    axes[i].grid(True, alpha=0.3)
+    axes[i].set_xlabel('Feature 1')
+    axes[i].set_ylabel('Feature 2')
+
+plt.tight_layout()
+plt.show()
+```
+
+## Evaluating DBSCAN Results
+
+```{python}
+# We'll use the eps=1.0 results from earlier
+# Filter out noise points for evaluation
+non_noise_mask = y_dbscan != -1
+X_non_noise = X_combined[non_noise_mask]
+y_non_noise = y_dbscan[non_noise_mask]
+
+# Calculate metrics only if we have more than one cluster and enough points
+if len(set(y_non_noise)) > 1 and len(y_non_noise) > 1:
+    silhouette = silhouette_score(X_non_noise, y_non_noise)
+    davies_bouldin = davies_bouldin_score(X_non_noise, y_non_noise)
+    calinski_harabasz = calinski_harabasz_score(X_non_noise, y_non_noise)
+    
+    print(f"Silhouette Score (excluding noise): {silhouette:.3f}")
+    print(f"Davies-Bouldin Index (excluding noise): {davies_bouldin:.3f}")
+    print(f"Calinski-Harabasz Index (excluding noise): {calinski_harabasz:.3f}")
+else:
+    print("Not enough clusters or points to calculate metrics after excluding noise")
+```
+
+# Conclusion
+
+In these examples, we've demonstrated three key clustering techniques:
+
+1. **K-means:** Best for well-separated, spherical clusters when the number of clusters is known in advance.
+
+2. **Hierarchical Clustering:** Provides flexibility in determining cluster count after analysis and can handle non-spherical clusters better than K-means.
+
+3. **DBSCAN:** Excellent for identifying arbitrarily shaped clusters and detecting outliers without needing to specify the number of clusters upfront.
+
+Each algorithm has its strengths and weaknesses:
+
+| Algorithm | Strengths | Weaknesses |
+|-----------|-----------|------------|
+| K-means | - Fast and scalable<br>- Simple to understand | - Requires specifying k<br>- Sensitive to outliers<br>- Limited to spherical clusters |
+| Hierarchical | - Provides dendrogram visualization<br>- Flexibility in determining clusters | - Computationally intensive<br>- Sensitive to distance metrics |
+| DBSCAN | - No need to specify number of clusters<br>- Identifies outliers<br>- Handles non-spherical clusters | - Sensitive to parameter settings<br>- Struggles with varying density clusters |
+
+When approaching a clustering problem, consider the nature of your data, computational resources, and specific goals to select the most appropriate algorithm.

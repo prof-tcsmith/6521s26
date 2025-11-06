@@ -1,0 +1,275 @@
+---
+title: "Week 5 Discussion: Classification Metrics and Business Trade-offs"
+subtitle: "The Impact of False Positives and False Negatives"
+format: html
+---
+
+## Discussion Overview
+
+This week, we're diving into classification model evaluation, focusing on a critical concept: not all prediction errors are created equal. Understanding the business impact of false positives versus false negatives is essential for making informed model selection decisions.
+
+::: {.callout-note}
+## Discussion Guidelines
+
+**Participation Requirements:**
+
+- Initial post due by Wednesday 11:59 PM
+- Respond to at least 2 classmates by Sunday 11:59 PM
+- Posts should be substantive (250-300 words minimum)
+- Include specific examples and business reasoning
+:::
+
+## Part 1: Understanding False Positives and False Negatives (Required)
+
+Choose a specific business or problem context from the list below (or propose your own):
+
+### Context Options
+
+- **Fraud Detection:** Credit card transactions, insurance claims
+- **Customer Churn Prediction:** Subscription services, telecom, banking
+- **Medical Diagnosis:** Disease screening, cancer detection
+- **Spam Detection:** Email filtering, content moderation
+- **Credit Risk Assessment:** Loan approval, credit card applications
+- **Predictive Maintenance:** Equipment failure, vehicle maintenance
+- **Employee Attrition:** HR talent retention
+- **Quality Control:** Manufacturing defect detection
+
+### Your Analysis Should Include:
+
+1. **Context Description:** Briefly describe your chosen business context and the prediction task
+
+2. **Define the Errors:**
+   - **False Positive (Type I Error):** What does this mean in your context? What happens when the model incorrectly predicts the positive class?
+   - **False Negative (Type II Error):** What does this mean in your context? What happens when the model incorrectly predicts the negative class?
+
+3. **Example Scenarios:** Provide a concrete example of each error type
+
+## Part 2: Consequences of Errors (Required)
+
+Analyze the business impact of each error type:
+
+### Cost-Benefit Analysis
+
+1. **False Positive Consequences:**
+   - Financial costs (direct and indirect)
+   - Operational impacts
+   - Customer experience impacts
+   - Reputational considerations
+   - Resource allocation issues
+
+2. **False Negative Consequences:**
+   - Financial costs (direct and indirect)
+   - Opportunity costs
+   - Safety or health implications (if applicable)
+   - Legal or regulatory risks
+   - Long-term strategic impacts
+
+3. **Comparative Analysis:**
+   - Which error type is more costly in your context? Why?
+   - Can you quantify the relative costs? (e.g., "A false negative costs 10x more than a false positive")
+   - Are there qualitative factors beyond pure cost?
+
+## Part 3: Model Strategy and Metrics (Required)
+
+Explain how the cost imbalance influences model decisions:
+
+### Metric Selection
+
+1. **Appropriate Metrics:**
+   - Would you prioritize **Precision** (minimizing false positives)?
+   - Would you prioritize **Recall** (minimizing false negatives)?
+   - Is **F1-Score** an appropriate balance for your context?
+   - Should you consider a weighted F-beta score? If so, what beta value?
+
+2. **Trade-offs:**
+   - Would you sacrifice overall accuracy to optimize your chosen metric?
+   - How would you explain this trade-off to non-technical stakeholders?
+   - What threshold adjustments might you consider?
+
+### Reflection on Universal Bank Assignment
+
+3. **Universal Bank Case:**
+   - Review the Universal Bank personal loan prediction case from this week's assignment
+   - Do you think F1-Score was the appropriate metric for selecting the best model?
+   - What were the business objectives in that context?
+   - Would you have chosen a different metric? Why or why not?
+   - How might the bank's business priorities influence metric selection?
+
+## Part 4: Respond to Classmates (Required)
+
+::: {.callout-important}
+## Response Requirements
+
+Respond substantively to **at least 2 classmates** by:
+
+- Comparing their context to yours - similarities and differences
+- Challenging or supporting their cost assessment with additional perspectives
+- Discussing whether their metric choices align with their stated priorities
+- Sharing alternative approaches or considerations they might have missed
+- Asking probing questions about edge cases or assumptions
+:::
+
+## Discussion Prompts (Optional)
+
+### Prompt 1: The Perfect Model Myth
+Is it always better to have higher accuracy? Can you think of scenarios where a less accurate model might be preferable from a business perspective?
+
+### Prompt 2: Dynamic Thresholds
+Should classification thresholds be static, or should they adapt based on changing business conditions? Provide an example.
+
+### Prompt 3: Stakeholder Perspectives
+How might different stakeholders (customers, executives, regulators, data scientists) view the false positive vs. false negative trade-off differently?
+
+### Prompt 4: Ethical Dimensions
+Beyond business costs, what ethical considerations might influence how we balance these error types?
+
+## Grading Criteria
+
+### Initial Post (10 points)
+
+- **Context & Error Definition (3 points):** Clear description of context and error types
+- **Consequence Analysis (3 points):** Thorough cost-benefit analysis with specific impacts
+- **Metric Strategy (2 points):** Well-reasoned metric selection and trade-off discussion
+- **Universal Bank Reflection (2 points):** Thoughtful analysis of assignment case
+
+### Responses to Classmates (10 points)
+
+- **Engagement (5 points):** Substantive responses that add value
+- **Comparative Analysis (3 points):** Draws connections between different contexts
+- **Critical Thinking (2 points):** Questions assumptions, offers new perspectives
+
+## Example Discussion Post
+
+::: {.callout-note collapse="true"}
+## Click to see an example post
+
+### Post by Jessica Wong
+
+**Context: Medical Screening for Breast Cancer**
+
+I chose to analyze breast cancer screening using mammography and machine learning to classify scans as benign or malignant. This is a high-stakes medical application where classification errors have profound consequences.
+
+**Defining the Errors:**
+
+- **False Positive (FP):** The model predicts cancer when the patient is healthy. The patient is unnecessarily subjected to additional testing (biopsies, more imaging), experiences significant anxiety, and incurs medical costs.
+
+- **False Negative (FN):** The model predicts no cancer when cancer is present. The patient does not receive timely treatment, allowing the cancer to progress to more advanced, potentially lethal stages.
+
+**Example Scenarios:**
+
+*False Positive:* A 45-year-old woman with no cancer receives a positive prediction. She undergoes a painful biopsy, experiences weeks of anxiety, and incurs $3,000 in additional medical costs, only to learn she's cancer-free.
+
+*False Negative:* A 52-year-old woman with early-stage breast cancer receives a negative prediction. She delays seeking treatment for a year, by which time the cancer has metastasized. Treatment is now much more difficult, expensive, and potentially unsuccessful.
+
+**Consequences Analysis:**
+
+**False Positive Consequences:**
+- **Financial:** $2,000-$5,000 per patient in additional testing
+- **Psychological:** Severe anxiety, stress, potential PTSD
+- **Operational:** Wastes medical resources, increases wait times for others
+- **Trust:** Patient may lose confidence in screening programs
+
+**False Negative Consequences:**
+- **Financial:** Advanced cancer treatment costs $200,000+ vs. $50,000 for early-stage
+- **Health:** Significantly reduced survival rates (5-year survival: 99% early stage vs. 27% metastatic)
+- **Personal:** Life-threatening consequences, reduced quality of life
+- **Legal:** Potential malpractice lawsuits
+- **Societal:** Lost productivity, family impact
+
+**Comparative Analysis:**
+
+False negatives are unequivocally more costly in this context. While false positives cause inconvenience, anxiety, and moderate financial costs, false negatives can be fatal. The cost ratio is roughly 50:1 when you factor in treatment costs, but essentially infinite when you consider the value of human life.
+
+**Model Strategy and Metrics:**
+
+**Metric Selection:**
+
+For breast cancer screening, I would **prioritize Recall** over precision. Here's why:
+
+1. **Recall is critical:** We must catch as many true cancer cases as possible (minimize false negatives). Missing a cancer case is unacceptable.
+
+2. **Precision is secondary:** While false positives are problematic, they're manageable through follow-up testing. Better to over-screen than under-screen.
+
+3. **F1-Score limitations:** Standard F1-Score gives equal weight to precision and recall, which doesn't match our priorities. In this context, false negatives are far more costly than false positives.
+
+4. **F-beta Score:** I would use **F2-Score** (beta=2), which weights recall twice as highly as precision. This better reflects the asymmetric costs.
+
+**Trade-offs:**
+
+I would absolutely sacrifice overall accuracy to achieve higher recall. For example:
+
+- **Model A:** 92% accuracy, 85% recall, 95% precision
+- **Model B:** 88% accuracy, 97% recall, 82% precision
+
+I would choose Model B despite lower accuracy because it catches 97% of cancer cases versus 85%. The cost of the additional false positives (from lower precision) is manageable through follow-up screening.
+
+**Explaining to Stakeholders:**
+
+To hospital administrators: "This model flags more patients for follow-up, which increases short-term screening costs. However, by catching cancer earlier, we dramatically reduce expensive late-stage treatment costs, improve patient outcomes, and reduce legal liability. The return on investment is strongly positive."
+
+To patients: "Our screening approach is designed to be conservative - we'd rather call you back for additional testing than risk missing something. This means some healthy patients will need follow-up, but it ensures we catch cancer as early as possible when it's most treatable."
+
+**Universal Bank Reflection:**
+
+Looking at the Universal Bank personal loan prediction case, I think F1-Score was a reasonable but not necessarily optimal choice.
+
+**Business Context:**
+- **False Positive:** Bank offers loan to customer who won't accept = wasted marketing cost (~$50-100 per customer)
+- **False Negative:** Bank doesn't offer loan to customer who would accept = missed profit opportunity (~$500-1000 per customer)
+
+**My Analysis:**
+
+F1-Score treats precision and recall equally, but in the banking context, false negatives (missed opportunities) are likely 10x more costly than false positives (wasted marketing spend). Therefore, I would argue for:
+
+1. **F2-Score** or even **Recall-focused optimization** to capture more potential customers
+2. **Cost-sensitive learning** that weights errors by their business impact
+3. **Threshold adjustment** to favor recall over precision
+
+The bank can afford to make more offers (some wasted) to capture more acceptances. Marketing costs are relatively low compared to the profit from an accepted loan.
+
+However, F1-Score might be justified if:
+- Marketing budget is constrained (can't afford many wasted offers)
+- Customer experience matters (don't want to spam with irrelevant offers)
+- The bank values balanced performance for strategic reasons
+
+**Conclusion:**
+
+The choice of evaluation metric should always align with business objectives and the relative costs of different error types. In high-stakes domains like healthcare, erring on the side of caution (high recall) is essential. In commercial applications, the optimal balance depends on specific cost structures and strategic priorities.
+:::
+
+## Key Concepts to Remember
+
+::: {.callout-tip}
+## Classification Metrics Trade-offs
+
+**Precision vs. Recall:**
+- High precision = fewer false positives = more confident in positive predictions
+- High recall = fewer false negatives = catch more positive cases
+
+**Context Matters:**
+- Medical diagnosis: Usually favor recall (catch all cases)
+- Spam detection: Usually favor precision (don't block legitimate emails)
+- Fraud detection: Balance depends on fraud prevention costs vs. investigation costs
+
+**No Free Lunch:**
+- Improving precision often reduces recall and vice versa
+- The optimal point depends on business costs, not just technical metrics
+- Always consider the threshold adjustment to match business needs
+:::
+
+## Additional Resources
+
+- [Precision and Recall - Wikipedia](https://en.wikipedia.org/wiki/Precision_and_recall)
+- [Understanding ROC Curves](https://developers.google.com/machine-learning/crash-course/classification/roc-and-auc)
+- [F-Score Family (F1, F2, etc.)](https://en.wikipedia.org/wiki/F-score)
+- [Cost-Sensitive Learning](https://machinelearningmastery.com/cost-sensitive-learning-for-imbalanced-classification/)
+
+## Questions?
+
+If you have questions about the assignment or need help analyzing your chosen context, please:
+
+- Post in the "General Questions" forum on Canvas
+- Attend office hours
+- Reach out to the TA
+
+**Let's have a great discussion about the real-world implications of our model choices!**

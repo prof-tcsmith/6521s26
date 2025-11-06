@@ -1,0 +1,300 @@
+---
+title: "Week 8 Discussion: Decision Trees, Imbalanced Data, and Hyperparameter Tuning"
+subtitle: "Building Production-Ready Models Through Systematic Optimization"
+format: html
+---
+
+## Discussion Overview
+
+This week we covered three interconnected topics essential for building robust machine learning models: Decision Trees (interpretable, tree-based classification), Handling Class Imbalance (dealing with skewed datasets), and Hyperparameter Tuning (systematic optimization). These skills bridge the gap between academic models and production systems.
+
+Understanding when to apply each technique—and how they interact—is crucial for building models that work in real-world business contexts.
+
+::: {.callout-note}
+## Discussion Guidelines
+
+**Participation Requirements:**
+
+- Initial post due by Wednesday 11:59 PM
+- Respond to at least 2 classmates by Sunday 11:59 PM
+- Posts should be substantive (250-300 words minimum)
+- Include specific examples and practical reasoning
+:::
+
+## Instructions
+
+1. **Choose ONE of the three questions** below
+2. **Provide a thoughtful response** (250-300 words)
+3. **Respond to at least 2 classmates** who chose **different questions** than you
+
+::: {.callout-tip}
+## Discussion Strategy
+
+Choose a question that interests you and connects to your professional experience or academic interests. Respond to classmates who chose different questions to gain diverse perspectives!
+:::
+
+## Discussion Questions
+
+### Question 1: Interpretability vs. Performance
+
+**Business Scenario**
+
+You're a data scientist at a financial services company building a credit risk model to predict loan defaults. Your manager presents you with a dilemma:
+
+**Option A: Decision Tree**
+- Test accuracy: 84%
+- Highly interpretable: Loan officers can see exact decision rules
+- Can explain to applicants: "You were denied because income < $40K AND credit score < 650"
+- Stakeholders trust it because they understand it
+- Regulators appreciate transparency
+- Easy to identify and fix bias
+
+**Option B: Random Forest (Ensemble of 500 trees)**
+- Test accuracy: 91%
+- "Black box": Difficult to explain individual decisions
+- Can provide feature importance but not specific decision paths
+- 7% accuracy improvement = $3.5M in reduced losses annually
+- Stakeholders nervous about what they can't understand
+- Harder to audit for fairness
+
+**Discussion Questions:**
+
+1. **Which model would you recommend and why?**
+   - Consider regulatory requirements for explainability in lending
+   - Weigh financial benefits vs. transparency costs
+   - Think about stakeholder trust and model adoption
+
+2. **How does the interpretability of decision trees create business value beyond accuracy?**
+   - Loan officer training and trust
+   - Customer communication and appeals
+   - Regulatory compliance and audit readiness
+   - Bias detection and correction
+   - Stakeholder buy-in and deployment success
+
+3. **Are there ways to get "the best of both worlds"?**
+   - Could you use both models? How?
+   - What about rule extraction from random forests?
+   - Hybrid approaches: interpretable rules + ML scoring?
+   - Using tree as a baseline to understand the problem?
+
+4. **When does interpretability matter most—and least—in business applications?**
+   - High-stakes decisions vs. low-stakes
+   - Regulated industries vs. unregulated
+   - Customer-facing vs. internal operations
+   - Provide specific examples
+
+---
+
+### Question 2: The Class Imbalance Challenge
+
+**Healthcare Scenario**
+
+You're developing a model to predict rare adverse drug reactions (ADRs) that occur in only 0.5% of patients (1 in 200). Your initial model achieves 99.5% accuracy by predicting "no ADR" for everyone—completely useless!
+
+You try several approaches to handle the extreme imbalance:
+
+**Approach A: Random Oversampling (ROS)**
+- Duplicates minority class samples until balanced (50/50)
+- Results: 92% accuracy, 85% recall, 60% precision
+- Concern: Overfits to duplicated samples—model memorizes rather than generalizes
+- Training is fast
+
+**Approach B: SMOTE (Synthetic Minority Over-sampling Technique)**
+- Generates synthetic minority samples between existing ones
+- Results: 90% accuracy, 88% recall, 55% precision
+- Concern: Creates artificial samples that may not represent real patients
+- Risk of introducing unrealistic combinations of symptoms
+- Training is slower
+
+**Approach C: Class-Weighted Model (No Resampling)**
+- Penalizes misclassifying minority class more heavily during training
+- Results: 91% accuracy, 82% recall, 65% precision
+- Concern: Doesn't change dataset, just loss function
+- Training is fast
+
+**Approach D: Ensemble with Balanced Bootstrap Sampling**
+- Build multiple models on balanced subsamples and average predictions
+- Results: 93% accuracy, 87% recall, 58% precision
+- Concern: Complex, requires multiple models
+- Training is very slow
+
+**Discussion Questions:**
+
+1. **Which approach would you recommend for this healthcare application? Why?**
+   - Consider the consequences of false positives (unnecessary interventions)
+   - Consider the consequences of false negatives (missed ADRs, patient harm)
+   - Which metrics matter most?
+
+2. **What are the risks of synthetic sampling (SMOTE) in healthcare?**
+   - Could synthetic patients mislead the model?
+   - How do we validate that synthetic samples are realistic?
+   - When is creating "fake" data ethically acceptable?
+
+3. **Should you always balance your classes? Why or why not?**
+   - What if imbalance reflects true population distribution?
+   - Does aggressive resampling create unrealistic decision boundaries?
+   - When is imbalance a feature, not a bug?
+
+4. **How would you explain your resampling strategy to medical stakeholders who aren't data scientists?**
+   - Doctors need to trust the model
+   - Regulators need to approve it
+   - Patients' lives depend on it
+   - Use clear, non-technical language
+
+---
+
+### Question 3: The Hyperparameter Tuning Dilemma
+
+**E-Commerce Scenario**
+
+You're building a customer churn prediction model for a subscription service. You need to tune hyperparameters but face time and resource constraints:
+
+**Option A: Grid Search (Exhaustive)**
+- Tests every combination of hyperparameters systematically
+- Guarantees finding the best combination within the grid
+- Takes 18 hours to complete on your infrastructure
+- Uses cross-validation for robust evaluation
+- Results: 89% accuracy, 84% recall, 72% precision
+- Tested 240 model configurations
+
+**Option B: Random Search (Sampling)**
+- Randomly samples hyperparameter combinations
+- Doesn't guarantee optimal, but often finds "good enough" quickly
+- Takes 3 hours with same number of iterations
+- Uses cross-validation for robust evaluation
+- Results: 88.5% accuracy, 83% recall, 71% precision
+- Tested 50 model configurations
+
+**Option C: Manual Tuning (Experienced Intuition)**
+- Your senior data scientist uses experience to select hyperparameters
+- Takes 2 hours of trial and error
+- Less rigorous, no cross-validation initially
+- Results: 87% accuracy, 80% recall, 69% precision
+- Tested 8 model configurations
+
+**Option D: Default Parameters (No Tuning)**
+- Use scikit-learn defaults
+- Takes 5 minutes
+- Results: 82% accuracy, 72% recall, 65% precision
+
+**Business Context:**
+- Model goes to production next week (deadline pressure)
+- Each 1% improvement in recall = $200K annual revenue (prevented churn)
+- Infrastructure costs $50/hour for compute
+- Data scientist costs $100/hour
+
+**Discussion Questions:**
+
+1. **Which approach would you choose given the constraints? Justify with cost-benefit analysis.**
+   - Calculate ROI for each option
+   - Consider deadline pressure
+   - Weigh performance gains vs. costs
+
+2. **Is the "optimal" model always worth the search cost?**
+   - Grid Search: 18 hours × $100 = $1,800, gains 2% recall = $400K value
+   - Random Search: 3 hours × $100 = $300, gains 1.5% recall = $300K value
+   - Manual: 2 hours × $100 = $200, gains 0.8% recall = $160K value
+   - Which has the best ROI?
+
+3. **When does hyperparameter tuning matter most—and least?**
+   - Simple models (logistic regression) vs. complex models (XGBoost)
+   - Small data vs. large data
+   - High-stakes decisions vs. low-stakes
+   - Competitive advantage vs. "good enough"
+
+4. **How would you convince your manager to invest time in systematic hyperparameter tuning?**
+   - Managers want fast results
+   - They may not understand technical details
+   - You need to frame it as business value, not technical perfection
+   - What's the compelling business case?
+
+5. **What's your strategy for tuning under time pressure?**
+   - Smart defaults to start
+   - Prioritize high-impact hyperparameters
+   - Use learning curves to diagnose problems early
+   - When to stop tuning and ship the model
+
+---
+
+## Part 2: Respond to Classmates (Required)
+
+::: {.callout-important}
+## Response Requirements
+
+Respond substantively to **at least 2 classmates** who chose **different questions** by:
+
+- Offering a different perspective or building on their analysis
+- Drawing connections between your question and theirs
+- Asking clarifying or probing questions
+- Sharing relevant examples from your experience
+- Respectfully challenging assumptions with evidence
+:::
+
+### Example Good Response
+
+> "Hi Alex, I analyzed the hyperparameter tuning question (Q3), and your interpretability analysis in Q1 really connects. You noted that decision trees provide clear rules, but here's an interesting trade-off: hyperparameter tuning for trees (max_depth, min_samples_split) directly controls interpretability vs. performance.
+>
+> A shallow tree (max_depth=3) is highly interpretable but might underfit. A deep tree (max_depth=20) performs better but becomes harder to explain. When you recommend the simpler decision tree for regulatory compliance, have you considered that you might need to tune it to be *even simpler* (fewer splits) to maximize explainability? This could further widen the performance gap with random forest.
+>
+> In regulated lending, would you accept 80% accuracy with a 3-level tree that's crystal clear, vs. 84% accuracy with a 10-level tree that's harder to explain? Where do you draw the line?"
+
+### Example Weak Response
+
+> "I agree with everything you said! Great analysis!"
+
+## Grading Criteria
+
+### Initial Post (10 points)
+
+- **Question Selection (1 point):** Clearly states which question chosen
+- **Comprehensive Analysis (4 points):** Addresses all sub-questions with specific reasoning
+- **Business Context (3 points):** Considers practical business constraints and trade-offs
+- **Technical Understanding (2 points):** Demonstrates understanding of week's concepts
+
+### Responses to Classmates (10 points)
+
+- **Engagement (4 points):** Thoughtful responses that advance the discussion
+- **Cross-Topic Connections (3 points):** Draws insights across different questions
+- **Critical Thinking (2 points):** Questions assumptions or offers new perspectives
+- **Professionalism (1 point):** Respectful, constructive discourse
+
+## Key Concepts to Remember
+
+::: {.callout-tip}
+## Week 8 Core Principles
+
+**Decision Trees:**
+- Highly interpretable: can explain every prediction
+- Prone to overfitting without pruning (control max_depth, min_samples_split)
+- Feature importance built-in
+- Trade-off: simplicity vs. performance
+
+**Class Imbalance:**
+- Accuracy is misleading with imbalanced data (always check precision/recall!)
+- Resampling techniques: ROS, RUS, SMOTE, ADASYN
+- Alternative: cost-sensitive learning (class weights)
+- Must consider domain context (healthcare, fraud, etc.)
+
+**Hyperparameter Tuning:**
+- Grid Search: exhaustive but expensive
+- Random Search: efficient for high-dimensional spaces
+- Cross-validation ensures robustness
+- Always balance tuning cost vs. performance gain
+:::
+
+## Additional Resources
+
+- [Decision Trees Explained Visually](http://www.r2d3.us/visual-intro-to-machine-learning-part-1/)
+- [Handling Imbalanced Data](https://imbalanced-learn.org/stable/)
+- [Hyperparameter Tuning Guide](https://scikit-learn.org/stable/modules/grid_search.html)
+- [SMOTE: Synthetic Minority Over-sampling Technique](https://arxiv.org/abs/1106.1813)
+
+## Questions?
+
+These topics involve important trade-offs with no single "right" answer. Your reasoning and consideration of business context matter more than reaching a particular conclusion. Don't hesitate to:
+
+- Express uncertainty and explore multiple options
+- Ask questions in your posts
+- Engage in respectful debate with classmates
+
+**Let's explore the practical challenges of building production-ready models together!**

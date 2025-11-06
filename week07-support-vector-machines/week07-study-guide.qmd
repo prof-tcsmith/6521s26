@@ -1,0 +1,1580 @@
+---
+title: "Week 7 Study Guide: Support Vector Machines & Multiclass Metrics"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: false
+    theme: cosmo
+---
+
+# Week 7: SVM & Multiclass Classification Study Guide
+
+## Overview
+
+This week covers **Support Vector Machines (SVM)** and **Multiclass Confusion Matrix Interpretation**. You learned about margin optimization, kernel trick for non-linear problems, and how to properly evaluate multiclass classifiers using macro, micro, and weighted averaging.
+
+---
+
+## Learning Objectives Recap
+
+By the end of this week, you should be able to:
+
+1. Understand the mathematical intuition behind SVM (margin maximization)
+2. Explain the role of support vectors and the C parameter
+3. Apply different kernels (linear, RBF, polynomial) appropriately
+4. Understand why feature scaling is critical for SVM
+5. Interpret multiclass confusion matrices
+6. Calculate per-class metrics (precision, recall, F1)
+7. Apply and interpret three averaging methods (macro, micro, weighted)
+8. Choose appropriate evaluation strategy for business problems
+
+---
+
+## Key Concepts & Definitions
+
+### Support Vector Machines - Core Intuition
+
+::: {.callout-note}
+## The Margin Maximization Principle
+
+**Goal:** Find the decision boundary that has the **maximum margin** (distance) from the nearest training points of each class.
+
+**Why?** Larger margins generally lead to better generalization on unseen data.
+
+**Key Terms:**
+- **Hyperplane:** The decision boundary (line in 2D, plane in 3D, hyperplane in higher dimensions)
+- **Margin:** Distance from hyperplane to nearest point(s)
+- **Support Vectors:** The training points closest to the hyperplane (they "support" the decision boundary)
+:::
+
+**Visual Intuition:**
+
+```
+Good Decision Boundary (Large Margin):
+o o o | | | x x x
+o o o | | | x x x
+      ^margin^
+
+Bad Decision Boundary (Small Margin):
+o o o|| x x x
+o o o|| x x x
+     ^tiny margin^
+```
+
+### The C Parameter (Regularization)
+
+::: {.callout-important}
+## Understanding C
+
+C controls the trade-off between:
+1. **Maximizing margin** (simple decision boundary)
+2. **Correctly classifying training points** (complex decision boundary)
+
+| C Value | Margin | Misclassifications | Behavior | When to Use |
+|---------|--------|-------------------|----------|-------------|
+| **Small (0.01)** | Large | Tolerates some | Simple, smooth boundary | Noisy data, prevent overfitting |
+| **Medium (1.0)** | Balanced | Some allowed | Balanced | General purpose |
+| **Large (100)** | Small | Very few | Complex, wiggly boundary | Clean data, complex patterns |
+
+**Formula:**
+$$\text{Minimize: } \frac{1}{2}||w||^2 + C \sum \text{hinge loss}$$
+
+- Small C: Focus on maximizing margin (left term)
+- Large C: Focus on minimizing errors (right term)
+:::
+
+### Kernel Trick - Handling Non-Linear Data
+
+::: {.callout-note}
+## The Kernel Magic
+
+**Problem:** Many real-world problems aren't linearly separable
+
+**Solution:** Transform data to higher-dimensional space where it becomes linearly separable
+
+**Key Insight:** The kernel trick computes this transformation **implicitly** without actually mapping to higher dimensions (computationally efficient!)
+:::
+
+**Linear Kernel**
+$$K(x, y) = x \cdot y$$
+
+- Use when: Data is linearly separable
+- Fastest training
+- Most interpretable
+- Fewest parameters
+
+**RBF (Radial Basis Function) Kernel** - Most Popular
+$$K(x, y) = e^{-\gamma ||x-y||^2}$$
+
+- Use when: Non-linear relationships
+- Can approximate any decision boundary
+- Controlled by gamma (γ):
+  - Small γ: Smooth boundary, far influence
+  - Large γ: Complex boundary, local influence
+- Default for most problems
+
+**Polynomial Kernel**
+$$K(x, y) = (x \cdot y + c)^d$$
+
+- Use when: Polynomial relationships expected
+- Controlled by degree (d)
+- d=2: Quadratic features
+- d=3: Cubic features
+- Can be computationally expensive
+
+### Gamma Parameter (RBF Kernel)
+
+::: {.callout-important}
+## Understanding Gamma
+
+Gamma controls how far the influence of a single training example reaches.
+
+| Gamma | Influence | Boundary | Risk | When to Use |
+|-------|-----------|----------|------|-------------|
+| **Small (0.001)** | Far-reaching | Smooth | Underfitting | Simple patterns |
+| **'scale' (default)** | Balanced | Moderate | Balanced | General purpose |
+| **Large (10)** | Local only | Very wiggly | Overfitting | Complex, local patterns |
+
+**Formula:**
+$$\gamma = \frac{1}{\text{n_features} \times \text{variance}(X)}$$
+
+**Best practice:** Use `gamma='scale'` (sklearn's smart default) and tune C instead
+:::
+
+### Feature Scaling - Critical for SVM!
+
+::: {.callout-warning}
+## Why Scaling is Essential
+
+SVM is **extremely sensitive** to feature scales because:
+1. It uses **distances** between points
+2. It optimizes margins in feature space
+3. Large-scale features dominate the solution
+
+**Example:**
+- Feature 1: Income ($20,000 - $200,000)
+- Feature 2: Age (18 - 75)
+
+Without scaling: Income determines everything! Age is basically ignored.
+
+**Solution: StandardScaler (Always!)**
+```python
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+```
+:::
+
+---
+
+## Multiclass Classification Metrics
+
+### From Binary to Multiclass
+
+**Binary Classification (2 classes):**
+- Simple confusion matrix: TP, FP, FN, TN
+- One precision, one recall, one F1
+
+**Multiclass Classification (N classes):**
+- N×N confusion matrix
+- N different precisions (one per class)
+- N different recalls (one per class)
+- Need aggregation strategy!
+
+### Per-Class Metrics - One-vs-All Approach
+
+For each class i, treat it as binary: class i vs. all others
+
+::: {.callout-note}
+## Computing Metrics for Class i
+
+**True Positives (TPi):**
+$$TP_i = CM[i, i]$$
+The diagonal element - correctly classified as class i
+
+**False Positives (FPi):**
+$$FP_i = \sum_{j \neq i} CM[j, i]$$
+Sum of column i excluding diagonal - others incorrectly predicted as i
+
+**False Negatives (FNi):**
+$$FN_i = \sum_{j \neq i} CM[i, j]$$
+Sum of row i excluding diagonal - class i incorrectly predicted as others
+
+**Precision for class i:**
+$$\text{Precision}_i = \frac{TP_i}{TP_i + FP_i}$$
+
+**Recall for class i:**
+$$\text{Recall}_i = \frac{TP_i}{TP_i + FN_i}$$
+
+**F1-Score for class i:**
+$$F1_i = 2 \times \frac{\text{Precision}_i \times \text{Recall}_i}{\text{Precision}_i + \text{Recall}_i}$$
+:::
+
+### Three Aggregation Strategies
+
+::: {.callout-important}
+## Macro, Micro, and Weighted Averaging
+
+**Macro Averaging** - Democratic (all classes equal weight)
+$$\text{Macro} = \frac{1}{N} \sum_{i=1}^{N} \text{Metric}_i$$
+
+**Micro Averaging** - Sample-based (aggregate counts first)
+$$\text{Micro Precision} = \frac{\sum TP_i}{\sum (TP_i + FP_i)}$$
+
+**Weighted Averaging** - Frequency-based (weight by support)
+$$\text{Weighted} = \frac{\sum (\text{Support}_i \times \text{Metric}_i)}{\sum \text{Support}_i}$$
+:::
+
+**When to Use Each:**
+
+| Strategy | Weight | Best For | Example |
+|----------|--------|----------|---------|
+| **Macro** | 1/N per class | All classes equally important | Medical diagnosis (rare diseases matter) |
+| **Micro** | Sample-based | Overall accuracy matters | Document classification |
+| **Weighted** | Support-based | Balanced approach (most common) | Customer segmentation |
+
+**Key Properties:**
+- For multiclass: **Micro = Accuracy** (always!)
+- Macro can be very different from micro if classes are imbalanced
+- Weighted balances between macro and micro
+
+---
+
+## Important Formulas & Algorithms
+
+### Complete SVM Pipeline
+
+```python
+import numpy as np
+import pandas as pd
+from sklearn.svm import SVC
+from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import classification_report, confusion_matrix
+
+# 1. Load and split data
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+# 2. Feature scaling (CRITICAL!)
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+# 3. Train SVM with RBF kernel
+svm = SVC(kernel='rbf', C=1.0, gamma='scale', random_state=42)
+svm.fit(X_train_scaled, y_train)
+
+# 4. Predict and evaluate
+y_pred = svm.predict(X_test_scaled)
+print(classification_report(y_test, y_pred))
+```
+
+### Comparing Different Kernels
+
+```python
+kernels = ['linear', 'rbf', 'poly']
+results = {}
+
+for kernel in kernels:
+    svm = SVC(kernel=kernel, random_state=42)
+    svm.fit(X_train_scaled, y_train)
+
+    train_score = svm.score(X_train_scaled, y_train)
+    test_score = svm.score(X_test_scaled, y_test)
+    n_support = len(svm.support_vectors_)
+
+    results[kernel] = {
+        'train_acc': train_score,
+        'test_acc': test_score,
+        'support_vectors': n_support,
+        'sv_percentage': n_support / len(X_train) * 100
+    }
+
+# Display results
+pd.DataFrame(results).T
+```
+
+### Multiclass Metrics Calculation
+
+```python
+from sklearn.metrics import precision_score, recall_score, f1_score
+
+# Get all three averaging strategies
+y_pred = model.predict(X_test)
+
+# Macro averaging (equal weight to all classes)
+macro_precision = precision_score(y_test, y_pred, average='macro')
+macro_recall = recall_score(y_test, y_pred, average='macro')
+macro_f1 = f1_score(y_test, y_pred, average='macro')
+
+# Micro averaging (aggregate counts first)
+micro_precision = precision_score(y_test, y_pred, average='micro')
+micro_recall = recall_score(y_test, y_pred, average='micro')
+micro_f1 = f1_score(y_test, y_pred, average='micro')
+
+# Weighted averaging (weight by support)
+weighted_precision = precision_score(y_test, y_pred, average='weighted')
+weighted_recall = recall_score(y_test, y_pred, average='weighted')
+weighted_f1 = f1_score(y_test, y_pred, average='weighted')
+
+print(f"Macro: P={macro_precision:.3f}, R={macro_recall:.3f}, F1={macro_f1:.3f}")
+print(f"Micro: P={micro_precision:.3f}, R={micro_recall:.3f}, F1={micro_f1:.3f}")
+print(f"Weighted: P={weighted_precision:.3f}, R={weighted_recall:.3f}, F1={weighted_f1:.3f}")
+```
+
+### Manual Multiclass Metrics (From Confusion Matrix)
+
+```python
+def calculate_multiclass_metrics(cm):
+    """
+    Calculate per-class and aggregated metrics from confusion matrix
+    """
+    n_classes = len(cm)
+    metrics = []
+
+    # Per-class metrics
+    for i in range(n_classes):
+        tp = cm[i, i]
+        fp = cm[:, i].sum() - tp  # Column sum minus diagonal
+        fn = cm[i, :].sum() - tp  # Row sum minus diagonal
+        tn = cm.sum() - tp - fp - fn
+
+        precision = tp / (tp + fp) if (tp + fp) > 0 else 0
+        recall = tp / (tp + fn) if (tp + fn) > 0 else 0
+        f1 = 2 * precision * recall / (precision + recall) if (precision + recall) > 0 else 0
+        support = tp + fn
+
+        metrics.append({
+            'class': i,
+            'precision': precision,
+            'recall': recall,
+            'f1': f1,
+            'support': support
+        })
+
+    df = pd.DataFrame(metrics)
+
+    # Aggregations
+    macro_avg = df[['precision', 'recall', 'f1']].mean()
+    weighted_avg = (df[['precision', 'recall', 'f1']].multiply(df['support'], axis=0).sum()
+                   / df['support'].sum())
+
+    # Micro (equals overall accuracy)
+    micro_accuracy = cm.diagonal().sum() / cm.sum()
+
+    return df, macro_avg, weighted_avg, micro_accuracy
+```
+
+---
+
+## Common Pitfalls & Misconceptions
+
+::: {.callout-warning}
+## Pitfall #1: Forgetting Feature Scaling
+
+**Problem:** SVM without scaling performs terribly!
+
+**Wrong:**
+```python
+svm = SVC(kernel='rbf')
+svm.fit(X_train, y_train)  # NO SCALING!
+```
+
+**Why it fails:**
+- Large-scale features dominate
+- Margin calculation is distorted
+- Gamma parameter becomes meaningless
+
+**Right:**
+```python
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+svm = SVC(kernel='rbf')
+svm.fit(X_train_scaled, y_train)
+```
+:::
+
+::: {.callout-warning}
+## Pitfall #2: Using Linear Kernel for Non-Linear Data
+
+**Problem:** Linear kernel can only draw straight decision boundaries
+
+**Symptom:** Poor performance even after tuning C
+
+**Solution:** Try RBF kernel first
+```python
+# Start with RBF
+svm_rbf = SVC(kernel='rbf', gamma='scale')
+
+# Only use linear if:
+# 1. RBF doesn't improve over linear
+# 2. You need interpretability
+# 3. Data is known to be linearly separable
+```
+:::
+
+::: {.callout-warning}
+## Pitfall #3: Using Wrong Averaging Strategy
+
+**Problem:** Choosing averaging method without understanding implications
+
+**Example: Imbalanced Data**
+```
+Class A: 900 samples (90%)
+Class B: 80 samples (8%)
+Class C: 20 samples (2%)
+```
+
+Model performs well on A and B, poorly on C.
+
+**Macro average:** Heavily penalized by poor C performance (each class = 1/3 weight)
+**Micro average:** Dominated by A performance (90% of samples)
+**Weighted average:** Balanced view
+
+**Which to use?** Depends on business needs:
+- Rare disease detection? → Macro (C matters!)
+- Document classification? → Micro or Weighted
+:::
+
+::: {.callout-warning}
+## Pitfall #4: Tuning Too Many Parameters at Once
+
+**Problem:** Changing C, gamma, and kernel simultaneously
+
+**Better approach:** Systematic tuning
+```python
+# Step 1: Choose kernel (try linear vs RBF)
+for kernel in ['linear', 'rbf']:
+    svm = SVC(kernel=kernel, gamma='scale')  # Default C=1.0
+    # Evaluate...
+
+# Step 2: If RBF won, tune C
+for C in [0.1, 1.0, 10, 100]:
+    svm = SVC(kernel='rbf', C=C, gamma='scale')
+    # Evaluate...
+
+# Step 3: Only if needed, fine-tune gamma
+for gamma in ['scale', 'auto', 0.001, 0.01]:
+    svm = SVC(kernel='rbf', C=best_C, gamma=gamma)
+    # Evaluate...
+```
+:::
+
+::: {.callout-warning}
+## Pitfall #5: Confusing Accuracy with Micro Average
+
+**True but confusing:** For multiclass, micro-averaged precision = micro-averaged recall = accuracy
+
+**Why?** Micro aggregation counts all samples equally
+
+**Implication:** Reporting "micro F1" is essentially reporting accuracy
+
+**Better:** Report all three averages to give complete picture
+```python
+print(f"Macro F1: {f1_score(y_test, y_pred, average='macro'):.3f}")
+print(f"Micro F1 (= Accuracy): {f1_score(y_test, y_pred, average='micro'):.3f}")
+print(f"Weighted F1: {f1_score(y_test, y_pred, average='weighted'):.3f}")
+```
+:::
+
+---
+
+## Quick Reference Tables
+
+### SVM Hyperparameters Summary
+
+| Parameter | Values | Effect | Priority |
+|-----------|--------|--------|----------|
+| `kernel` | 'linear', 'rbf', 'poly' | Decision boundary shape | **High** - Choose first |
+| `C` | 0.01, 0.1, 1, 10, 100 | Regularization strength | **High** - Always tune |
+| `gamma` | 'scale', 'auto', float | RBF influence radius | **Medium** - Usually default is fine |
+| `degree` | 2, 3, 4 | Polynomial degree | **Low** - Only for poly kernel |
+
+### Kernel Selection Guide
+
+| Data Characteristic | Recommended Kernel | Why |
+|---------------------|-------------------|-----|
+| Linearly separable | Linear | Fastest, most interpretable |
+| Non-linear, general | RBF | Most flexible, works for most cases |
+| Known polynomial relationship | Poly | Captures specific polynomial patterns |
+| Text data | Linear | High dimensions, often linearly separable |
+| Image data | RBF | Complex non-linear patterns |
+
+### Support Vector Percentage Interpretation
+
+| SV % | Interpretation | Action |
+|------|---------------|--------|
+| < 30% | Good - Model is efficient | ✅ Keep configuration |
+| 30-50% | Acceptable | ✅ Monitor performance |
+| 50-70% | Concerning - May be overfitting | ⚠️ Consider increasing C (more regularization) |
+| > 70% | Problem - Too complex | ❌ Simplify model or use linear kernel |
+
+### Aggregation Strategy Decision Tree
+
+```
+Do all classes have equal business importance?
+    |
+    ├─ YES → Use MACRO averaging
+    |
+    └─ NO → Are classes balanced (similar support)?
+            |
+            ├─ YES → Use MICRO or WEIGHTED (similar results)
+            |
+            └─ NO (imbalanced) → Do you care about overall accuracy?
+                    |
+                    ├─ YES → Use MICRO
+                    |
+                    └─ NO → Use WEIGHTED (most common choice)
+```
+
+---
+
+## Practice Questions
+
+### Question 1: C Parameter Selection
+You train three SVM models with different C values:
+
+| C | Training Accuracy | Test Accuracy | Support Vectors |
+|---|------------------|---------------|-----------------|
+| 0.01 | 0.78 | 0.77 | 150 (30%) |
+| 1.0 | 0.88 | 0.86 | 250 (50%) |
+| 100 | 0.98 | 0.82 | 400 (80%) |
+
+Which model should you choose and why?
+
+<details>
+<summary>Click to see answer</summary>
+
+**Answer: C=1.0**
+
+**Analysis:**
+
+**C=0.01 (Strong Regularization):**
+- Low complexity: Only 30% support vectors
+- Underfit: Training accuracy 78% suggests model too simple
+- Good generalization: Small train-test gap (1%)
+- **Problem:** Not capturing enough patterns
+
+**C=1.0 (Balanced):** ⭐ **BEST CHOICE**
+- **Highest test accuracy** (86%)
+- Reasonable complexity: 50% support vectors
+- Small train-test gap (2%)
+- Good balance between fitting and generalizing
+
+**C=100 (Weak Regularization):**
+- **Severe overfitting!**
+- Training: 98%, Test: 82% (gap = 16%)
+- Too complex: 80% of training data are support vectors
+- Memorizing training data rather than learning patterns
+
+**Key Insights:**
+1. C=100 has highest training accuracy but worst test accuracy - classic overfitting
+2. Small train-test gap is more important than high training accuracy
+3. 50% support vectors is healthy (30-50% range is ideal)
+4. 80% support vectors indicates model is too complex
+
+**Red flag:** When most training points become support vectors, the model has lost its generalization power!
+</details>
+
+---
+
+### Question 2: Kernel Selection
+Your dataset has two features: customer age (20-70) and purchase amount ($10-$1000). The data shows a circular pattern when plotted. Which kernel should you use?
+
+<details>
+<summary>Click to see answer</summary>
+
+**Answer: RBF (Radial Basis Function) kernel**
+
+**Why RBF?**
+
+**Visual Pattern:**
+```
+Purchase Amount
+   |
+   |     xxxx
+   |   xx    xx
+   |  x  oooo  x    <- Circular decision boundary
+   |  x oooooo x
+   |   xxooooxx
+   |     xxxx
+   |_____________ Age
+```
+
+**Problem with Linear Kernel:**
+- Can only draw **straight lines**
+- Cannot separate circular patterns
+- Will perform poorly no matter how you tune C
+
+**Code demonstration:**
+```python
+# Linear kernel will fail
+svm_linear = SVC(kernel='linear')
+svm_linear.fit(X_scaled, y)
+print(f"Linear accuracy: {svm_linear.score(X_test_scaled, y_test)}")
+# Output: ~60% (poor!)
+
+# RBF kernel will succeed
+svm_rbf = SVC(kernel='rbf', gamma='scale')
+svm_rbf.fit(X_scaled, y)
+print(f"RBF accuracy: {svm_rbf.score(X_test_scaled, y_test)}")
+# Output: ~95% (excellent!)
+```
+
+**Why RBF Works:**
+
+1. **Radial basis functions** create "influence zones" around each point
+2. These zones can combine to form **any shape** including circles
+3. Gamma controls the "radius" of influence
+4. Can approximate any non-linear decision boundary
+
+**Alternative: Polynomial kernel (degree=2)**
+```python
+svm_poly = SVC(kernel='poly', degree=2)
+```
+Might also work since circles are quadratic, but RBF is more flexible and easier to tune.
+
+**Important:** Always scale features first!
+```python
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+```
+
+Without scaling: age (20-70) and amount ($10-$1000) have very different scales, breaking the circular pattern perception.
+</details>
+
+---
+
+### Question 3: Multiclass Metrics Calculation
+Given this 3-class confusion matrix:
+
+```
+                Predicted
+                A    B    C
+Actual  A      80   10   10    (100 total)
+        B      15   70   15    (100 total)
+        C      5    20   75    (100 total)
+```
+
+Calculate:
+a) Precision for class B
+b) Recall for class C
+c) F1-score for class A
+d) Macro, Micro, and Weighted F1
+
+<details>
+<summary>Click to see answer</summary>
+
+**a) Precision for Class B:**
+
+Precision = "Of all predictions for B, how many were correct?"
+
+$$\text{Precision}_B = \frac{TP_B}{TP_B + FP_B}$$
+
+- $TP_B = CM[B, B] = 70$ (diagonal)
+- $FP_B$ = Column B sum - diagonal = $(10 + 70 + 20) - 70 = 30$
+
+$$\text{Precision}_B = \frac{70}{70 + 30} = \frac{70}{100} = 0.70$$
+
+**Answer: 70%** - When we predict B, we're right 70% of the time
+
+---
+
+**b) Recall for Class C:**
+
+Recall = "Of all actual C samples, how many did we find?"
+
+$$\text{Recall}_C = \frac{TP_C}{TP_C + FN_C}$$
+
+- $TP_C = CM[C, C] = 75$ (diagonal)
+- $FN_C$ = Row C sum - diagonal = $(5 + 20 + 75) - 75 = 25$
+
+$$\text{Recall}_C = \frac{75}{75 + 25} = \frac{75}{100} = 0.75$$
+
+**Answer: 75%** - We catch 75% of all actual C cases
+
+---
+
+**c) F1-Score for Class A:**
+
+First calculate precision and recall for A:
+
+**Precision_A:**
+- $TP_A = 80$
+- $FP_A$ = Column A sum - diagonal = $(80 + 15 + 5) - 80 = 20$
+- $\text{Precision}_A = 80 / 100 = 0.80$
+
+**Recall_A:**
+- $FN_A$ = Row A sum - diagonal = $(80 + 10 + 10) - 80 = 20$
+- $\text{Recall}_A = 80 / 100 = 0.80$
+
+**F1_A:**
+$$F1_A = 2 \times \frac{Precision \times Recall}{Precision + Recall} = 2 \times \frac{0.80 \times 0.80}{0.80 + 0.80} = 2 \times \frac{0.64}{1.60} = 0.80$$
+
+**Answer: 0.80** (When precision = recall, F1 equals that value)
+
+---
+
+**d) Macro, Micro, and Weighted F1:**
+
+**First, get all per-class F1 scores:**
+- $F1_A = 0.80$ (calculated above)
+- $F1_B$: Precision=0.70, Recall=0.70 → $F1_B = 0.70$
+- $F1_C$: Precision=0.75, Recall=0.75 → $F1_C = 0.75$
+
+**Macro F1 (equal weight to all classes):**
+$$\text{Macro F1} = \frac{F1_A + F1_B + F1_C}{3} = \frac{0.80 + 0.70 + 0.75}{3} = \frac{2.25}{3} = 0.7500$$
+
+**Micro F1 (aggregate counts first):**
+
+For multiclass: Micro F1 = Accuracy
+
+$$\text{Accuracy} = \frac{TP_A + TP_B + TP_C}{\text{Total}} = \frac{80 + 70 + 75}{300} = \frac{225}{300} = 0.7500$$
+
+**Micro F1 = 0.7500**
+
+**Weighted F1 (weight by support):**
+
+All classes have equal support (100 each), so:
+$$\text{Weighted F1} = \frac{100 \times 0.80 + 100 \times 0.70 + 100 \times 0.75}{300}$$
+$$= \frac{80 + 70 + 75}{300} = \frac{225}{300} = 0.7500$$
+
+**Weighted F1 = 0.7500**
+
+---
+
+**Summary:**
+
+| Metric | Value | Interpretation |
+|--------|-------|----------------|
+| Macro F1 | 0.7500 | Average performance across classes |
+| Micro F1 | 0.7500 | Overall accuracy |
+| Weighted F1 | 0.7500 | Same as macro (balanced classes) |
+
+**Key Insight:** When classes have equal support, all three averages are identical! They diverge only with imbalanced classes.
+</details>
+
+---
+
+### Question 4: Imbalanced Multiclass Metrics
+Given this imbalanced 3-class confusion matrix:
+
+```
+                Predicted
+                A    B    C
+Actual  A      90   5    5     (100 samples)
+        B      8    62   10    (80 samples)
+        C      2    3    15    (20 samples)
+```
+
+Calculate and explain the difference between macro, micro, and weighted F1.
+
+<details>
+<summary>Click to see answer</summary>
+
+**Per-Class Metrics:**
+
+**Class A (50% of data):**
+- Precision: 90/100 = 0.900
+- Recall: 90/100 = 0.900
+- F1: 0.900
+- Support: 100
+
+**Class B (40% of data):**
+- Precision: 62/70 = 0.886
+- Recall: 62/80 = 0.775
+- F1: 2×(0.886×0.775)/(0.886+0.775) = 0.827
+- Support: 80
+
+**Class C (10% of data - minority):**
+- Precision: 15/30 = 0.500
+- Recall: 15/20 = 0.750
+- F1: 2×(0.500×0.750)/(0.500+0.750) = 0.600
+- Support: 20
+
+---
+
+**Macro F1 (Equal Weight to All Classes):**
+
+$$\text{Macro F1} = \frac{0.900 + 0.827 + 0.600}{3} = \frac{2.327}{3} = 0.7757$$
+
+**Interpretation:** Each class gets equal say (1/3 each)
+- Class C's poor performance (F1=0.600) pulls down the average
+- Treats minority class as equally important
+
+---
+
+**Micro F1 (Sample-Based):**
+
+$$\text{Micro F1} = \text{Accuracy} = \frac{90 + 62 + 15}{200} = \frac{167}{200} = 0.8350$$
+
+**Interpretation:** Each sample gets equal weight
+- Class A (50% of data) has most influence
+- Class C (10% of data) has least influence
+- Higher than macro because majority classes perform well
+
+---
+
+**Weighted F1 (Frequency-Based):**
+
+$$\text{Weighted F1} = \frac{100 \times 0.900 + 80 \times 0.827 + 20 \times 0.600}{200}$$
+$$= \frac{90.00 + 66.16 + 12.00}{200} = \frac{168.16}{200} = 0.8408$$
+
+**Interpretation:** Weight each class by its frequency
+- Class A weight: 50% (100/200)
+- Class B weight: 40% (80/200)
+- Class C weight: 10% (20/200)
+- Between macro and micro
+
+---
+
+**Comparison & Business Implications:**
+
+| Metric | Value | What It Emphasizes |
+|--------|-------|-------------------|
+| Macro F1 | **0.7757** (Lowest) | All classes equally important |
+| Micro F1 | 0.8350 | Overall accuracy |
+| Weighted F1 | **0.8408** (Highest) | Balanced view |
+
+**Why They Differ:**
+
+**Macro is lowest (0.7757):**
+- Gives equal weight to Class C (minority, poor performance)
+- F1_C = 0.600 heavily penalizes the average
+- Good if minority class is important (e.g., rare disease detection)
+
+**Micro is middle (0.8350):**
+- Reflects overall classification accuracy
+- Dominated by majority classes A and B (good performance)
+- Good if overall correctness matters most
+
+**Weighted is highest (0.8408):**
+- Balances importance by frequency
+- Class C only contributes 10% to final score
+- **Most realistic** for general business problems
+
+---
+
+**Business Decision Guide:**
+
+**Use Macro (0.7757) if:**
+- All classes equally important to business
+- Missing minority class is costly
+- Example: Medical diagnosis (rare diseases matter!)
+
+**Use Micro (0.8350) if:**
+- Overall accuracy is the goal
+- Larger classes are more important
+- Example: Document classification
+
+**Use Weighted (0.8408) if:**
+- Want balanced approach (most common)
+- Class importance proportional to frequency
+- **Default choice** for most problems
+
+**Key Insight:** With imbalanced data, always report all three! Single metric doesn't tell whole story.
+</details>
+
+---
+
+### Question 5: SVM vs Other Algorithms
+Compare SVM (RBF kernel) with Logistic Regression and KNN. When would you choose each?
+
+<details>
+<summary>Click to see answer</summary>
+
+**Comprehensive Comparison:**
+
+| Criterion | Logistic Regression | KNN | SVM (RBF) |
+|-----------|-------------------|-----|-----------|
+| **Decision Boundary** | Linear only | Any shape (local) | Any shape (global) |
+| **Training Time** | Fast | Instant (lazy) | Slow |
+| **Prediction Time** | Fast | Slow (compares to all) | Fast |
+| **Memory** | Low (coefficients only) | High (stores all data) | Medium (support vectors) |
+| **Feature Scaling** | Recommended | Required | Required |
+| **High Dimensions** | Good (100+ features) | Poor (< 30 features) | Good (< 100 features) |
+| **Interpretability** | Excellent (coefficients) | None | Poor |
+| **Small Data** | May underfit | Works well | Works well |
+| **Large Data (>100K)** | Excellent | Poor | Moderate |
+| **Outliers** | Robust | Sensitive | Moderate |
+| **Overfitting Control** | C, penalty | K value | C, kernel, gamma |
+
+---
+
+**When to Choose Logistic Regression:**
+
+✅ **Choose when:**
+1. **Need interpretability**
+   - Regulators/stakeholders need explanations
+   - Example: Credit scoring (must explain denials)
+   ```python
+   # Can explain: "Income coefficient = +0.8 → higher income helps"
+   ```
+
+2. **Linear relationship**
+   - Features clearly linearly related to outcome
+   - Example: Income vs. loan repayment
+
+3. **Large dataset (>100K samples)**
+   - Trains quickly
+   - Scales well
+   - Example: Million-customer database
+
+4. **High dimensions (>50 features)**
+   - With regularization, handles hundreds of features
+   - Example: Text classification (thousands of word features)
+
+5. **Need probability calibration**
+   - Outputs well-calibrated probabilities
+   - Example: Risk scoring (need confidence intervals)
+
+❌ **Avoid when:**
+- Non-linear patterns
+- Complex interactions between features
+- Need to capture local patterns
+
+---
+
+**When to Choose KNN:**
+
+✅ **Choose when:**
+1. **Non-linear, local patterns**
+   - Decision varies by region
+   - Example: House prices (location matters locally)
+
+2. **Small-medium dataset (< 10K samples)**
+   - Fast enough for prediction
+   - Example: Boutique store's 5,000 customers
+
+3. **Few features (< 20)**
+   - Avoids curse of dimensionality
+   - Example: Customer (age, income, spending) clustering
+
+4. **No training time available**
+   - Instant "training" (just stores data)
+   - Example: Real-time system updates
+
+5. **Multi-modal distributions**
+   - Multiple "types" of patterns for same class
+   - Example: Customer segments with different behaviors
+
+❌ **Avoid when:**
+- Large dataset (slow predictions)
+- Many features (curse of dimensionality)
+- Need interpretability
+- Real-time predictions required
+
+---
+
+**When to Choose SVM (RBF):**
+
+✅ **Choose when:**
+1. **Non-linear, global patterns**
+   - Complex decision boundary
+   - Pattern consistent across feature space
+   - Example: Image classification (object boundaries)
+
+2. **Medium-sized dataset (1K-100K)**
+   - Not too small (needs data for support vectors)
+   - Not too large (training is slow)
+   - Example: 50,000 customer records
+
+3. **Clear margin exists**
+   - Classes reasonably separated
+   - Example: High-quality medical test data
+
+4. **High accuracy priority**
+   - Need best possible classification
+   - Can afford longer training
+   - Example: Critical fraud detection
+
+5. **Moderate dimensions (10-50 features)**
+   - Too many for KNN
+   - Don't need linear interpretability
+   - Example: 30-feature customer profile
+
+❌ **Avoid when:**
+- Need interpretability
+- Very large dataset (>100K)
+- Real-time training updates needed
+- Linear boundary is sufficient
+
+---
+
+**Decision Flow Chart:**
+
+```
+Start
+  |
+  ├─ Need interpretability? ──YES──> Logistic Regression
+  |
+  ├─ Large data (>100K)? ──YES──> Logistic Regression
+  |
+  ├─ High dimensions (>50)? ──YES──> Logistic Regression
+  |
+  ├─ Linear boundary works? ──YES──> Logistic Regression
+  |
+  ├─ Very small data (<1K) & local patterns? ──YES──> KNN
+  |
+  └─ Otherwise (non-linear, medium data) ──> SVM (RBF)
+```
+
+---
+
+**Practical Example:**
+
+**Scenario:** Email spam classification
+- 50,000 emails
+- 100 features (word frequencies, metadata)
+- Need high accuracy
+- Don't need interpretability
+
+**Analysis:**
+
+**Logistic Regression:** ⭐
+- Handles 100 features well
+- Fast training and prediction
+- Text data often linearly separable
+- **Choose this!**
+
+**KNN:** ❌
+- 100 features → curse of dimensionality
+- 50K samples → slow predictions
+- Not suitable
+
+**SVM (Linear):** ⭐
+- Actually good choice for text!
+- Similar performance to Logistic Regression
+- Slightly slower but comparable
+
+**Recommendation:** Start with Logistic Regression (faster), try SVM if needed
+
+---
+
+**Real-World Best Practice:**
+
+**Try all three and compare!**
+
+```python
+from sklearn.linear_model import LogisticRegression
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.svm import SVC
+
+models = {
+    'Logistic': LogisticRegression(max_iter=1000),
+    'KNN': KNeighborsClassifier(n_neighbors=7),
+    'SVM': SVC(kernel='rbf', gamma='scale')
+}
+
+for name, model in models.items():
+    model.fit(X_train_scaled, y_train)
+    score = model.score(X_test_scaled, y_test)
+    print(f"{name}: {score:.3f}")
+
+# Choose best performer!
+```
+
+**Often the best approach:** Ensemble combining multiple algorithms!
+</details>
+
+---
+
+### Question 6: Support Vectors Interpretation
+Your SVM model has 450 support vectors out of 1000 training samples (45%). What does this tell you about your model?
+
+<details>
+<summary>Click to see answer</summary>
+
+**Answer: The model is reasonably complex, nearing the upper acceptable limit**
+
+**Support Vector Percentage Interpretation:**
+
+**45% Support Vectors = 450 out of 1000**
+
+| Range | Your Case | Interpretation |
+|-------|-----------|----------------|
+| < 20% | | Very simple, may underfit |
+| 20-30% | | Ideal - efficient and generalizes well |
+| 30-50% | **45% ← YOU ARE HERE** | Acceptable but approaching complexity limit |
+| 50-70% | | Concerning - likely overfitting |
+| > 70% | | Severe problem - too complex |
+
+---
+
+**What This Means:**
+
+**Good News:**
+- Model is learning complex patterns
+- Not severely overfitting (< 50%)
+- Should still generalize reasonably
+
+**Concerns:**
+- Using 45% of training data as "support" is high
+- Decision boundary may be unnecessarily complex
+- Close to the problematic 50% threshold
+
+---
+
+**Diagnostic Questions to Ask:**
+
+**1. Train-Test Performance Gap?**
+```python
+train_acc = svm.score(X_train_scaled, y_train)
+test_acc = svm.score(X_test_scaled, y_test)
+gap = train_acc - test_acc
+
+if gap > 0.05:  # More than 5% gap
+    print("⚠️ Overfitting detected!")
+```
+
+**2. What's Your C Value?**
+```python
+print(f"C value: {svm.C}")
+
+# If C is large (e.g., 100), that's why!
+# Large C = weak regularization = more support vectors
+```
+
+**3. Performance Comparison?**
+```python
+# Try simpler model
+svm_simple = SVC(C=0.1)  # Stronger regularization
+svm_simple.fit(X_train_scaled, y_train)
+n_sv_simple = len(svm_simple.support_vectors_)
+
+print(f"Original SVs: {450} (45%), Test Acc: {test_acc:.3f}")
+print(f"Simple SVs: {n_sv_simple}, Test Acc: {svm_simple.score(X_test_scaled, y_test):.3f}")
+```
+
+---
+
+**Recommended Actions:**
+
+**Action 1: Check for Overfitting**
+```python
+# Calculate train-test gap
+train_score = svm.score(X_train_scaled, y_train)
+test_score = svm.score(X_test_scaled, y_test)
+
+if train_score - test_score > 0.05:
+    print("⚠️ Model is overfitting - reduce complexity!")
+else:
+    print("✅ Model generalizes well - 45% SVs is acceptable")
+```
+
+**Action 2: Try Stronger Regularization**
+```python
+# Increase regularization (smaller C)
+C_values = [0.01, 0.1, 1.0, 10]
+for C in C_values:
+    svm = SVC(kernel='rbf', C=C, gamma='scale')
+    svm.fit(X_train_scaled, y_train)
+
+    n_sv = len(svm.support_vectors_)
+    sv_pct = n_sv / len(X_train) * 100
+    test_acc = svm.score(X_test_scaled, y_test)
+
+    print(f"C={C:5.2f}: SVs={n_sv:3d} ({sv_pct:4.1f}%), Test Acc={test_acc:.3f}")
+
+# Look for:
+# - Fewer support vectors
+# - Similar or better test accuracy
+```
+
+**Action 3: Consider Linear Kernel**
+```python
+# Maybe RBF is overkill?
+svm_linear = SVC(kernel='linear', C=1.0)
+svm_linear.fit(X_train_scaled, y_train)
+
+print(f"Linear SVs: {len(svm_linear.support_vectors_)}")
+print(f"Linear Test Acc: {svm_linear.score(X_test_scaled, y_test):.3f}")
+print(f"RBF Test Acc: {test_acc:.3f}")
+
+# If similar performance, use linear (simpler!)
+```
+
+---
+
+**Ideal Target:**
+
+**Best case:** 20-30% support vectors (200-300 out of 1000)
+
+**How to achieve:**
+1. Start with `C=1.0` (default)
+2. If too many SVs (>40%), decrease C
+3. If too few SVs (<20%) and poor performance, increase C
+4. Consider if linear kernel is sufficient
+
+---
+
+**Example Decision:**
+
+**Scenario A: Train=95%, Test=94%, SVs=45%**
+→ ✅ **Keep model!** Despite high SV%, excellent generalization
+
+**Scenario B: Train=95%, Test=82%, SVs=45%**
+→ ❌ **Simplify model!** Large gap + high SVs = overfitting
+
+**Scenario C: Train=85%, Test=84%, SVs=45%**
+→ ⚠️ **Consider simpler model** High SV% but not critical if performance acceptable
+
+---
+
+**Your Specific Case:**
+
+**With 45% support vectors, you should:**
+
+1. ✅ Check train-test performance gap
+   - Gap < 5%? → Model is fine despite high SVs
+   - Gap > 5%? → Need to simplify
+
+2. ✅ Try C=0.1 or C=0.01 (stronger regularization)
+   - Compare test accuracy
+   - Aim for 30-35% SVs
+
+3. ✅ Consider if you need RBF or if linear suffices
+   - Linear typically has fewer SVs
+
+4. ⚠️ Monitor in production
+   - Model is near complexity limit
+   - Watch for performance degradation
+
+**Bottom line:** 45% is acceptable but on the high side - investigate whether simpler model performs similarly!
+</details>
+
+---
+
+### Question 7: Feature Scaling Impact on SVM
+Show mathematically why feature scaling matters for SVM. Use a simple 2-feature example.
+
+<details>
+<summary>Click to see answer</summary>
+
+**Example: Credit Card Fraud Detection**
+
+**Features:**
+- Feature 1: Transaction Amount (dollars)
+- Feature 2: Time Since Last Transaction (hours)
+
+**Sample data:**
+```python
+Customer A: Amount=$50, Time=2 hours
+Customer B: Amount=$60, Time=3 hours
+Customer C: Amount=$5000, Time=2 hours
+```
+
+---
+
+**Without Scaling:**
+
+**Feature ranges:**
+- Amount: $50 - $5,000 (range = 4,950)
+- Time: 2 - 3 hours (range = 1)
+
+**Distance between A and B (similar customers):**
+$$d_{AB} = \sqrt{(50-60)^2 + (2-3)^2} = \sqrt{100 + 1} = \sqrt{101} ≈ 10.05$$
+
+**Distance between A and C (very different customers):**
+$$d_{AC} = \sqrt{(50-5000)^2 + (2-2)^2} = \sqrt{4950^2 + 0} = \sqrt{24,502,500} ≈ 4,950$$
+
+**Ratio:** $d_{AC} / d_{AB} = 4,950 / 10.05 ≈ 493$
+
+**Margin calculation (SVM):**
+
+The margin is computed in feature space. Without scaling:
+```
+Amount axis dominates:
+|
+5000 |            C
+     |
+     |
+  60 | A  B
+  50 |
+     |_____________ Time
+        2  3
+```
+
+**Problem:**
+- The 1-hour time difference between A and B is negligible compared to $4,950
+- SVM sees A and B as "practically identical" (only $10 apart)
+- Time feature is effectively ignored!
+- Decision boundary aligns with amount axis only
+
+**Mathematically:**
+
+SVM optimizes: $\min \frac{1}{2}||w||^2 + C\sum \xi_i$
+
+Where $w = [w_1, w_2]$ are weights for [amount, time]
+
+Without scaling:
+- $w_1$ (amount) ≈ 0.001 (small because amount values are large)
+- $w_2$ (time) ≈ 10.0 (large because time values are small)
+- But $w_1 \times \text{amount}$ dominates because amount » time
+
+**Result:** Time feature has no real influence despite large $w_2$
+
+---
+
+**With Scaling (StandardScaler):**
+
+**Transform to mean=0, std=1:**
+
+```python
+# Original
+Amount: [50, 60, 5000]  → Mean=1703, Std=2546
+Time: [2, 3, 2]         → Mean=2.33, Std=0.47
+
+# Scaled
+Customer A: Amount_scaled = (50-1703)/2546 = -0.649, Time_scaled = (2-2.33)/0.47 = -0.702
+Customer B: Amount_scaled = (60-1703)/2546 = -0.645, Time_scaled = (3-2.33)/0.47 = 1.426
+Customer C: Amount_scaled = (5000-1703)/2546 = 1.295, Time_scaled = (2-2.33)/0.47 = -0.702
+```
+
+**Distance between A and B (scaled):**
+$$d_{AB} = \sqrt{(-0.649-(-0.645))^2 + (-0.702-1.426)^2}$$
+$$= \sqrt{0.000016 + 4.530} = \sqrt{4.530} ≈ 2.128$$
+
+**Distance between A and C (scaled):**
+$$d_{AC} = \sqrt{(-0.649-1.295)^2 + (-0.702-(-0.702))^2}$$
+$$= \sqrt{3.778 + 0} = \sqrt{3.778} ≈ 1.944$$
+
+**Ratio:** $d_{AC} / d_{AB} = 1.944 / 2.128 ≈ 0.91$
+
+**Now the distances are comparable!**
+
+**Margin calculation (scaled):**
+```
+Feature 2 (Time scaled)
+   |
+ 1.5|      B
+   |
+   | A
+-0.7|      C
+   |_____________ Feature 1 (Amount scaled)
+     -0.65  1.3
+```
+
+**Benefits:**
+- Both features contribute meaningfully
+- A and B are close in amount but far in time
+- A and C are close in time but far in amount
+- SVM can find optimal boundary using both features
+
+**Mathematically:**
+
+With scaling:
+- $w_1$ and $w_2$ are on similar scales
+- Both $w_1 \times \text{amount}_{\text{scaled}}$ and $w_2 \times \text{time}_{\text{scaled}}$ contribute
+- Decision boundary considers both features
+
+---
+
+**Visual Comparison:**
+
+**Without Scaling:**
+```
+Decision boundary is vertical (only considers amount):
+
+Amount
+  ^
+  | oooo|xxxxx
+  | oooo|xxxxx
+  | oooo|xxxxx
+  |_____|_______> Time
+```
+Only amount matters - time is ignored!
+
+**With Scaling:**
+```
+Decision boundary is diagonal (considers both):
+
+Feature 2
+  ^
+  | oooo  /
+  | ooo  / xxxx
+  | oo  /  xxx
+  |____/_______> Feature 1
+```
+Both features contribute - proper separation!
+
+---
+
+**Impact on C Parameter:**
+
+**Without scaling:**
+- C=1 might be way too large or too small
+- Hard to interpret what C values mean
+- Need different C for each dataset
+
+**With scaling:**
+- C=1 is a reasonable starting point
+- C values have consistent meaning across datasets
+- Easier to transfer knowledge between problems
+
+---
+
+**Impact on RBF Kernel:**
+
+RBF kernel: $K(x, y) = e^{-\gamma ||x-y||^2}$
+
+**Without scaling:**
+- Large feature dominates $||x-y||^2$
+- Gamma value becomes dataset-specific
+- Hard to tune
+
+**With scaling:**
+- $||x-y||^2$ treats all features equally
+- `gamma='scale'` works consistently
+- Easier to tune
+
+---
+
+**Code Demonstration:**
+
+```python
+from sklearn.svm import SVC
+from sklearn.preprocessing import StandardScaler
+import numpy as np
+
+# Sample data
+X = np.array([
+    [50, 2],      # A: Small amount, recent
+    [60, 3],      # B: Small amount, less recent
+    [5000, 2]     # C: Large amount, recent
+])
+y = np.array([0, 0, 1])  # A and B are class 0 (legit), C is class 1 (fraud)
+
+# WITHOUT scaling
+svm_no_scale = SVC(kernel='rbf', C=1.0, gamma='scale')
+svm_no_scale.fit(X, y)
+print("Without scaling:")
+print(f"  Weights consideration: {svm_no_scale.dual_coef_}")
+print(f"  Support vectors: {len(svm_no_scale.support_vectors_)}")
+
+# WITH scaling
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+svm_scaled = SVC(kernel='rbf', C=1.0, gamma='scale')
+svm_scaled.fit(X_scaled, y)
+print("\nWith scaling:")
+print(f"  Weights consideration: {svm_scaled.dual_coef_}")
+print(f"  Support vectors: {len(svm_scaled.support_vectors_)}")
+
+# Test point: $1000, 2.5 hours
+test = np.array([[1000, 2.5]])
+test_scaled = scaler.transform(test)
+
+print(f"\nPrediction without scaling: {svm_no_scale.predict(test)}")
+print(f"Prediction with scaling: {svm_scaled.predict(test_scaled)}")
+```
+
+---
+
+**Conclusion:**
+
+**Without scaling:** SVM only sees large-scale features → Poor decisions
+
+**With scaling:** SVM sees all features equally → Good decisions
+
+**Always use StandardScaler with SVM!**
+
+```python
+# THE RIGHT WAY
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+svm = SVC(kernel='rbf')
+svm.fit(X_train_scaled, y_train)
+```
+</details>
+
+---
+
+## Study Tips & Exam Preparation
+
+### Pre-Assessment Checklist
+
+- [ ] Understand margin maximization intuition
+- [ ] Can explain C parameter trade-off
+- [ ] Know when to use each kernel type
+- [ ] Can calculate per-class metrics from confusion matrix
+- [ ] Understand macro, micro, weighted averaging differences
+- [ ] Know why feature scaling is critical for SVM
+- [ ] Can identify overfitting from support vector percentage
+- [ ] Can choose appropriate averaging strategy for business problem
+
+### Key Formulas to Memorize
+
+**Per-Class Metrics:**
+```
+TP_i = CM[i,i]
+FP_i = Σ(column i) - TP_i
+FN_i = Σ(row i) - TP_i
+Precision_i = TP_i / (TP_i + FP_i)
+Recall_i = TP_i / (TP_i + FN_i)
+```
+
+**Aggregations:**
+```
+Macro = (1/N) × Σ(Metric_i)
+Micro Precision = Σ(TP_i) / Σ(TP_i + FP_i)
+Weighted = Σ(Support_i × Metric_i) / Σ(Support_i)
+```
+
+### Common Exam Topics
+
+1. **SVM hyperparameter interpretation** (C, kernel, gamma)
+2. **Multiclass metrics calculation** from confusion matrix
+3. **Averaging strategy selection** for business scenarios
+4. **Feature scaling importance** and implementation
+5. **Kernel selection** based on data characteristics
+6. **Support vector analysis** and overfitting detection
+
+### Critical Code Patterns
+
+```python
+# SVM pipeline (always scale!)
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+svm = SVC(kernel='rbf', C=1.0, gamma='scale')
+svm.fit(X_train_scaled, y_train)
+
+# Multiclass metrics (all three strategies)
+from sklearn.metrics import f1_score
+
+macro_f1 = f1_score(y_test, y_pred, average='macro')
+micro_f1 = f1_score(y_test, y_pred, average='micro')
+weighted_f1 = f1_score(y_test, y_pred, average='weighted')
+```
+
+---
+
+## Final Reminders
+
+::: {.callout-tip}
+## Success Strategies
+
+**Master the fundamentals:**
+1. Feature scaling is NON-NEGOTIABLE for SVM
+2. Start with RBF kernel, default parameters
+3. Macro ≠ Micro ≠ Weighted for imbalanced classes
+4. 30-50% support vectors is healthy range
+5. Large train-test gap + many SVs = overfitting
+
+**Before the exam:**
+- Work through all practice questions without answers
+- Calculate multiclass metrics by hand
+- Compare kernel behaviors on sample data
+- Practice choosing averaging strategies
+:::
+
+Good luck! Remember: SVM finds the "best" decision boundary by maximizing the margin!

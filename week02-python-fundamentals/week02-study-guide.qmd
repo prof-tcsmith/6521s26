@@ -1,0 +1,852 @@
+---
+title: "Week 2 Study Guide"
+subtitle: "Python Fundamentals for Machine Learning"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: false
+    theme: cosmo
+---
+
+# Week 2: Python Fundamentals for Machine Learning
+
+## Overview
+
+This week focused on essential Python libraries that form the foundation of machine learning work: NumPy for numerical computing, Pandas for data manipulation, and Matplotlib for visualization. These tools are critical for data preparation and analysis.
+
+---
+
+## Learning Objectives Recap
+
+By the end of Week 2, you should be able to:
+
+- Perform numerical computations efficiently with NumPy
+- Manipulate and analyze data using Pandas DataFrames
+- Create effective visualizations with Matplotlib
+- Apply these tools to prepare data for ML models
+- Write clean, efficient Python code for data science
+
+---
+
+## Key Concepts and Definitions
+
+### The Python ML Stack
+
+::: {.callout-important}
+## Core Libraries (Know These!)
+- **NumPy**: Numerical computing with arrays
+- **Pandas**: Data manipulation and analysis
+- **Matplotlib**: Data visualization
+- **Scikit-learn**: Machine learning algorithms (Week 4+)
+:::
+
+### Why These Libraries?
+
+| Library | Purpose | Key Feature |
+|---------|---------|-------------|
+| NumPy | Fast numerical operations | Vectorized operations on arrays |
+| Pandas | Data manipulation | DataFrame structure, built-in operations |
+| Matplotlib | Visualization | Publication-quality plots |
+| Scikit-learn | ML algorithms | Consistent API, wide algorithm selection |
+
+---
+
+## NumPy: Numerical Computing
+
+### What is NumPy?
+
+::: {.callout-note}
+**NumPy** (Numerical Python) is the foundation of scientific computing in Python, providing:
+- Multi-dimensional arrays (ndarray)
+- Fast mathematical operations
+- Linear algebra functions
+- Random number generation
+:::
+
+### NumPy Arrays vs Python Lists
+
+| Feature | Python List | NumPy Array |
+|---------|------------|-------------|
+| **Speed** | Slow (interpreted) | Fast (compiled C) |
+| **Memory** | More memory | Memory efficient |
+| **Data types** | Mixed types | Homogeneous (single type) |
+| **Operations** | Element-by-element loops | Vectorized operations |
+| **Math operations** | Not built-in | Comprehensive |
+
+**Performance Example:**
+```python
+# Python list: ~100ms for 1M operations
+list_sum = sum([x**2 for x in range(1000000)])
+
+# NumPy: ~10ms for same operation (10x faster!)
+array_sum = np.sum(np.arange(1000000)**2)
+```
+
+### Key NumPy Concepts
+
+#### 1. Array Creation
+
+```python
+# From list
+arr = np.array([1, 2, 3, 4, 5])
+
+# Zeros and ones
+zeros = np.zeros((3, 4))      # 3x4 array of zeros
+ones = np.ones((2, 3))        # 2x3 array of ones
+
+# Range
+arange = np.arange(0, 10, 2)  # [0, 2, 4, 6, 8]
+linspace = np.linspace(0, 1, 5)  # 5 evenly spaced values
+
+# Random
+random = np.random.rand(3, 3)     # Uniform [0, 1)
+normal = np.random.randn(3, 3)    # Standard normal
+```
+
+#### 2. Array Shape and Dimensions
+
+::: {.callout-important}
+## Critical Concepts
+- **Shape**: Dimensions of array `(rows, columns)`
+- **ndim**: Number of dimensions
+- **size**: Total number of elements
+- **dtype**: Data type of elements
+:::
+
+```python
+arr = np.array([[1, 2, 3], [4, 5, 6]])
+arr.shape   # (2, 3) - 2 rows, 3 columns
+arr.ndim    # 2 - two dimensions
+arr.size    # 6 - total elements
+arr.dtype   # dtype('int64')
+```
+
+#### 3. Array Indexing and Slicing
+
+```python
+arr = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])
+
+# Single element
+arr[0, 1]        # 2 (row 0, column 1)
+
+# Slicing
+arr[0:2, 1:3]    # [[2, 3], [5, 6]]
+arr[:, 0]        # [1, 4, 7] (all rows, column 0)
+arr[1, :]        # [4, 5, 6] (row 1, all columns)
+
+# Boolean indexing (VERY IMPORTANT!)
+arr[arr > 5]     # [6, 7, 8, 9]
+```
+
+#### 4. Vectorized Operations
+
+::: {.callout-tip}
+**Vectorization** = Operating on entire arrays without explicit loops
+:::
+
+```python
+arr = np.array([1, 2, 3, 4, 5])
+
+# Element-wise operations
+arr + 10         # [11, 12, 13, 14, 15]
+arr * 2          # [2, 4, 6, 8, 10]
+arr ** 2         # [1, 4, 9, 16, 25]
+
+# Array operations
+arr1 + arr2      # Element-wise addition
+arr1 * arr2      # Element-wise multiplication
+np.dot(arr1, arr2)  # Dot product
+```
+
+#### 5. Essential NumPy Functions
+
+**Mathematical:**
+```python
+np.sum(arr)      # Sum of all elements
+np.mean(arr)     # Average
+np.std(arr)      # Standard deviation
+np.min(arr)      # Minimum value
+np.max(arr)      # Maximum value
+np.median(arr)   # Median value
+```
+
+**Array manipulation:**
+```python
+arr.reshape(2, 3)    # Change shape
+arr.flatten()        # Convert to 1D
+np.concatenate()     # Join arrays
+np.split()           # Split arrays
+```
+
+**Statistics:**
+```python
+np.percentile(arr, 75)  # 75th percentile
+np.corrcoef(x, y)       # Correlation coefficient
+```
+
+---
+
+## Pandas: Data Manipulation
+
+### What is Pandas?
+
+::: {.callout-note}
+**Pandas** provides high-level data structures and functions for working with structured data:
+- **Series**: 1D labeled array
+- **DataFrame**: 2D labeled table (like Excel spreadsheet)
+:::
+
+### DataFrame Structure
+
+::: {.callout-important}
+## Key Components
+- **Index**: Row labels
+- **Columns**: Column names
+- **Values**: The actual data
+:::
+
+```python
+df = pd.DataFrame({
+    'name': ['Alice', 'Bob', 'Charlie'],
+    'age': [25, 30, 35],
+    'salary': [50000, 60000, 70000]
+})
+
+# Structure
+df.index      # Row labels (0, 1, 2)
+df.columns    # Column names
+df.values     # NumPy array of values
+```
+
+### Creating DataFrames
+
+```python
+# From dictionary
+df = pd.DataFrame({'col1': [1, 2], 'col2': [3, 4]})
+
+# From lists
+df = pd.DataFrame([[1, 2], [3, 4]], columns=['A', 'B'])
+
+# From CSV
+df = pd.read_csv('data.csv')
+
+# From Excel
+df = pd.read_excel('data.xlsx')
+```
+
+### Data Inspection
+
+::: {.callout-tip}
+## First Steps (Memorize These!)
+```python
+df.head()        # First 5 rows
+df.tail()        # Last 5 rows
+df.info()        # Data types, missing values
+df.describe()    # Summary statistics
+df.shape         # (rows, columns)
+df.columns       # Column names
+df.dtypes        # Data types
+```
+:::
+
+### Selecting Data
+
+#### Column Selection
+```python
+df['name']              # Single column (Series)
+df[['name', 'age']]    # Multiple columns (DataFrame)
+```
+
+#### Row Selection
+```python
+df.loc[0]              # By label
+df.iloc[0]             # By position
+df.loc[0:2]            # Slice by label
+df.iloc[0:2]           # Slice by position
+```
+
+#### loc vs iloc
+
+::: {.callout-important}
+## Critical Difference
+- **loc**: Label-based indexing (includes end)
+- **iloc**: Integer position-based indexing (excludes end)
+:::
+
+```python
+# loc uses labels
+df.loc[0:2]      # Rows 0, 1, 2 (inclusive)
+
+# iloc uses positions
+df.iloc[0:2]     # Rows 0, 1 (exclusive of 2)
+```
+
+#### Boolean Indexing (Filtering)
+
+```python
+# Single condition
+df[df['age'] > 25]
+
+# Multiple conditions
+df[(df['age'] > 25) & (df['salary'] < 65000)]
+
+# Using isin()
+df[df['name'].isin(['Alice', 'Bob'])]
+
+# String methods
+df[df['name'].str.startswith('A')]
+```
+
+### Data Manipulation
+
+#### Adding/Removing Columns
+```python
+# Add column
+df['bonus'] = df['salary'] * 0.1
+
+# Remove column
+df.drop('bonus', axis=1, inplace=True)  # axis=1 for columns
+```
+
+#### Handling Missing Data
+
+::: {.callout-important}
+## Key Methods
+```python
+df.isnull()              # Check for missing values
+df.isnull().sum()        # Count missing per column
+df.dropna()              # Remove rows with missing values
+df.fillna(0)             # Fill missing with value
+df.fillna(df.mean())     # Fill with mean
+df['col'].fillna(method='ffill')  # Forward fill
+```
+:::
+
+#### Sorting
+```python
+df.sort_values('age')                    # Ascending
+df.sort_values('age', ascending=False)   # Descending
+df.sort_values(['age', 'salary'])        # Multiple columns
+```
+
+#### Grouping and Aggregation
+
+```python
+# Group by single column
+df.groupby('department')['salary'].mean()
+
+# Group by multiple columns
+df.groupby(['department', 'level'])['salary'].sum()
+
+# Multiple aggregations
+df.groupby('department').agg({
+    'salary': ['mean', 'min', 'max'],
+    'age': 'mean'
+})
+```
+
+#### Apply Functions
+```python
+# Apply to column
+df['age_doubled'] = df['age'].apply(lambda x: x * 2)
+
+# Apply to multiple columns
+df['full_name'] = df.apply(lambda row: f"{row['first']} {row['last']}", axis=1)
+
+# Map values
+df['category'] = df['age'].map({25: 'young', 30: 'mid', 35: 'senior'})
+```
+
+### Merging and Joining
+
+```python
+# Merge (like SQL JOIN)
+pd.merge(df1, df2, on='key_column')
+pd.merge(df1, df2, on='key', how='left')  # left, right, inner, outer
+
+# Concatenate
+pd.concat([df1, df2])                # Stack vertically
+pd.concat([df1, df2], axis=1)        # Stack horizontally
+```
+
+---
+
+## Matplotlib: Data Visualization
+
+### What is Matplotlib?
+
+::: {.callout-note}
+**Matplotlib** is Python's primary plotting library, offering:
+- Wide variety of plot types
+- Publication-quality figures
+- Extensive customization options
+:::
+
+### Basic Plot Structure
+
+```python
+import matplotlib.pyplot as plt
+
+# Create figure and axis
+fig, ax = plt.subplots()
+
+# Plot data
+ax.plot(x, y)
+
+# Customize
+ax.set_xlabel('X Label')
+ax.set_ylabel('Y Label')
+ax.set_title('Title')
+
+# Display
+plt.show()
+```
+
+### Common Plot Types
+
+#### Line Plot
+```python
+plt.plot(x, y)
+plt.plot(x, y, 'r--')  # Red dashed line
+plt.plot(x, y, marker='o')  # With markers
+```
+
+#### Scatter Plot
+```python
+plt.scatter(x, y)
+plt.scatter(x, y, c=colors, s=sizes, alpha=0.5)
+```
+
+#### Bar Plot
+```python
+plt.bar(categories, values)
+plt.barh(categories, values)  # Horizontal
+```
+
+#### Histogram
+```python
+plt.hist(data, bins=20)
+plt.hist(data, bins=20, edgecolor='black')
+```
+
+#### Box Plot
+```python
+plt.boxplot(data)
+plt.boxplot([data1, data2, data3], labels=['A', 'B', 'C'])
+```
+
+### Customization
+
+::: {.callout-tip}
+## Common Customizations
+```python
+plt.xlabel('X Label')
+plt.ylabel('Y Label')
+plt.title('Title')
+plt.legend()
+plt.grid(True)
+plt.xlim(0, 10)
+plt.ylim(0, 100)
+```
+:::
+
+### Subplots
+
+```python
+# Create 2x2 grid
+fig, axes = plt.subplots(2, 2, figsize=(10, 8))
+
+# Plot on specific subplot
+axes[0, 0].plot(x, y1)
+axes[0, 1].plot(x, y2)
+axes[1, 0].scatter(x, y3)
+axes[1, 1].hist(y4)
+
+plt.tight_layout()  # Prevent overlap
+```
+
+---
+
+## Important Code Patterns
+
+### Pattern 1: Load and Inspect Data
+```python
+# Load
+df = pd.read_csv('data.csv')
+
+# Inspect
+print(df.shape)
+print(df.head())
+print(df.info())
+print(df.describe())
+```
+
+### Pattern 2: Clean Data
+```python
+# Check missing values
+print(df.isnull().sum())
+
+# Handle missing
+df = df.dropna()  # or df.fillna()
+
+# Check duplicates
+df = df.drop_duplicates()
+```
+
+### Pattern 3: Filter and Transform
+```python
+# Filter
+filtered_df = df[df['age'] > 25]
+
+# Create new column
+df['new_col'] = df['old_col'] * 2
+
+# Group and aggregate
+summary = df.groupby('category')['value'].mean()
+```
+
+### Pattern 4: Visualize
+```python
+# Distribution
+plt.hist(df['column'], bins=30)
+plt.xlabel('Value')
+plt.ylabel('Frequency')
+plt.title('Distribution')
+plt.show()
+
+# Relationship
+plt.scatter(df['x'], df['y'])
+plt.xlabel('X')
+plt.ylabel('Y')
+plt.title('Relationship')
+plt.show()
+```
+
+---
+
+## Common Pitfalls and Misconceptions
+
+### Pitfall 1: Not Using Vectorization
+**Wrong:**
+```python
+result = []
+for x in arr:
+    result.append(x ** 2)
+```
+
+**Right:**
+```python
+result = arr ** 2  # Much faster!
+```
+
+### Pitfall 2: Confusing loc and iloc
+```python
+df.loc[0]    # First row (by label 0)
+df.iloc[0]   # First row (by position 0)
+
+# Different when index is not 0, 1, 2...
+df.loc['2020-01-01']  # Row with label '2020-01-01'
+df.iloc[0]            # Still first row by position
+```
+
+### Pitfall 3: Not Using inplace Carefully
+```python
+# Creates new DataFrame (original unchanged)
+df.dropna()
+
+# Modifies original DataFrame
+df.dropna(inplace=True)
+
+# Best practice: explicit assignment
+df = df.dropna()
+```
+
+### Pitfall 4: Forgetting axis Parameter
+```python
+df.drop('column', axis=1)   # Drop column (axis=1)
+df.drop(0, axis=0)          # Drop row (axis=0)
+```
+
+### Pitfall 5: Not Closing Plots
+```python
+# Multiple plots in notebook
+plt.figure()  # Start new figure
+plt.plot(x, y)
+plt.show()    # Display and close
+```
+
+---
+
+## Practice Questions
+
+### NumPy Questions
+
+1. **What is the output of the following code?**
+```python
+arr = np.array([[1, 2, 3], [4, 5, 6]])
+print(arr.shape)
+```
+
+::: {.callout-note collapse="true"}
+## Answer
+`(2, 3)` - 2 rows, 3 columns
+:::
+
+2. **How do you select all rows where values are greater than 5?**
+
+::: {.callout-note collapse="true"}
+## Answer
+```python
+arr[arr > 5]
+```
+Uses boolean indexing to filter array.
+:::
+
+3. **What's the difference between np.mean() and arr.mean()?**
+
+::: {.callout-note collapse="true"}
+## Answer
+- `np.mean(arr)`: Function call
+- `arr.mean()`: Method call
+Both produce same result. Method notation is more Pythonic.
+:::
+
+4. **Create a 3x3 array of random integers between 0 and 10.**
+
+::: {.callout-note collapse="true"}
+## Answer
+```python
+arr = np.random.randint(0, 11, size=(3, 3))
+# Note: upper bound is exclusive, so use 11 for max of 10
+```
+:::
+
+### Pandas Questions
+
+5. **How do you select rows where age > 30 AND salary < 60000?**
+
+::: {.callout-note collapse="true"}
+## Answer
+```python
+df[(df['age'] > 30) & (df['salary'] < 60000)]
+# Must use & (not 'and') and parentheses around each condition
+```
+:::
+
+6. **What's the difference between df['column'] and df[['column']]?**
+
+::: {.callout-note collapse="true"}
+## Answer
+- `df['column']`: Returns Series (1D)
+- `df[['column']]`: Returns DataFrame (2D)
+:::
+
+7. **How do you handle missing values in three different ways?**
+
+::: {.callout-note collapse="true"}
+## Answer
+```python
+# 1. Remove rows
+df.dropna()
+
+# 2. Fill with value
+df.fillna(0)
+
+# 3. Fill with column mean
+df.fillna(df.mean())
+```
+:::
+
+8. **Calculate the average salary by department.**
+
+::: {.callout-note collapse="true"}
+## Answer
+```python
+df.groupby('department')['salary'].mean()
+```
+:::
+
+### Matplotlib Questions
+
+9. **Create a scatter plot with custom colors and sizes.**
+
+::: {.callout-note collapse="true"}
+## Answer
+```python
+plt.scatter(x, y, c=colors, s=sizes, alpha=0.6)
+plt.xlabel('X axis')
+plt.ylabel('Y axis')
+plt.title('Scatter Plot')
+plt.colorbar()  # If using continuous colors
+plt.show()
+```
+:::
+
+10. **How do you create a 2x2 grid of subplots?**
+
+::: {.callout-note collapse="true"}
+## Answer
+```python
+fig, axes = plt.subplots(2, 2, figsize=(10, 8))
+axes[0, 0].plot(x, y1)
+axes[0, 1].plot(x, y2)
+axes[1, 0].plot(x, y3)
+axes[1, 1].plot(x, y4)
+plt.tight_layout()
+plt.show()
+```
+:::
+
+### Application Questions
+
+11. **Load a CSV file, filter for ages > 25, and calculate mean salary.**
+
+::: {.callout-note collapse="true"}
+## Answer
+```python
+df = pd.read_csv('data.csv')
+filtered_df = df[df['age'] > 25]
+mean_salary = filtered_df['salary'].mean()
+print(f"Mean salary: ${mean_salary:,.2f}")
+```
+:::
+
+12. **Find the top 5 highest paid employees.**
+
+::: {.callout-note collapse="true"}
+## Answer
+```python
+top5 = df.nlargest(5, 'salary')
+# or
+top5 = df.sort_values('salary', ascending=False).head(5)
+```
+:::
+
+---
+
+## Quick Reference Tables
+
+### NumPy Quick Reference
+
+| Operation | Code | Description |
+|-----------|------|-------------|
+| Create array | `np.array([1,2,3])` | From list |
+| Zeros | `np.zeros((3,4))` | 3x4 zeros |
+| Range | `np.arange(0,10,2)` | [0,2,4,6,8] |
+| Random | `np.random.rand(3,3)` | 3x3 uniform random |
+| Shape | `arr.shape` | Dimensions |
+| Reshape | `arr.reshape(2,3)` | Change shape |
+| Mean | `np.mean(arr)` | Average |
+| Sum | `np.sum(arr)` | Total |
+| Filter | `arr[arr > 5]` | Boolean indexing |
+
+### Pandas Quick Reference
+
+| Operation | Code | Description |
+|-----------|------|-------------|
+| Load CSV | `pd.read_csv('file.csv')` | Load data |
+| First rows | `df.head()` | Preview data |
+| Info | `df.info()` | Data types, missing |
+| Describe | `df.describe()` | Statistics |
+| Filter | `df[df['col'] > 5]` | Conditional selection |
+| Group | `df.groupby('col').mean()` | Aggregate |
+| Missing | `df.isnull().sum()` | Count missing |
+| Fill | `df.fillna(0)` | Replace missing |
+| Sort | `df.sort_values('col')` | Order by column |
+
+### Matplotlib Quick Reference
+
+| Plot Type | Code | Use Case |
+|-----------|------|----------|
+| Line | `plt.plot(x, y)` | Trends over time |
+| Scatter | `plt.scatter(x, y)` | Relationships |
+| Bar | `plt.bar(x, y)` | Comparisons |
+| Histogram | `plt.hist(data)` | Distributions |
+| Box | `plt.boxplot(data)` | Distribution summary |
+
+---
+
+## Study Tips
+
+### For Quizzes
+1. **Practice coding** - Don't just read, type code
+2. **Memorize key methods** - head(), describe(), groupby(), etc.
+3. **Understand indexing** - loc vs iloc, boolean indexing
+4. **Know data types** - Series vs DataFrame, ndarray
+5. **Practice filtering** - Boolean conditions, multiple conditions
+
+### For Practical Work
+1. **Work through notebooks** - Don't skip exercises
+2. **Create your own examples** - Best way to learn
+3. **Debug errors** - Learn from mistakes
+4. **Use documentation** - pandas.pydata.org, numpy.org
+5. **Build small projects** - Analyze real datasets
+
+### Common Exam Topics
+- Array/DataFrame creation and manipulation
+- Filtering and boolean indexing
+- Handling missing data
+- Grouping and aggregation
+- Basic visualizations
+- Reading and writing files
+
+---
+
+## Connections to Future Topics
+
+**Week 3**: Data preparation uses all these tools extensively
+**Week 4**: ML models expect NumPy arrays and Pandas DataFrames
+**Week 5+**: Every ML project starts with these fundamentals
+
+---
+
+## Pre-Assessment Checklist
+
+Before the quiz, ensure you can:
+
+- [ ] Create and manipulate NumPy arrays
+- [ ] Use vectorized operations instead of loops
+- [ ] Load data from CSV files into Pandas
+- [ ] Select data using loc, iloc, and boolean indexing
+- [ ] Handle missing values appropriately
+- [ ] Group data and calculate aggregations
+- [ ] Create basic plots (line, scatter, histogram)
+- [ ] Understand the difference between Series and DataFrame
+- [ ] Apply functions to DataFrame columns
+- [ ] Merge and concatenate DataFrames
+
+---
+
+## Additional Resources
+
+### Official Documentation
+- [NumPy Documentation](https://numpy.org/doc/)
+- [Pandas Documentation](https://pandas.pydata.org/docs/)
+- [Matplotlib Documentation](https://matplotlib.org/)
+
+### Practice Platforms
+- DataCamp courses (assigned)
+- [Kaggle Learn](https://www.kaggle.com/learn) - Free Python courses
+- [Real Python](https://realpython.com/) - Tutorials
+
+### Cheat Sheets
+- [NumPy Cheat Sheet](https://numpy.org/doc/stable/user/absolute_beginners.html)
+- [Pandas Cheat Sheet](https://pandas.pydata.org/Pandas_Cheat_Sheet.pdf)
+
+---
+
+## Final Tips for Success
+
+::: {.callout-tip}
+## Success Strategy
+1. **Type code, don't copy-paste** - Builds muscle memory
+2. **Practice daily** - Even 15 minutes helps
+3. **Debug your errors** - Learn to read error messages
+4. **Create visualizations** - Always plot your data
+5. **Start simple** - Master basics before advanced techniques
+6. **Use Stack Overflow** - But understand the solutions
+7. **Work with real data** - More engaging than toy examples
+:::
+
+Week 2 tools are the foundation of all data science work. Master these, and everything else becomes easier!

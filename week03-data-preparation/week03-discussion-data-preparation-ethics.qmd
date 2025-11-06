@@ -1,0 +1,244 @@
+---
+title: "Week 3 Discussion: Ethics in Data Preparation"
+subtitle: "Bias, Fairness, and Responsibility in ML"
+format: html
+---
+
+## Discussion Overview
+
+This week, we explore the ethical implications of data preparation decisions. Every choice we make - from handling missing data to engineering features - can introduce or amplify bias, affecting fairness and outcomes.
+
+::: {.callout-note}
+## Discussion Guidelines
+
+**Participation Requirements:**
+
+- Initial post due by Wednesday 11:59 PM
+- Respond to at least 2 classmates by Sunday 11:59 PM
+- Posts should be substantive (250-300 words minimum)
+- Include specific examples and ethical considerations
+:::
+
+## Part 1: Bias in Data Preparation (Required)
+
+Consider how data preparation decisions can introduce or amplify bias:
+
+### Scenario Analysis
+
+Choose ONE of these scenarios and analyze the ethical implications:
+
+**Scenario A: Missing Income Data**
+You're building a credit scoring model. High-income individuals are less likely to report income (it's missing not at random). You decide to impute missing income with the median income.
+
+**Scenario B: Outlier Removal in Healthcare**
+Building a model to predict hospital readmission risk. You remove patients with "extreme" lengths of stay as outliers. These patients tend to be sicker and from underserved communities.
+
+**Scenario C: Feature Engineering for Hiring**
+Creating features for a resume screening system. You engineer "years_since_degree" and "prestigious_university" features based on school rankings.
+
+### Your Analysis Should Address:
+
+1. **The Decision:** What data preparation choice was made?
+2. **Potential Bias:** How might this introduce or amplify bias?
+3. **Affected Groups:** Who might be unfairly impacted?
+4. **Alternative Approaches:** What could be done differently?
+5. **Trade-offs:** What are the implications of each approach?
+
+## Part 2: Real-World Case Study (Required)
+
+Research and share a real example where data preparation contributed to biased outcomes:
+
+### Case Study Components:
+
+1. **The Context:** What was the application? (hiring, lending, criminal justice, healthcare, etc.)
+2. **The Data Issue:** What went wrong in data preparation?
+3. **The Impact:** Who was harmed? How?
+4. **The Response:** How was it discovered and addressed?
+5. **Lessons Learned:** What should we learn from this case?
+
+### Example Sources:
+
+- Amazon's biased hiring AI
+- COMPAS recidivism prediction
+- Apple Card credit limits controversy
+- Healthcare algorithms favoring certain demographics
+- Facial recognition accuracy disparities
+
+## Part 3: Your Practice and Principles (Required)
+
+Reflect on your own approach to ethical data preparation:
+
+### Ethical Framework
+
+1. **Awareness:** What specific risks are you now more aware of after this week's materials?
+
+2. **Checklist:** Create a personal "ethics checklist" for data preparation with at least 5 items you'll review before preprocessing data.
+
+3. **Difficult Decisions:** Describe a situation where ethical considerations might conflict with model performance. How would you navigate this?
+
+4. **Accountability:** Who should be responsible for ensuring ethical data preparation in organizations? Data scientists? Managers? Everyone?
+
+## Part 4: Respond to Classmates (Required)
+
+::: {.callout-important}
+## Response Requirements
+
+Respond substantively to **at least 2 classmates** by:
+
+- Sharing additional perspectives on their scenario
+- Providing examples that support or challenge their analysis
+- Asking thought-provoking questions
+- Suggesting additional safeguards or approaches
+:::
+
+## Discussion Prompts (Optional)
+
+### Prompt 1: The Perfect Data Myth
+Is "perfectly clean" data possible? Or does every data preparation decision involve trade-offs? How do we navigate this reality?
+
+### Prompt 2: Transparency vs. Performance
+Should we always choose interpretable methods over more complex ones, even if performance suffers? Where do you draw the line?
+
+### Prompt 3: Regulation and Standards
+Should data preparation practices be regulated? What standards or guidelines would be helpful?
+
+### Prompt 4: Organizational Culture
+How can organizations build a culture that prioritizes ethical data practices? What role do individual practitioners play?
+
+## Grading Criteria
+
+### Initial Post (10 points)
+
+- **Completeness:** All parts addressed (3 points)
+- **Depth:** Thoughtful analysis with specific examples (3 points)
+- **Research:** Evidence of research/reflection (2 points)
+- **Ethical Reasoning:** Clear ethical framework (2 points)
+
+### Responses to Classmates (10 points)
+
+- **Engagement:** Substantive, thought-provoking responses (5 points)
+- **Perspective:** Adds new insights or perspectives (3 points)
+- **Respect:** Professional, respectful discourse (2 points)
+
+## Example Discussion Post
+
+::: {.callout-note collapse="true"}
+## Click to see an example post
+
+### Post by Alex Rodriguez
+
+**Scenario Analysis: Healthcare Outlier Removal**
+
+I chose Scenario B about removing outlier patients in a hospital readmission model. This decision is deeply problematic for several reasons.
+
+**The Bias Introduced:**
+By removing patients with extreme lengths of stay, we're essentially telling the model that complex, severe cases don't exist or don't matter. These "outliers" are often the sickest patients who need the most attention. If they disproportionately come from underserved communities (due to delayed care, comorbidities from social determinants of health, etc.), we're building a model that works poorly for the most vulnerable populations.
+
+**Affected Groups:**
+- Low-income patients who delay seeking care until conditions are severe
+- Uninsured/underinsured patients
+- Patients with multiple chronic conditions
+- Communities with limited healthcare access
+
+**Alternative Approaches:**
+1. Use robust scaling methods that are less sensitive to outliers
+2. Investigate WHY these outliers exist - they may contain crucial information
+3. Build separate models for different patient complexity levels
+4. Use tree-based algorithms that handle outliers naturally
+5. Include socioeconomic features to account for healthcare access disparities
+
+**Trade-offs:**
+Keeping outliers might reduce our overall model accuracy on "typical" patients, but removing them creates a model that fails exactly when it's needed most. This is a case where optimizing for average performance harms the most vulnerable.
+
+**Real-World Case Study: Healthcare Algorithm Bias**
+
+I researched the 2019 study published in Science about a widely-used healthcare algorithm that exhibited racial bias. The algorithm used healthcare costs as a proxy for health needs to identify patients for high-risk care management programs.
+
+**The Data Issue:**
+The fundamental problem was in feature selection and understanding what the data represented. The algorithm used historical healthcare spending to predict who needed additional care. But Black patients had systematically lower healthcare spending than White patients with the same conditions due to systemic barriers to accessing care.
+
+**The Impact:**
+Black patients were systematically assigned lower risk scores than equally sick White patients. At any given risk score, Black patients were considerably sicker than White patients. The researchers estimated that this bias reduced the number of Black patients identified for additional help by more than half.
+
+**The Response:**
+Discovered through academic research, not internal auditing. After publication, the algorithm vendor worked with researchers to develop less biased versions using direct health measures rather than cost proxies.
+
+**Lessons Learned:**
+1. Proxies can encode existing inequities
+2. "Objective" historical data often reflects biased systems
+3. Need diverse teams to spot potential issues
+4. Regular bias audits are essential
+5. Domain expertise crucial for understanding data meaning
+
+**My Ethical Framework**
+
+**Awareness:**
+This week made me particularly aware of:
+- How missing data can reflect systemic inequities
+- The dangers of removing "inconvenient" data points
+- How feature engineering can bake in historical discrimination
+- The importance of understanding the data generation process
+
+**My Ethics Checklist:**
+1. ☐ Understand WHY data is missing before imputing
+2. ☐ Investigate whether "outliers" represent vulnerable populations
+3. ☐ Check if features encode protected characteristics indirectly
+4. ☐ Assess whether historical data reflects biased systems
+5. ☐ Consider impact on different demographic groups
+6. ☐ Document all preprocessing decisions and rationale
+7. ☐ Validate model performance across all groups
+
+**Difficult Decisions:**
+A tough situation: You're building a fraud detection model. Including certain demographic features (indirectly, through proxies) would significantly improve accuracy, catching more fraud. But it might also disproportionately flag legitimate transactions from certain groups.
+
+I would:
+1. Quantify the trade-off: How much accuracy gain vs. disparate impact?
+2. Explore if the performance gain comes from legitimate patterns or reflects bias
+3. Consider whether the harm of false positives outweighs benefit of catching fraud
+4. Look for alternative features that provide information without bias
+5. Implement monitoring and human review for flagged transactions
+6. Be transparent with stakeholders about the trade-offs
+
+**Accountability:**
+I believe it requires shared responsibility:
+- **Data Scientists:** Must understand ethical implications, raise concerns, implement safeguards
+- **Managers:** Must create space for ethical considerations, not just optimize metrics
+- **Organizations:** Must establish ethics review processes and provide resources
+- **Regulators:** May need to establish standards and audit practices
+- **Everyone:** Should ask "who might be harmed?" at every stage
+
+Ultimately, we can't outsource ethics to any single role. It must be embedded in organizational culture.
+:::
+
+## Key Ethical Principles
+
+::: {.callout-tip}
+## Remember
+
+**Fairness:**
+- Decisions should not systematically disadvantage groups
+- Consider multiple definitions of fairness
+
+**Transparency:**
+- Document preprocessing decisions
+- Be clear about limitations
+
+**Accountability:**
+- Take responsibility for choices
+- Implement monitoring and auditing
+
+**Beneficence:**
+- Consider who benefits and who might be harmed
+- Strive to maximize benefit while minimizing harm
+:::
+
+## Additional Resources
+
+- [Fairness and Machine Learning Book](https://fairmlbook.org/) (free online)
+- [Google's ML Fairness Guidelines](https://developers.google.com/machine-learning/fairness-overview)
+- [AI Now Institute Reports](https://ainowinstitute.org/)
+- ["Weapons of Math Destruction" by Cathy O'Neil](https://weaponsofmathdestructionbook.com/)
+
+## Questions?
+
+This is a complex topic. Don't hesitate to ask questions or share uncertainties in your posts. Some of the best discussions come from grappling with difficult questions together.

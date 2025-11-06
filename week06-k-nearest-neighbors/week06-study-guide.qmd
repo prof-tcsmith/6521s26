@@ -1,0 +1,1719 @@
+---
+title: "Week 6 Study Guide: K-Nearest Neighbors (KNN)"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: false
+    theme: cosmo
+---
+
+# Week 6: K-Nearest Neighbors Study Guide
+
+## Overview
+
+This week covers **K-Nearest Neighbors (KNN)**, a distance-based machine learning algorithm for both classification and regression. You learned about feature scaling, choosing optimal K values, distance metrics, and applying KNN to business problems like customer churn prediction.
+
+---
+
+## Learning Objectives Recap
+
+By the end of this week, you should be able to:
+
+1. Understand the intuition behind K-Nearest Neighbors algorithm
+2. Explain why feature scaling is critical for distance-based algorithms
+3. Use the elbow method to find optimal K
+4. Apply KNN for both classification and regression problems
+5. Understand the curse of dimensionality and its implications
+6. Compare different distance metrics (Euclidean, Manhattan, Cosine)
+7. Evaluate KNN models using appropriate metrics
+8. Calculate business ROI from KNN predictions
+9. Recognize overfitting and underfitting in KNN models
+
+---
+
+## Key Concepts & Definitions
+
+### The Core KNN Intuition
+
+::: {.callout-note}
+## "You Are the Company You Keep"
+
+KNN is based on a simple principle: **similar things are near each other**.
+
+**How it works:**
+1. Find the K nearest training examples to your test point
+2. **Classification**: Let them vote (majority wins)
+3. **Regression**: Average their values
+
+**Real-world analogy:** When pricing a house, look at the K most similar houses recently sold in the same neighborhood.
+:::
+
+### The K Parameter
+
+| K Value | Behavior | When to Use | Pros | Cons |
+|---------|----------|-------------|------|------|
+| **K=1** | Uses only closest neighbor | Never in production! | Captures all patterns | Extremely sensitive to noise/outliers |
+| **Small K (3-7)** | Flexible boundaries | Complex patterns, low noise | Captures local patterns | Can overfit |
+| **Medium K (9-15)** | Balanced | Most problems | Good generalization | Balance |
+| **Large K (>30)** | Smooth boundaries | High noise, simple patterns | Robust to noise | Can underfit |
+
+::: {.callout-important}
+## Golden Rules for Choosing K
+
+1. **Always use odd K** for binary classification (avoids ties)
+2. **K should be < √n** where n = number of training samples
+3. **Use cross-validation** to find optimal K empirically
+4. **Default to K=5 or K=7** for quick prototyping
+:::
+
+### Feature Scaling - Absolutely Critical!
+
+::: {.callout-warning}
+## Why Scaling Matters for KNN
+
+**Problem:** KNN uses distances, and features with large scales dominate!
+
+**Example:**
+- Feature 1: Income ($20,000 - $200,000)
+- Feature 2: Age (18 - 75)
+
+Without scaling, a $1,000 income difference matters more than 57 years of age!
+
+**Solution:** StandardScaler transforms all features to mean=0, std=1
+
+```python
+from sklearn.preprocessing import StandardScaler
+
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)  # Only transform!
+```
+
+**Critical:** Fit scaler on training data only!
+:::
+
+### Distance Metrics
+
+**Euclidean Distance (L2)** - Most Common
+$$d = \sqrt{(x_1-x_2)^2 + (y_1-y_2)^2 + ... + (x_n-y_n)^2}$$
+
+- "Straight line" distance
+- Use when: Features represent continuous measurements
+- Sensitive to outliers (squares differences)
+
+**Manhattan Distance (L1)** - "City Block"
+$$d = |x_1-x_2| + |y_1-y_2| + ... + |x_n-y_n|$$
+
+- Sum of absolute differences
+- Use when: Movement restricted to axes, discrete features
+- More robust to outliers
+
+**Cosine Distance**
+$$d = 1 - \frac{\text{A} \cdot \text{B}}{||\text{A}|| \times ||\text{B}||}$$
+
+- Measures angle between vectors
+- Use when: Direction matters more than magnitude (text data, recommender systems)
+
+### Bias-Variance Tradeoff in KNN
+
+| K Value | Bias | Variance | Training Accuracy | Test Accuracy |
+|---------|------|----------|------------------|---------------|
+| **K=1** | Low (flexible) | High | Perfect (100%) | Poor (overfits) |
+| **Optimal K** | Balanced | Balanced | Good | Best |
+| **Large K** | High (rigid) | Low | Lower | Poor (underfits) |
+
+::: {.callout-note}
+## The Goldilocks Principle
+
+- **Too small K**: Overfitting - memorizes noise
+- **Too large K**: Underfitting - too general
+- **Just right K**: Captures patterns, ignores noise
+:::
+
+### The Curse of Dimensionality
+
+::: {.callout-warning}
+## High Dimensions Break KNN!
+
+**The Problem:** In high dimensions (many features), all points become approximately equidistant.
+
+**What happens:**
+- At 100+ dimensions: "Nearest" neighbor is almost as far as "farthest" neighbor
+- Distance loses meaning
+- KNN performance degrades
+
+**Solutions:**
+1. **Feature selection**: Keep only important features
+2. **Dimensionality reduction**: PCA, t-SNE
+3. **Domain knowledge**: Focus on truly relevant features
+4. **Alternative algorithms**: Tree-based methods handle high dimensions better
+
+**Rule of thumb:** KNN works best with < 20-30 features
+:::
+
+---
+
+## Important Formulas & Algorithms
+
+### Complete KNN Classification Pipeline
+
+```python
+import numpy as np
+import pandas as pd
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import classification_report, confusion_matrix
+
+# 1. Load and prepare data
+df = pd.read_csv('data.csv')
+X = df.drop('target', axis=1)
+y = df['target']
+
+# 2. Split data
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+# 3. Scale features (CRITICAL!)
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+# 4. Train KNN
+knn = KNeighborsClassifier(n_neighbors=5)
+knn.fit(X_train_scaled, y_train)
+
+# 5. Predict and evaluate
+y_pred = knn.predict(X_test_scaled)
+print(classification_report(y_test, y_pred))
+print(confusion_matrix(y_test, y_pred))
+```
+
+### Finding Optimal K (Elbow Method)
+
+```python
+# Test different K values
+k_range = range(1, 31)
+train_scores = []
+test_scores = []
+
+for k in k_range:
+    knn = KNeighborsClassifier(n_neighbors=k)
+    knn.fit(X_train_scaled, y_train)
+
+    train_scores.append(knn.score(X_train_scaled, y_train))
+    test_scores.append(knn.score(X_test_scaled, y_test))
+
+# Plot results
+import matplotlib.pyplot as plt
+
+plt.figure(figsize=(10, 6))
+plt.plot(k_range, train_scores, label='Training Accuracy', marker='o')
+plt.plot(k_range, test_scores, label='Test Accuracy', marker='s')
+plt.xlabel('K (Number of Neighbors)')
+plt.ylabel('Accuracy')
+plt.title('Elbow Method for Optimal K')
+plt.legend()
+plt.grid(True)
+plt.show()
+
+# Find optimal K
+optimal_k = k_range[np.argmax(test_scores)]
+print(f"Optimal K: {optimal_k}")
+```
+
+### KNN for Regression
+
+```python
+from sklearn.neighbors import KNeighborsRegressor
+from sklearn.metrics import mean_squared_error, r2_score
+
+# Train regressor
+knn_reg = KNeighborsRegressor(n_neighbors=5)
+knn_reg.fit(X_train_scaled, y_train)
+
+# Predict
+y_pred = knn_reg.predict(X_test_scaled)
+
+# Evaluate
+mse = mean_squared_error(y_test, y_pred)
+r2 = r2_score(y_test, y_pred)
+print(f"MSE: {mse:.2f}, R²: {r2:.3f}")
+```
+
+### Weighted KNN (Distance-Based Voting)
+
+```python
+# Give closer neighbors more influence
+knn_weighted = KNeighborsClassifier(
+    n_neighbors=10,
+    weights='distance'  # Closer neighbors have higher weight
+)
+knn_weighted.fit(X_train_scaled, y_train)
+```
+
+---
+
+## Common Pitfalls & Misconceptions
+
+::: {.callout-warning}
+## Pitfall #1: Forgetting to Scale Features
+
+**Wrong:**
+```python
+knn = KNeighborsClassifier(n_neighbors=5)
+knn.fit(X_train, y_train)  # No scaling!
+```
+
+**Why it's wrong:** Features with large ranges dominate distance calculations
+
+**Right:**
+```python
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+knn = KNeighborsClassifier(n_neighbors=5)
+knn.fit(X_train_scaled, y_train)
+```
+:::
+
+::: {.callout-warning}
+## Pitfall #2: Using K=1 in Production
+
+**Problem:** K=1 is extremely sensitive to noise and outliers
+
+**Example:** A single mislabeled training example can corrupt predictions for nearby test points
+
+**Solution:** Always use K ≥ 3, preferably odd numbers
+:::
+
+::: {.callout-warning}
+## Pitfall #3: Not Using Stratification
+
+**Problem:** For imbalanced classes, random split may not preserve class distribution
+
+**Wrong:**
+```python
+X_train, X_test = train_test_split(X, y, test_size=0.2)
+```
+
+**Right:**
+```python
+X_train, X_test = train_test_split(
+    X, y, test_size=0.2, stratify=y  # Preserves class balance
+)
+```
+:::
+
+::: {.callout-warning}
+## Pitfall #4: Ignoring Computational Cost
+
+**Problem:** KNN is **lazy** - doesn't learn during training, computes at prediction time
+
+**Implications:**
+- Training is instant (no learning!)
+- Prediction is slow (calculates distance to ALL training points)
+- Memory intensive (stores entire training set)
+
+**Solution:**
+- For large datasets (>100K samples), consider alternatives
+- Use approximate nearest neighbors libraries (Annoy, FAISS)
+- Pre-process and reduce dimensionality
+:::
+
+::: {.callout-warning}
+## Pitfall #5: Using KNN with High-Dimensional Data
+
+**Problem:** KNN fails when features > 30-50
+
+**Why:** Curse of dimensionality - distances become meaningless
+
+**Solution:**
+- Feature selection (keep most important features)
+- PCA or other dimensionality reduction
+- Use tree-based models instead (Random Forest, XGBoost)
+:::
+
+---
+
+## Quick Reference Tables
+
+### KNN Hyperparameters
+
+| Parameter | Values | Effect | When to Tune |
+|-----------|--------|--------|-------------|
+| `n_neighbors` | 1-50 | Number of neighbors to consider | Always |
+| `weights` | 'uniform', 'distance' | How to weight neighbors | If boundaries are complex |
+| `metric` | 'euclidean', 'manhattan', 'cosine' | Distance measure | Depends on data type |
+| `algorithm` | 'auto', 'ball_tree', 'kd_tree', 'brute' | Search optimization | Large datasets |
+
+### When to Use KNN
+
+| Use KNN When | Avoid KNN When |
+|--------------|----------------|
+| ✅ Small-medium datasets (<10K samples) | ❌ Very large datasets (>100K) |
+| ✅ Low dimensionality (<20 features) | ❌ High dimensionality (>50 features) |
+| ✅ Non-linear decision boundaries | ❌ Need fast predictions |
+| ✅ Local patterns matter | ❌ Data has lots of noise |
+| ✅ Want simple, interpretable model | ❌ Features are highly correlated |
+
+### Distance Metric Comparison
+
+| Metric | Formula | Best For | Sensitivity to Outliers |
+|--------|---------|----------|----------------------|
+| Euclidean | √(Σ(xi-yi)²) | Continuous features, physical distance | High |
+| Manhattan | Σ\|xi-yi\| | Discrete features, grid movement | Medium |
+| Cosine | 1 - cos(θ) | Text data, when magnitude doesn't matter | Low |
+| Chebyshev | max(\|xi-yi\|) | When max difference matters | Very High |
+
+---
+
+## Practice Questions
+
+### Question 1: Optimal K Selection
+You run the elbow method and get these results:
+
+| K | Training Accuracy | Test Accuracy |
+|---|------------------|---------------|
+| 1 | 1.00 | 0.72 |
+| 3 | 0.94 | 0.85 |
+| 5 | 0.89 | 0.88 |
+| 7 | 0.86 | 0.87 |
+| 11 | 0.82 | 0.85 |
+| 21 | 0.78 | 0.79 |
+
+Which K should you choose and why?
+
+<details>
+<summary>Click to see answer</summary>
+
+**Answer: K=5**
+
+**Analysis:**
+
+**K=1:**
+- Perfect training accuracy (1.00) but poor test (0.72)
+- **Severe overfitting** - memorizing training data
+- Gap of 28% between train and test
+- Never use in production!
+
+**K=3:**
+- Good improvement over K=1
+- Still some overfitting (94% vs 85%)
+- Gap of 9%
+
+**K=5:** ⭐ **BEST CHOICE**
+- **Highest test accuracy** (0.88)
+- Reasonable training accuracy (0.89)
+- Small gap of 1% (excellent generalization!)
+- Sweet spot between bias and variance
+
+**K=7:**
+- Slightly lower test accuracy (0.87) than K=5
+- Good generalization (1% gap)
+- Acceptable alternative
+
+**K=11 and K=21:**
+- Test accuracy declining
+- Starting to underfit (model too simple)
+
+**Key Insight:** Don't just pick highest training accuracy! Choose the K with:
+1. Highest **test** accuracy
+2. Smallest gap between train and test
+3. Good balance of both
+
+The "elbow" is where test accuracy peaks before declining - that's K=5!
+</details>
+
+---
+
+### Question 2: Feature Scaling Impact
+You have a customer dataset:
+- Age: 20-70 (range: 50)
+- Income: $20,000-$200,000 (range: 180,000)
+- Number of purchases: 0-10 (range: 10)
+
+Explain what happens to KNN if you don't scale features.
+
+<details>
+<summary>Click to see answer</summary>
+
+**Without Scaling: Income Dominates Everything!**
+
+**Example Distance Calculation:**
+
+Customer A: Age=30, Income=$50,000, Purchases=5
+Customer B: Age=35, Income=$51,000, Purchases=3
+
+**Euclidean distance (unscaled):**
+$$d = \sqrt{(30-35)^2 + (50000-51000)^2 + (5-3)^2}$$
+$$d = \sqrt{25 + 1,000,000 + 4}$$
+$$d = \sqrt{1,000,029} ≈ 1,000.01$$
+
+**Key Observation:** The income difference ($1,000) contributes 1,000,000 to the distance, while:
+- Age difference (5 years) contributes only 25
+- Purchase difference (2 purchases) contributes only 4
+
+**Impact:** Income completely dominates! Age and purchases are essentially ignored.
+
+---
+
+**After Scaling (StandardScaler):**
+
+All features transformed to mean=0, std=1
+
+Example scaled values:
+- Age: 30 → -0.5, 35 → 0.0
+- Income: $50,000 → -0.4, $51,000 → -0.3
+- Purchases: 5 → 0.5, 3 → -0.5
+
+**Scaled distance:**
+$$d = \sqrt{(-0.5-0.0)^2 + (-0.4-(-0.3))^2 + (0.5-(-0.5))^2}$$
+$$d = \sqrt{0.25 + 0.01 + 1.0}$$
+$$d = \sqrt{1.26} ≈ 1.12$$
+
+**Result:** All features now contribute proportionally!
+
+---
+
+**Business Impact Without Scaling:**
+- Model only considers income
+- Age and purchase history ignored
+- Poor predictions for customers with similar income but different profiles
+- **Accuracy drops dramatically!**
+
+**Solution:** Always use StandardScaler before KNN!
+
+```python
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+```
+</details>
+
+---
+
+### Question 3: Classification vs Regression
+Explain how KNN works differently for classification and regression. Give a specific example.
+
+<details>
+<summary>Click to see answer</summary>
+
+**KNN Classification (Voting):**
+
+**Goal:** Predict a category/class
+
+**Process:**
+1. Find K nearest neighbors
+2. Each neighbor votes for its class
+3. **Majority class wins**
+
+**Example:** Predicting if customer will churn (Yes/No) with K=5
+
+Test customer finds 5 nearest neighbors with these labels:
+- Neighbor 1: Churn = Yes
+- Neighbor 2: Churn = Yes
+- Neighbor 3: Churn = No
+- Neighbor 4: Churn = Yes
+- Neighbor 5: Churn = No
+
+**Vote count:** Yes=3, No=2
+**Prediction:** Churn = Yes (majority)
+
+**Code:**
+```python
+knn_clf = KNeighborsClassifier(n_neighbors=5)
+knn_clf.fit(X_train, y_train)
+prediction = knn_clf.predict(X_test)  # Returns class labels
+```
+
+---
+
+**KNN Regression (Averaging):**
+
+**Goal:** Predict a continuous value
+
+**Process:**
+1. Find K nearest neighbors
+2. **Average** their target values
+3. Return the average
+
+**Example:** Predicting house price with K=5
+
+Test house finds 5 nearest similar houses with these prices:
+- Neighbor 1: $250,000
+- Neighbor 2: $275,000
+- Neighbor 3: $260,000
+- Neighbor 4: $245,000
+- Neighbor 5: $270,000
+
+**Average:** ($250K + $275K + $260K + $245K + $270K) / 5 = $260,000
+**Prediction:** House price = $260,000
+
+**Code:**
+```python
+knn_reg = KNeighborsRegressor(n_neighbors=5)
+knn_reg.fit(X_train, y_train)
+prediction = knn_reg.predict(X_test)  # Returns continuous values
+```
+
+---
+
+**Key Differences:**
+
+| Aspect | Classification | Regression |
+|--------|---------------|------------|
+| Output | Discrete class label | Continuous number |
+| Combination | Voting (mode) | Averaging (mean) |
+| Metric | Accuracy, Precision, Recall | MSE, RMSE, R² |
+| Example | Spam/Not Spam | House price |
+
+**Important:** Both use the same distance calculation - only the **output combination** differs!
+</details>
+
+---
+
+### Question 4: Weighted vs Uniform KNN
+When would you use weighted KNN (`weights='distance'`) instead of uniform KNN?
+
+<details>
+<summary>Click to see answer</summary>
+
+**Uniform KNN (Default):**
+
+All K neighbors have **equal vote**, regardless of distance.
+
+**Example with K=5:**
+```
+Test point is at (0, 0)
+
+Neighbor 1: distance=0.1, class=A (very close)
+Neighbor 2: distance=0.2, class=A (very close)
+Neighbor 3: distance=0.3, class=A (close)
+Neighbor 4: distance=5.0, class=B (far!)
+Neighbor 5: distance=6.0, class=B (very far!)
+```
+
+**Uniform voting:** Each gets 1 vote
+- Class A: 3 votes
+- Class B: 2 votes
+- **Prediction: A**
+
+---
+
+**Weighted KNN (`weights='distance'`):**
+
+Closer neighbors have **stronger influence** (inversely proportional to distance).
+
+**Same example with distance weighting:**
+```
+Neighbor 1: weight = 1/0.1 = 10.0, class=A
+Neighbor 2: weight = 1/0.2 = 5.0, class=A
+Neighbor 3: weight = 1/0.3 = 3.3, class=A
+Neighbor 4: weight = 1/5.0 = 0.2, class=B
+Neighbor 5: weight = 1/6.0 = 0.17, class=B
+```
+
+**Weighted voting:**
+- Class A: 10.0 + 5.0 + 3.3 = 18.3 weighted votes
+- Class B: 0.2 + 0.17 = 0.37 weighted votes
+- **Prediction: A** (much more confident!)
+
+---
+
+**When to Use Weighted KNN:**
+
+✅ **Use `weights='distance'` when:**
+
+1. **Large K values:** When using K > 10, distant neighbors shouldn't have equal say
+2. **Non-uniform density:** Some regions have more training points than others
+3. **Clear local patterns:** Closer neighbors are more representative
+4. **Outliers present:** Reduces impact of distant outliers
+
+**Example:** Customer churn with K=15
+- Use weighted to ensure nearby customers (similar profiles) matter more
+- Distant customers in K=15 get less influence
+
+✅ **Use `weights='uniform'` (default) when:**
+
+1. **Small K values:** With K=3-7, all neighbors are relatively close anyway
+2. **Uniform density:** Training points evenly distributed
+3. **Simple problems:** Less complexity, easier to interpret
+4. **Want democratic voting:** All neighbors truly matter equally
+
+---
+
+**Code Comparison:**
+
+```python
+# Uniform (all neighbors equal)
+knn_uniform = KNeighborsClassifier(n_neighbors=10, weights='uniform')
+
+# Distance-weighted (closer neighbors matter more)
+knn_weighted = KNeighborsClassifier(n_neighbors=10, weights='distance')
+```
+
+**Pro Tip:** Try both and compare on validation set! Weighted often performs better with larger K values.
+</details>
+
+---
+
+### Question 5: Curse of Dimensionality
+You have a customer dataset with 100 features. Why might KNN perform poorly, and what can you do?
+
+<details>
+<summary>Click to see answer</summary>
+
+**The Curse of Dimensionality Problem:**
+
+**What Happens in High Dimensions:**
+
+Imagine points in different dimensional spaces:
+
+**2D (Age, Income):**
+- Nearest neighbor: distance = 1.5
+- Farthest neighbor: distance = 10.0
+- Ratio: 1.5 / 10.0 = 0.15
+
+**100D (100 features):**
+- Nearest neighbor: distance = 9.8
+- Farthest neighbor: distance = 10.2
+- Ratio: 9.8 / 10.2 = 0.96
+
+**Key Insight:** In 100D, the "nearest" neighbor is almost as far as the "farthest" neighbor!
+
+---
+
+**Why This Breaks KNN:**
+
+1. **Distance loses meaning:** All points are approximately equidistant
+2. **No true "neighbors":** The concept of "nearby" becomes meaningless
+3. **Volume concentration:** Most of the volume in high dimensions is near the surface
+4. **Need exponentially more data:** To maintain density, need data points exponentially with dimensions
+
+**Mathematical Proof:**
+- In 1D: Need ~10 points per unit
+- In 10D: Need 10^10 points (10 billion!)
+- In 100D: Need 10^100 points (more than atoms in universe!)
+
+---
+
+**Solutions:**
+
+**1. Feature Selection - Remove Unimportant Features**
+
+```python
+from sklearn.feature_selection import SelectKBest, f_classif
+
+# Keep only top 15 features
+selector = SelectKBest(f_classif, k=15)
+X_train_reduced = selector.fit_transform(X_train, y_train)
+X_test_reduced = selector.transform(X_test)
+```
+
+**2. Dimensionality Reduction - PCA**
+
+```python
+from sklearn.decomposition import PCA
+
+# Reduce to 20 principal components
+pca = PCA(n_components=20)
+X_train_pca = pca.fit_transform(X_train_scaled)
+X_test_pca = pca.transform(X_test_scaled)
+
+print(f"Variance explained: {pca.explained_variance_ratio_.sum():.2%}")
+```
+
+**3. Domain Knowledge - Choose Important Features**
+
+Instead of using all 100 features:
+```python
+# Select features based on business knowledge
+important_features = [
+    'total_spend', 'account_age', 'support_calls',
+    'satisfaction_score', 'contract_length'
+]
+X_important = df[important_features]
+```
+
+**4. Use Different Algorithm**
+
+If you need all 100 features:
+```python
+# Tree-based methods handle high dimensions better
+from sklearn.ensemble import RandomForestClassifier
+
+rf = RandomForestClassifier(n_estimators=100, random_state=42)
+rf.fit(X_train, y_train)  # Can handle 100 features!
+```
+
+---
+
+**Practical Guidelines:**
+
+| Features | KNN Performance | Recommendation |
+|----------|----------------|----------------|
+| < 10 | Excellent | Use KNN |
+| 10-20 | Good | Use KNN with careful tuning |
+| 20-50 | Questionable | Consider dimensionality reduction |
+| > 50 | Poor | Use tree-based methods or reduce dimensions |
+
+**Best Practice:**
+1. Start with feature selection
+2. If still too many features, apply PCA
+3. If still struggling, consider Random Forest or XGBoost instead
+4. Always compare multiple approaches!
+</details>
+
+---
+
+### Question 6: Distance Metrics
+You're building a movie recommender system using user ratings. Should you use Euclidean or Cosine distance?
+
+<details>
+<summary>Click to see answer</summary>
+
+**Answer: Use Cosine Distance**
+
+**Why?**
+
+**The Problem with Euclidean Distance:**
+
+Consider two users rating movies (scale 1-5):
+
+```
+         Movie1  Movie2  Movie3  Movie4
+User A:    5       4       5       4
+User B:    4       3       4       3
+User C:    1       1       2       1
+```
+
+**Euclidean distances:**
+- A to B: √[(5-4)² + (4-3)² + (5-4)² + (4-3)²] = √4 = 2.0
+- A to C: √[(5-1)² + (4-1)² + (5-2)² + (4-1)²] = √50 = 7.1
+
+**Observation:** Users A and B have similar **tastes** (both like the same movies) but different **scales** (A rates higher).
+
+---
+
+**The Power of Cosine Distance:**
+
+Cosine measures the **angle** between vectors, ignoring magnitude.
+
+**Cosine similarity:**
+- A to B: cos(θ) = 0.998 (angle ≈ 3°) → **Very similar!**
+- A to C: cos(θ) = 0.89 (angle ≈ 27°) → Less similar
+
+**Key Insight:** Cosine correctly identifies that A and B have similar preferences!
+
+---
+
+**When to Use Each Metric:**
+
+**Use Cosine Distance:**
+✅ Recommender systems (user preferences)
+✅ Text analysis (document similarity)
+✅ When **direction matters more than magnitude**
+✅ When users/items have different scales
+
+**Example Applications:**
+- Movie ratings (some users rate generously, others harshly)
+- Product reviews (what matters is which products they like, not absolute ratings)
+- Text documents (common words vs rare words)
+
+**Use Euclidean Distance:**
+✅ Physical measurements (height, weight)
+✅ Geographic data (latitude, longitude)
+✅ When **absolute differences matter**
+✅ When scale is meaningful
+
+**Example Applications:**
+- House prices (actual dollar amounts matter)
+- Medical measurements (blood pressure, temperature)
+- Sensor data (temperature, pressure)
+
+---
+
+**Code Implementation:**
+
+```python
+# Euclidean (default)
+knn_euclidean = KNeighborsClassifier(
+    n_neighbors=5,
+    metric='euclidean'
+)
+
+# Cosine
+knn_cosine = KNeighborsClassifier(
+    n_neighbors=5,
+    metric='cosine'
+)
+
+# Manhattan
+knn_manhattan = KNeighborsClassifier(
+    n_neighbors=5,
+    metric='manhattan'
+)
+```
+
+**Pro Tip:** Try multiple metrics and compare! What works best depends on your data.
+</details>
+
+---
+
+### Question 7: Business ROI Calculation
+A telecom company uses KNN to predict customer churn. The model has:
+- Test set: 5,000 customers
+- Actual churners: 1,500 (30% churn rate)
+- Model precision: 0.60
+- Model recall: 0.80
+
+Retention program cost: $50 per customer
+Revenue loss from churn: $400 per customer
+
+Calculate the ROI of using this model.
+
+<details>
+<summary>Click to see answer</summary>
+
+**Given:**
+- Total test customers: 5,000
+- Actual churners: 1,500
+- Precision: 0.60
+- Recall: 0.80
+- Retention cost: $50
+- Churn loss: $400
+
+---
+
+**Step 1: Calculate True Positives (correctly identified churners)**
+
+Recall = TP / (TP + FN)
+Recall = TP / Actual Positives
+
+0.80 = TP / 1,500
+**TP = 1,200 customers**
+
+These are churners we correctly identified!
+
+---
+
+**Step 2: Calculate False Positives (false alarms)**
+
+Precision = TP / (TP + FP)
+
+0.60 = 1,200 / (1,200 + FP)
+1,200 + FP = 1,200 / 0.60
+1,200 + FP = 2,000
+**FP = 800 customers**
+
+These are non-churners we incorrectly flagged!
+
+---
+
+**Step 3: Calculate False Negatives (missed churners)**
+
+FN = Total Churners - TP
+**FN = 1,500 - 1,200 = 300 customers**
+
+These are churners we missed!
+
+---
+
+**Step 4: Total Customers Targeted**
+
+Targeted = TP + FP = 1,200 + 800 = **2,000 customers**
+
+---
+
+**Step 5: Cost Analysis**
+
+**Scenario 1: Do Nothing**
+- All 1,500 churners leave
+- Loss = 1,500 × $400 = **$600,000 total loss**
+
+**Scenario 2: Use KNN Model**
+
+**Retention program cost:**
+- Contact 2,000 customers (TP + FP)
+- Cost = 2,000 × $50 = **$100,000**
+
+**Saved churners (assume 100% retention success for contacted):**
+- Save 1,200 churners (TP)
+- Saved revenue = 1,200 × $400 = **$480,000**
+
+**Missed churners:**
+- 300 churners not contacted (FN)
+- Lost revenue = 300 × $400 = **$120,000**
+
+**Total cost with model:**
+- Program cost: $100,000
+- Lost revenue: $120,000
+- **Total: $220,000**
+
+---
+
+**Step 6: ROI Calculation**
+
+**Net Benefit:**
+Savings = Do Nothing Cost - Model Cost
+Savings = $600,000 - $220,000 = **$380,000 saved**
+
+**ROI:**
+ROI = (Benefit - Cost) / Cost
+ROI = ($380,000 - $100,000) / $100,000
+ROI = $280,000 / $100,000
+**ROI = 2.8 or 280%**
+
+---
+
+**Business Interpretation:**
+
+✅ **For every $1 spent on retention ($50/customer), the company saves $3.80!**
+
+**Breakdown:**
+- Investment: $100,000 (retention program)
+- Return: $380,000 (prevented losses)
+- Net gain: $280,000
+- ROI: 280%
+
+**Recommendation:**
+✅ **Deploy this model immediately!**
+
+**Why it works:**
+- High recall (80%) catches most churners
+- Cost per retention ($50) << Revenue per customer ($400)
+- Even with false positives, model is highly profitable
+- Missing 20% of churners (FN) is acceptable given the economics
+
+**Sensitivity Analysis:**
+Even if retention success rate is only 60%:
+- Saved churners = 1,200 × 0.60 = 720
+- Saved revenue = 720 × $400 = $288,000
+- Total cost = $100,000 + (1,500 - 720) × $400 = $412,000
+- Savings vs do nothing = $600,000 - $412,000 = $188,000
+- **Still profitable!**
+</details>
+
+---
+
+### Question 8: Debugging KNN Performance
+Your KNN model achieves 95% training accuracy but only 65% test accuracy. What's likely wrong and how do you fix it?
+
+<details>
+<summary>Click to see answer</summary>
+
+**Problem: Severe Overfitting!**
+
+**Gap Analysis:**
+- Training accuracy: 95%
+- Test accuracy: 65%
+- **Gap: 30%** (very large!)
+
+**This indicates the model is memorizing training data instead of learning patterns.**
+
+---
+
+**Likely Causes & Solutions:**
+
+**1. K is Too Small (Probably K=1 or K=3)**
+
+**Diagnosis:**
+```python
+# Check what K you're using
+print(f"Current K: {knn.n_neighbors}")
+```
+
+**Problem:** Small K captures noise and outliers
+- K=1: Perfect training accuracy guaranteed (memorization!)
+- K=3: Still too sensitive
+
+**Solution:** Increase K
+```python
+# Try larger K values
+for k in [5, 7, 9, 11, 15]:
+    knn = KNeighborsClassifier(n_neighbors=k)
+    knn.fit(X_train_scaled, y_train)
+    train_acc = knn.score(X_train_scaled, y_train)
+    test_acc = knn.score(X_test_scaled, y_test)
+    print(f"K={k}: Train={train_acc:.3f}, Test={test_acc:.3f}")
+```
+
+---
+
+**2. Features Not Scaled**
+
+**Diagnosis:**
+```python
+# Check if features are scaled
+print(X_train.describe())  # Should have similar ranges
+```
+
+**Problem:** Without scaling, some features dominate
+- Leads to poor generalization
+- Model fits training data patterns that don't generalize
+
+**Solution:** Scale features properly
+```python
+from sklearn.preprocessing import StandardScaler
+
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+knn = KNeighborsClassifier(n_neighbors=7)
+knn.fit(X_train_scaled, y_train)
+```
+
+---
+
+**3. Too Many Features (Curse of Dimensionality)**
+
+**Diagnosis:**
+```python
+print(f"Number of features: {X_train.shape[1]}")
+```
+
+**Problem:** If features > 30, KNN struggles
+- Distances become meaningless
+- Model overfits to noise
+
+**Solution:** Reduce dimensionality
+```python
+from sklearn.decomposition import PCA
+
+# Reduce to 15 components
+pca = PCA(n_components=15)
+X_train_pca = pca.fit_transform(X_train_scaled)
+X_test_pca = pca.transform(X_test_scaled)
+
+knn = KNeighborsClassifier(n_neighbors=7)
+knn.fit(X_train_pca, y_train)
+```
+
+---
+
+**4. Noisy Training Data**
+
+**Problem:** Training data has mislabeled examples or outliers
+
+**Solution:** Try weighted KNN
+```python
+knn_weighted = KNeighborsClassifier(
+    n_neighbors=11,
+    weights='distance'  # Reduces impact of distant outliers
+)
+```
+
+---
+
+**5. Training Data Not Representative**
+
+**Problem:** Train and test come from different distributions
+
+**Solution:** Check data split
+```python
+# Ensure stratification
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y  # Maintain class balance
+)
+```
+
+---
+
+**Complete Debugging Process:**
+
+```python
+# 1. Check current K
+print(f"Current K: {knn.n_neighbors}")
+
+# 2. Check feature scaling
+print(f"X_train mean: {X_train.mean().mean():.2f}")
+print(f"X_train std: {X_train.std().mean():.2f}")
+
+# 3. Check dimensionality
+print(f"Number of features: {X_train.shape[1]}")
+
+# 4. Try different K values with scaling
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+for k in [5, 7, 9, 11, 15, 21]:
+    knn = KNeighborsClassifier(n_neighbors=k, weights='distance')
+    knn.fit(X_train_scaled, y_train)
+
+    train_acc = knn.score(X_train_scaled, y_train)
+    test_acc = knn.score(X_test_scaled, y_test)
+    gap = train_acc - test_acc
+
+    print(f"K={k:2d}: Train={train_acc:.3f}, Test={test_acc:.3f}, Gap={gap:.3f}")
+
+# Choose K with smallest gap and best test accuracy
+```
+
+**Expected Outcome:**
+- Gap should reduce to < 5%
+- Test accuracy should improve to 80-85%
+- Training accuracy may drop slightly (that's okay!)
+
+**Key Insight:** Lower training accuracy with higher test accuracy is GOOD - it means better generalization!
+</details>
+
+---
+
+### Question 9: KNN vs Logistic Regression
+When would you choose KNN over Logistic Regression for a classification problem?
+
+<details>
+<summary>Click to see answer</summary>
+
+**Choose KNN When:**
+
+**1. Non-Linear Decision Boundaries**
+
+**Problem:** Logistic Regression assumes linear separation
+```
+Class A: oooo
+         o  o
+         o  o
+Class B:  xx  <- Circular pattern
+         oooo
+```
+
+**Why KNN wins:** KNN can capture any shape - circles, spirals, complex patterns
+
+**Why Logistic Regression fails:** Can only draw straight lines
+
+---
+
+**2. No Clear Global Pattern**
+
+**Example:** Customer churn based on location
+- Urban customers: High income + Young → Likely churn
+- Rural customers: High income + Young → Unlikely to churn
+
+**Why KNN wins:** Local patterns matter - KNN adapts to local neighborhoods
+
+**Why Logistic Regression struggles:** Tries to fit one global pattern
+
+---
+
+**3. Small Feature Set (< 20 features)**
+
+**Why KNN wins:** Computationally efficient, no curse of dimensionality
+
+**Why Logistic Regression neutral:** Works fine but no advantage
+
+---
+
+**4. Don't Need Interpretability**
+
+**Why KNN acceptable:** Just need predictions, not explanations
+
+**Why Logistic Regression better:** Can explain coefficients to stakeholders
+
+---
+
+**Choose Logistic Regression When:**
+
+**1. Need Interpretability**
+
+**Example:** Loan approval model
+```python
+# Logistic regression coefficients tell a story
+Income: +0.8    → "Higher income increases approval"
+Age: +0.3       → "Older applicants more likely approved"
+Debt: -0.5      → "More debt decreases approval"
+```
+
+**Why Logistic Regression wins:** Regulators and stakeholders need explanations
+
+**Why KNN fails:** "Your loan was denied because your 7 nearest neighbors were denied" doesn't help
+
+---
+
+**2. Large Datasets (> 100K samples)**
+
+**Why Logistic Regression wins:**
+- Fast training: O(n×p) where n=samples, p=features
+- Fast prediction: O(p)
+- Memory efficient
+
+**Why KNN struggles:**
+- Training is instant (lazy learner)
+- Prediction is slow: O(n×p) - must compare to ALL training points!
+- Memory intensive: stores entire training set
+
+---
+
+**3. High-Dimensional Data (> 30 features)**
+
+**Why Logistic Regression wins:** Handles hundreds of features with regularization
+
+**Why KNN fails:** Curse of dimensionality - distances become meaningless
+
+---
+
+**4. Linear or Nearly Linear Relationships**
+
+**Example:** Income predicting loan default
+```
+High income → Low default risk (clear linear trend)
+```
+
+**Why Logistic Regression wins:** Simpler model fits better (Occam's Razor)
+
+**Why KNN neutral:** Works but unnecessarily complex
+
+---
+
+**5. Need Probabilistic Predictions**
+
+**Example:** Risk scoring
+- Need confidence scores: "85% probability of default"
+- Need probability calibration
+
+**Why Logistic Regression wins:** Naturally outputs calibrated probabilities
+
+**Why KNN okay but not great:** Probabilities are just neighbor vote ratios (less calibrated)
+
+---
+
+**Comparison Table:**
+
+| Criterion | KNN | Logistic Regression |
+|-----------|-----|-------------------|
+| **Decision Boundary** | Any shape | Linear only |
+| **Interpretability** | ❌ Poor | ✅ Excellent |
+| **Training Speed** | ⚡ Instant | Medium |
+| **Prediction Speed** | 🐌 Slow | ⚡ Fast |
+| **High Dimensions** | ❌ Fails (>30) | ✅ Good (>100) |
+| **Small Data** | ✅ Good | ⚠️ May overfit |
+| **Large Data (>100K)** | ❌ Slow | ✅ Fast |
+| **Memory** | High (stores all training data) | Low (just coefficients) |
+| **Feature Scaling** | ⚠️ Required | Optional but recommended |
+| **Outliers** | Sensitive | Robust with regularization |
+
+---
+
+**Decision Framework:**
+
+```
+Start here
+    |
+    ├─ Need interpretability? ──YES──> Logistic Regression
+    │
+    ├─ Large data (>100K)? ──YES──> Logistic Regression
+    │
+    ├─ Many features (>30)? ──YES──> Logistic Regression
+    │
+    ├─ Linear boundary? ──YES──> Logistic Regression
+    │
+    └─ Otherwise ──────────────────> KNN (with proper K tuning)
+```
+
+**Real-World Recommendation:**
+
+**Try both!** Train both models and compare on validation set:
+
+```python
+# Train both
+lr = LogisticRegression(max_iter=1000)
+lr.fit(X_train_scaled, y_train)
+
+knn = KNeighborsClassifier(n_neighbors=7)
+knn.fit(X_train_scaled, y_train)
+
+# Compare on validation set
+lr_score = lr.score(X_val_scaled, y_val)
+knn_score = knn.score(X_val_scaled, y_val)
+
+print(f"Logistic Regression: {lr_score:.3f}")
+print(f"KNN: {knn_score:.3f}")
+
+# Choose best performer
+```
+
+**Pro Tip:** Often, ensembles combining both perform best!
+</details>
+
+---
+
+### Question 10: Real-World KNN Application
+Design a KNN-based system for a streaming service to recommend movies. What K would you use? What features? What distance metric?
+
+<details>
+<summary>Click to see answer</summary>
+
+**Movie Recommendation System with KNN**
+
+---
+
+**1. Features to Use:**
+
+**User-Based Features (User Profile):**
+- Average rating given (1-5 scale)
+- Rating variance (generous vs. critical rater)
+- Number of movies rated
+- Genres watched (% of each: action, comedy, drama, etc.)
+- Average movie length preference
+- Decade preference (1980s, 1990s, 2000s, etc.)
+- Director preferences (top 5 directors)
+- Actor preferences (top 10 actors)
+
+**Item-Based Features (Movie Profile):**
+- Genre(s)
+- Release year
+- Duration (minutes)
+- Average rating across all users
+- Director
+- Main actors
+- Budget tier (low/medium/high)
+- Language
+
+**Interaction Features:**
+- Time of day user watches
+- Day of week patterns
+- Binge-watching behavior
+- Completion rate (% of movies finished)
+
+**Feature Engineering:**
+```python
+# Create user feature vector
+user_features = {
+    'avg_rating': 4.2,
+    'rating_variance': 0.8,
+    'movies_rated': 150,
+    'genre_action': 0.35,      # 35% action movies
+    'genre_comedy': 0.25,      # 25% comedy
+    'genre_drama': 0.20,       # 20% drama
+    'genre_scifi': 0.15,       # 15% sci-fi
+    'genre_other': 0.05,       # 5% other
+    'avg_movie_length': 110,   # minutes
+    'favorite_decade': 2010    # 2010s
+}
+```
+
+---
+
+**2. Distance Metric: Cosine Distance**
+
+**Why Cosine?**
+
+**Problem with Euclidean:** Users have different rating scales
+- User A (generous): rates everything 4-5
+- User B (critical): rates everything 2-3
+- Both like the same movies, but Euclidean distance is large!
+
+**Cosine advantage:** Measures **similarity of preferences**, not absolute ratings
+
+**Example:**
+```
+         Movie1  Movie2  Movie3
+User A:    5       4       3     (generous rater)
+User B:    4       3       2     (critical rater)
+User C:    5       1       1     (loves Movie1, hates others)
+```
+
+**Euclidean distance:**
+- A to B: √[(5-4)² + (4-3)² + (3-2)²] = √3 = 1.73
+- A to C: √[(5-5)² + (4-1)² + (3-1)²] = √13 = 3.61
+
+**Cosine similarity:**
+- A to B: 0.998 (angle ≈ 3°) → **Very similar tastes!**
+- A to C: 0.73 (angle ≈ 43°) → Different tastes
+
+**Key Insight:** A and B have similar preferences but different scales - Cosine correctly identifies similarity!
+
+**Implementation:**
+```python
+from sklearn.neighbors import NearestNeighbors
+
+# Cosine distance for user-based filtering
+knn_cosine = NearestNeighbors(
+    n_neighbors=20,
+    metric='cosine'
+)
+knn_cosine.fit(user_rating_matrix)
+```
+
+---
+
+**3. Optimal K Value:**
+
+**Recommendation: K = 20-50 for user-based, K = 10-20 for item-based**
+
+**Reasoning:**
+
+**For User-Based Recommendations:**
+```python
+K = 30  # Find 30 most similar users
+```
+
+**Why larger K?**
+- Movie preferences are sparse (users haven't rated most movies)
+- Need more neighbors to find common patterns
+- Reduces impact of a single unusual user
+- Provides more diverse recommendations
+
+**For Item-Based Recommendations:**
+```python
+K = 15  # Find 15 most similar movies
+```
+
+**Why smaller K?**
+- Movies have rich metadata (genre, actors, director)
+- Similarity is more reliable
+- Top 15 similar movies usually sufficient
+- Faster computation
+
+---
+
+**4. Complete System Design:**
+
+**Hybrid Approach: Combine User-Based and Item-Based**
+
+```python
+import numpy as np
+from sklearn.neighbors import NearestNeighbors
+from sklearn.preprocessing import StandardScaler
+
+class MovieRecommender:
+    def __init__(self):
+        self.user_knn = NearestNeighbors(n_neighbors=30, metric='cosine')
+        self.item_knn = NearestNeighbors(n_neighbors=15, metric='cosine')
+        self.scaler = StandardScaler()
+
+    def fit(self, user_features, item_features, ratings):
+        """
+        user_features: User profiles (genres liked, rating patterns)
+        item_features: Movie features (genre, year, duration)
+        ratings: User-movie rating matrix
+        """
+        # Fit user-based model
+        user_features_scaled = self.scaler.fit_transform(user_features)
+        self.user_knn.fit(user_features_scaled)
+
+        # Fit item-based model
+        item_features_scaled = self.scaler.fit_transform(item_features)
+        self.item_knn.fit(item_features_scaled)
+
+        self.ratings = ratings
+
+    def recommend_for_user(self, user_id, n_recommendations=10):
+        """
+        Generate movie recommendations for a user
+        """
+        # Step 1: Find similar users (user-based filtering)
+        user_feature = self.user_features[user_id]
+        distances, indices = self.user_knn.kneighbors([user_feature])
+        similar_users = indices[0]
+
+        # Step 2: Get movies liked by similar users
+        candidate_movies = []
+        for similar_user in similar_users:
+            user_ratings = self.ratings[similar_user]
+            liked_movies = np.where(user_ratings >= 4.0)[0]
+            candidate_movies.extend(liked_movies)
+
+        # Step 3: Score candidates using item-based similarity
+        scores = {}
+        for movie_id in set(candidate_movies):
+            # Find similar movies user has already liked
+            movie_feature = self.item_features[movie_id]
+            distances, indices = self.item_knn.kneighbors([movie_feature])
+
+            # Calculate predicted rating
+            similar_movies = indices[0]
+            user_ratings_for_similar = [
+                self.ratings[user_id][m]
+                for m in similar_movies
+                if self.ratings[user_id][m] > 0
+            ]
+
+            if user_ratings_for_similar:
+                scores[movie_id] = np.mean(user_ratings_for_similar)
+
+        # Step 4: Return top N recommendations
+        top_movies = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+        return top_movies[:n_recommendations]
+
+# Usage
+recommender = MovieRecommender()
+recommender.fit(user_features, item_features, ratings)
+
+# Get recommendations for user 123
+recommendations = recommender.recommend_for_user(user_id=123, n_recommendations=10)
+print("Recommended movies:", recommendations)
+```
+
+---
+
+**5. Production Considerations:**
+
+**Optimization for Scale:**
+
+```python
+# For large datasets (millions of users/movies)
+from annoy import AnnoyIndex
+
+# Approximate Nearest Neighbors (much faster)
+def build_annoy_index(features, n_trees=50):
+    """
+    Annoy: Fast approximate nearest neighbors
+    n_trees: More trees = better accuracy but slower
+    """
+    f = features.shape[1]  # Feature dimensionality
+    index = AnnoyIndex(f, 'angular')  # Angular = cosine
+
+    for i, feature_vector in enumerate(features):
+        index.add_item(i, feature_vector)
+
+    index.build(n_trees)
+    return index
+
+# Query is much faster than exact KNN
+def get_recommendations_fast(user_id, k=30):
+    neighbors = annoy_index.get_nns_by_item(user_id, k)
+    return neighbors
+```
+
+---
+
+**6. Key Decisions Summary:**
+
+| Component | Choice | Justification |
+|-----------|--------|---------------|
+| **Features** | User preferences + Movie metadata | Rich representation |
+| **Distance Metric** | Cosine | Handles different rating scales |
+| **K (user-based)** | 30 | Sparse data needs more neighbors |
+| **K (item-based)** | 15 | Dense metadata makes similarity reliable |
+| **Approach** | Hybrid (user + item) | Combines strengths of both |
+| **Weights** | Distance-weighted | Closer neighbors more influential |
+
+---
+
+**7. Evaluation Metrics:**
+
+```python
+from sklearn.metrics import mean_squared_error, mean_absolute_error
+
+# Predict ratings for test set
+y_true = test_ratings
+y_pred = recommender.predict_ratings(test_users, test_movies)
+
+# Regression metrics (predicting rating)
+rmse = np.sqrt(mean_squared_error(y_true, y_pred))
+mae = mean_absolute_error(y_true, y_pred)
+
+# Ranking metrics (top-N recommendations)
+def precision_at_k(recommendations, actual_liked, k=10):
+    """
+    Precision@K: Of top-K recommended, how many were actually liked?
+    """
+    recommended_k = recommendations[:k]
+    hits = len(set(recommended_k) & set(actual_liked))
+    return hits / k
+
+# Business metrics
+def engagement_lift(recommendations, user_id):
+    """
+    Measure if recommended movies increase user engagement
+    """
+    pre_engagement = historical_engagement[user_id]
+    post_engagement = new_engagement[user_id]
+    return (post_engagement - pre_engagement) / pre_engagement
+```
+
+**Success Criteria:**
+- RMSE < 0.9 (accurate rating predictions)
+- Precision@10 > 0.40 (40% of top-10 are liked)
+- Engagement lift > 15% (users watch 15% more content)
+
+---
+
+**This system demonstrates KNN's strength in recommendation systems where local similarity patterns matter more than global trends!**
+
+</details>
+
+---
+
+## Study Tips & Exam Preparation
+
+### Pre-Assessment Checklist
+
+- [ ] Can explain KNN algorithm in simple terms
+- [ ] Understand why feature scaling is critical
+- [ ] Can find optimal K using elbow method
+- [ ] Know when to use each distance metric
+- [ ] Can calculate business ROI from confusion matrix
+- [ ] Understand curse of dimensionality
+- [ ] Can identify overfitting from train-test gap
+- [ ] Know when to use KNN vs other algorithms
+
+### Common Exam Topics
+
+1. **Feature Scaling:** Why it's needed, how to implement correctly
+2. **K Selection:** Elbow method interpretation
+3. **Distance Metrics:** When to use each type
+4. **Overfitting:** Identifying from train-test gap
+5. **Business Calculations:** ROI, cost-benefit analysis
+6. **Code Completion:** Fill in missing KNN implementation
+7. **Debugging:** Fix broken KNN code
+
+### Quick Formulas
+
+```
+Euclidean Distance: √(Σ(xi-yi)²)
+Manhattan Distance: Σ|xi-yi|
+Optimal K: Use cross-validation, prefer odd numbers
+StandardScaler: (x - mean) / std
+```
+
+### Critical Code Patterns
+
+```python
+# Standard KNN pipeline
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+knn = KNeighborsClassifier(n_neighbors=5)
+knn.fit(X_train_scaled, y_train)
+y_pred = knn.predict(X_test_scaled)
+```
+
+---
+
+## Final Tips
+
+::: {.callout-tip}
+## Success Strategies
+
+**Master these fundamentals:**
+1. Feature scaling is NON-NEGOTIABLE for KNN
+2. Always use odd K for binary classification
+3. Check train-test gap for overfitting
+4. Understand business context, not just code
+
+**Common mistakes to avoid:**
+- Forgetting to scale features
+- Using K=1 in production
+- Not using stratification for imbalanced data
+- Ignoring curse of dimensionality
+
+**Exam preparation:**
+- Work through all practice questions without answers first
+- Re-run all notebooks and experiment with parameters
+- Practice calculating ROI by hand
+- Create your own examples to test understanding
+:::
+
+Good luck with your studies! Remember: KNN is intuitive - trust your understanding of "you are the company you keep"!

@@ -1,0 +1,661 @@
+---
+title: "Week 9 Study Guide: Ensemble Methods"
+format: html
+---
+
+# Overview
+
+This study guide summarizes the key concepts from Week 9 on Ensemble Methods. Focus your studying on the core concepts, comparison tables, and decision frameworks below.
+
+:::: {.callout-important}
+## Focus Areas
+
+**Core Topics**(key concepts you should master):
+
+- Ensemble method concepts and when to use each approach
+- Differences between Bagging, Boosting, and Stacking
+- Bias-variance tradeoff and how ensembles target different error components
+- Key hyperparameters and their roles in ensemble performance
+- Model selection and comparison criteria
+- Feature importance interpretation (global vs local)
+
+**See Appendix A**for a complete list of optional topics from the lecture notes that are good to know but not core focus areas.
+
+::::
+
+# 1. Core Ensemble Concepts
+
+## What is Ensemble Learning?
+
+**Definition**: Combining multiple models (weak learners) to create a stronger predictor.
+
+**Key Principle**: The “wisdom of crowds” - diverse models making different errors collectively perform better than individual models.
+
+## The Three Main Strategies
+
+graph LR
+    A[Ensemble Methods] --> B[Bagging]
+    A --> C[Boosting]
+    A --> D[Stacking/Voting]
+
+    B --> B1[Train independently<br/>on bootstrap samples]
+    B --> B2[Average predictions]
+    B --> B3[Example: Random Forest]
+
+    C --> C1[Train sequentially]
+    C --> C2[Focus on errors]
+    C --> C3[Example: XGBoost]
+
+    D --> D1[Train different models]
+    D --> D2[Combine predictions]
+    D --> D3[Example: Voting Classifier]
+
+    style B fill:#e8f4f8
+    style C fill:#fff4e6
+    style D fill:#f0e6ff
+
+## Quick Comparison Table
+
+| Method | Training | Goal | Best For | Risk |
+| --- | --- | --- | --- | --- |
+| Bagging | Parallel (independent) | Reduce variance | High-variance models | Low overfitting risk |
+| Boosting | Sequential (dependent) | Reduce bias | High-bias models | Higher overfitting risk |
+| Stacking | Parallel + meta-model | Leverage diversity | Complementary models | Moderate overfitting risk |
+
+# 2. Bias-Variance Tradeoff (CRITICAL CONCEPT)
+
+## Understanding the Tradeoff
+
+**Total Error = Bias² + Variance + Irreducible Error**
+
+:::: {.callout-tip}
+## Visual Summary
+
+```
+Model Complexity:  Simple ←――――――――――――――→ Complex
+
+Bias:              High ―――――――――――――――→ Low
+                   (underfitting)
+
+Variance:          Low ―――――――――――――――→ High
+                                    (overfitting)
+
+Total Error:       High → Lower → Higher
+                        ↑
+                   Sweet Spot
+```
+
+::::
+
+## How Ensembles Target Error Components
+
+| Ensemble Method | Targets | Starting Point | Movement Direction | Base Model Type |
+| --- | --- | --- | --- | --- |
+| Bagging | Variance | High variance (right side) | ← Toward optimal | Complex (deep trees) |
+| Boosting | Bias | High bias (left side) | → Toward optimal | Simple (stumps, shallow trees) |
+| Stacking | Both | Various | From multiple directions | Diverse models |
+
+:::: {.callout-note}
+## Key Concept: Choosing Between Methods
+
+**“When would you use Bagging vs Boosting?”**
+
+- **Bagging**: When base model overfits (high variance) - like deep decision trees
+- **Boosting**: When base model underfits (high bias) - like decision stumps or shallow trees
+
+::::
+
+# 3. Bagging & Random Forests
+
+## Bagging Fundamentals
+
+**Process**: 1. Create bootstrap samples (sampling with replacement) 2. Train independent models on each sample 3. Average predictions (regression) or vote (classification)
+
+**Key Insight**: ~63.2% of unique examples appear in each bootstrap sample
+
+## Random Forest vs Simple Bagging
+
+:::: {.callout-important}
+## CRITICAL DIFFERENCE (Important Concept)
+
+| Aspect | BaggingClassifier(max_features=k) | RandomForestClassifier(max_features=k) |
+| --- | --- | --- |
+| Feature selection | Once per tree | At every split |
+| When selected | Tree initialization | Each node |
+| Diversity | Moderate | High |
+| Example | Tree #1 uses [A,B,C] for all splits | Root uses [A,C], left child uses [B,D] |
+
+**Remember**: Random Forest = Bagging +**per-split**feature randomness
+
+::::
+
+## Random Forest Key Hyperparameters
+
+| Parameter | Purpose | Typical Values | Effect |
+| --- | --- | --- | --- |
+| n_estimators | Number of trees | 100-500 | More trees = better (diminishing returns) |
+| max_features | Features per split | ‘sqrt’ (classification), ‘log2’ | Controls diversity |
+| max_depth | Tree depth | None (fully grown) | Control overfitting if needed |
+| min_samples_split | Min samples to split | 2-10 | Higher = more conservative |
+| oob_score | Use out-of-bag validation | True/False | Free validation set |
+
+## Out-of-Bag (OOB) Scoring
+
+**What**: Each tree is trained on ~63% of data, tested on remaining ~37%**Benefit**: Free validation without separate validation set**Usage**:`RandomForestClassifier(oob_score=True)`→ Access via`rf.oob_score_`
+
+# 4. Boosting Methods
+
+## Boosting Fundamentals
+
+**Core Idea**: Sequentially build models where each new model focuses on fixing errors of previous models.
+
+graph LR
+    A[Model 1<br/>All data equally weighted] --> B[Model 2<br/>Focus on errors from Model 1]
+    B --> C[Model 3<br/>Focus on errors from Model 2]
+    C --> D[...]
+    D --> E[Final: Weighted combination]
+
+    style A fill:#ffcccc
+    style E fill:#ccffcc
+
+## Boosting Method Comparison
+
+| Method | Base Learner | How It Works | Key Hyperparameters | Best For |
+| --- | --- | --- | --- | --- |
+| AdaBoost | Decision stumps (depth=1) | Adjusts sample weights | n_estimators,learning_rate | Clean data, binary classification |
+| Gradient Boosting | Shallow trees (depth=3-8) | Fits residuals | n_estimators,learning_rate,max_depth | General purpose, high accuracy |
+
+**XGBoost**(optional): Optimized Gradient Boosting with built-in regularization - used in competitions for maximum performance
+
+## Critical Hyperparameter: Learning Rate
+
+:::: {.callout-note}
+## Learning Rate Tradeoff
+
+**Low learning rate (0.01-0.05)**: - ✅ Better generalization - ✅ More robust - ❌ Needs more trees (higher`n_estimators`) - ❌ Slower training
+
+**High learning rate (0.3+)**: - ✅ Faster convergence - ✅ Fewer trees needed - ❌ Risk of overfitting - ❌ May miss optimal solution
+
+**Rule of thumb**: Start with`learning_rate=0.1`and`n_estimators=100-300`
+
+::::
+
+## Gradient Boosting Hyperparameters (Priority Order)
+
+**Tune these first**: 1.`learning_rate`+`n_estimators`(tune together) 2.`max_depth`(typically 3-8, NOT deep like Random Forest) 3.`subsample`(0.8 common - introduces randomness)
+
+**Tune if still overfitting**: 4.`min_samples_split`5.`min_samples_leaf`
+
+:::: {.callout-note}
+## XGBoost Additional Parameters (OPTIONAL - Not Tested)
+
+| Parameter | Purpose | Typical Range |
+| --- | --- | --- |
+| reg_alpha | L1 regularization | 0-10 |
+| reg_lambda | L2 regularization | 0-10 |
+| colsample_bytree | Feature sampling per tree | 0.5-1.0 |
+| gamma | Min loss reduction for split | 0-5 |
+| min_child_weight | Min samples in child | 1-10 |
+
+::::
+
+# 5. Voting & Stacking
+
+## Voting Classifiers
+
+### Hard Voting vs Soft Voting
+
+:::: {.callout-important}
+## Comparison (Key Concept)
+
+**Hard Voting**:
+
+```
+Model 1: Class A  (1 vote)
+Model 2: Class B  (1 vote)
+Model 3: Class A  (1 vote)
+→ Result: Class A (2 votes win)
+```
+
+**Soft Voting**:
+
+```
+Model 1: [P(A)=0.8, P(B)=0.2]
+Model 2: [P(A)=0.4, P(B)=0.6]
+Model 3: [P(A)=0.7, P(B)=0.3]
+→ Average: [P(A)=0.63, P(B)=0.37]
+→ Result: Class A (highest average probability)
+```
+
+**Key**: Soft voting is almost always better because it uses confidence information
+
+::::
+
+## Stacking (Stacked Generalization)
+
+**Concept**: Use a meta-model to learn how to combine base models
+
+**Structure**:
+
+```
+Level 0 (Base Models):  [Random Forest] [Gradient Boosting] [Logistic Regression] [SVM]
+                                    ↓           ↓                    ↓            ↓
+Level 1 (Meta-Model):              Logistic Regression combines predictions
+                                                 ↓
+                                          Final Prediction
+```
+
+**How It Works**: 1. Train base models on training data 2. Use cross-validation to generate predictions on training data (prevents overfitting) 3. Train meta-model on these predictions 4. For new data: base models predict → meta-model combines
+
+**Meta-Model Choice**: Usually simple (Logistic Regression) - base models already captured complexity
+
+## Voting vs Stacking
+
+| Aspect | Voting | Stacking |
+| --- | --- | --- |
+| Complexity | Simple | More complex |
+| Combination method | Fixed (average/vote) | Learned (meta-model) |
+| Overfitting risk | Lower | Higher |
+| Performance | Good | Often better |
+| When to use | Similar model performance | Models have different strengths |
+
+# 6. Model Selection Framework
+
+## Decision Tree: Which Ensemble Method?
+
+graph TD
+    A[Choose Ensemble Method] --> B{Base model characteristic?}
+
+    B -->|High variance<br/>overfits| C[Use Bagging<br/>or Random Forest]
+    B -->|High bias<br/>underfits| D[Use Boosting<br/>AdaBoost/GB/XGBoost]
+    B -->|Have diverse<br/>models| E[Use Voting<br/>or Stacking]
+
+    C --> C1{Need interpretability?}
+    C1 -->|Yes| C2[Random Forest<br/>fewer trees, get feature importance]
+    C1 -->|No| C3[Random Forest<br/>100-500 trees]
+
+    D --> D1{Data quality?}
+    D1 -->|Clean| D2[AdaBoost<br/>simple and effective]
+    D1 -->|Noisy/outliers| D3[Gradient Boosting or XGBoost<br/>more robust]
+
+    D --> D4{Need max performance?}
+    D4 -->|Yes| D5[XGBoost<br/>tune carefully]
+    D4 -->|No| D6[Gradient Boosting<br/>good default]
+
+    E --> E1{Resources for tuning?}
+    E1 -->|Limited| E2[Voting<br/>soft voting]
+    E1 -->|Sufficient| E3[Stacking<br/>with meta-model]
+
+    style C fill:#e8f4f8
+    style D fill:#fff4e6
+    style E fill:#f0e6ff
+
+## Comparison: Random Forest vs Gradient Boosting
+
+:::: {.callout-tip}
+## Quick Decision Guide
+
+**Use Random Forest when**: - ✅ Want strong baseline quickly - ✅ Limited time for hyperparameter tuning - ✅ Training speed matters - ✅ Robust performance without much tuning
+
+**Use Gradient Boosting/XGBoost when**: - ✅ Need absolute best performance - ✅ Have time for careful hyperparameter tuning - ✅ Can manage overfitting with validation - ✅ Competition or high-stakes problem
+
+::::
+
+## Performance vs Complexity
+
+| Method | Accuracy | Training Speed | Tuning Difficulty | Overfitting Risk |
+| --- | --- | --- | --- | --- |
+| Single Decision Tree | ⭐ | ⭐⭐⭐⭐⭐ | ⭐ | ⭐⭐⭐⭐ |
+| Bagging | ⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐ | ⭐⭐ |
+| Random Forest | ⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐ | ⭐⭐ |
+| AdaBoost | ⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐ |
+| Gradient Boosting | ⭐⭐⭐⭐⭐ | ⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐ |
+| Voting | ⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐ | ⭐⭐ |
+| Stacking | ⭐⭐⭐⭐⭐ | ⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐ |
+
+*More stars = better/higher*
+
+**Note**: XGBoost (optional topic) would rank similar to Gradient Boosting but with faster training speed
+
+# 7. Feature Importance & Interpretability
+
+## Feature Importance (TESTABLE)
+
+**What it shows**: Which features are most important**overall**(global interpretation)
+
+**How to get it**:
+
+```python
+# Random Forest or XGBoost
+importances = model.feature_importances_
+
+# Sort and visualize top features
+```
+
+**Interpretation**: Higher values = feature used more often for splitting and reduces impurity more
+
+## Global vs Local Interpretability
+
+:::: {.callout-note}
+## Key Distinction
+
+| Type | Question Answered | Tools | Example |
+| --- | --- | --- | --- |
+| Global | Which features matter most overall? | Feature importance | “Income is the most important feature” |
+| Local | Why THIS prediction for THIS instance? | SHAP values (optional topic) | “This person was denied because their $45K income is too low relative to their debt” |
+
+**Ensemble limitation**: Great at global, challenging at local (without tools like SHAP)
+
+::::
+
+## When Interpretability Matters
+
+**Ensembles may NOT be suitable when**: - Legal requirement to explain**individual**decisions (GDPR “right to explanation”) - Need to trace exact decision path for auditing - Safety-critical applications requiring rule inspection - Stakeholders need simple, rule-based explanations
+
+**Note**: Feature importance helps but doesn’t fully explain individual predictions
+
+# 8. Practical Considerations
+
+## When NOT to Use Ensembles
+
+:::: {.callout-warning}
+## Avoid Ensembles When:
+
+1. **Individual prediction explanations legally required**
+- Can’t easily explain specific decisions
+2. **Resources very limited**
+- Memory constraints (embedded systems)
+- Strict latency requirements (microseconds)
+3. **Simple models already work well**
+- Linear relationships dominate
+- Small datasets (ensembles may overfit)
+4. **Rapid iteration needed**
+- Early prototyping
+- Quick A/B testing
+5. **Model logic must be manually traceable**
+- Need exact decision path (e.g., “Age>60 → Risk>0.7 → Low Risk”)
+
+::::
+
+## Model Comparison Metrics
+
+When comparing ensemble methods, evaluate:
+
+| Metric Category | What to Check |
+| --- | --- |
+| Performance | Cross-validation score, test accuracy, appropriate metric (F1, AUC, RMSE) |
+| Generalization | Train-test gap (overfitting indicator), CV fold stability (low std) |
+| Efficiency | Training time, prediction latency, memory usage |
+| Interpretability | Feature importance available, explanation difficulty |
+| Robustness | Performance on edge cases, sensitivity to hyperparameters |
+
+# 9. Study Tips & Common Pitfalls
+
+## Important Concepts to Understand
+
+:::: {.callout-tip}
+## Key Questions to Consider:
+
+1. **“When would you use method X vs Y?”**
+- Focus on bias vs variance
+- Base model characteristics
+- Data characteristics
+2. **“What is the difference between Random Forest and Bagging?”**
+- Per-split vs per-tree feature selection
+3. **“Explain hard vs soft voting”**
+- Know both processes and when soft is better
+4. **“How does learning_rate affect boosting?”**
+- Tradeoff between generalization and speed
+5. **“What does feature importance tell you?”**
+- Global not local, overall patterns not individual predictions
+
+::::
+
+## Common Pitfalls to Avoid
+
+❌**Confusing Random Forest with regular Bagging**- Random Forest does per-split feature selection, not just per-tree
+
+❌**Using deep trees for boosting**- Boosting uses shallow trees (depth 3-8), not deep trees like Random Forest
+
+❌**Thinking feature importance explains individual predictions**- It shows overall importance, not why a specific prediction was made
+
+❌**Forgetting the learning_rate / n_estimators tradeoff**- Lower learning_rate requires more trees
+
+❌**Confusing when to use bagging vs boosting**- Bagging for high variance, boosting for high bias
+
+# 10. Quick Reference Tables
+
+## Hyperparameter Cheat Sheet
+
+### Random Forest - Top 3 to Tune
+
+1. `n_estimators`(100-500)
+2. `max_features`(‘sqrt’, ‘log2’, or fraction)
+3. `max_depth`(only if overfitting)
+
+### Gradient Boosting - Top 3 to Tune
+
+1. `learning_rate`+`n_estimators`(tune together: 0.1 with 100-300)
+2. `max_depth`(3-8, NOT deep)
+3. `subsample`(0.8 typical)
+
+:::: {.callout-note}
+## XGBoost - Top 5 to Tune (OPTIONAL - Not Tested)
+
+1. `learning_rate`+`n_estimators`
+2. `max_depth`(3-10)
+3. `subsample`+`colsample_bytree`
+4. `reg_alpha`(L1) +`reg_lambda`(L2)
+5. `min_child_weight`
+
+::::
+
+## Method Selection Quick Reference
+
+| Situation | Recommended Method | Why |
+| --- | --- | --- |
+| Deep trees overfitting | Random Forest | Reduces variance through averaging |
+| Simple model underfitting | Gradient Boosting | Reduces bias through sequential learning |
+| Want quick baseline | Random Forest | Good performance with minimal tuning |
+| Need maximum accuracy | XGBoost | State-of-the-art with proper tuning |
+| Have diverse models | Stacking | Learns optimal combination |
+| Limited tuning time | Voting (soft) | Simple and effective |
+| Noisy data with outliers | Gradient Boosting or XGBoost | More robust than AdaBoost |
+| Clean binary data | AdaBoost | Simple and effective |
+
+# 11. Core Concepts Checklist
+
+:::: {.callout-important}
+## Make Sure You Can:
+
+- Explain the difference between Bagging, Boosting, and Stacking
+- Describe how ensembles relate to bias-variance tradeoff
+- Distinguish Random Forest from simple Bagging (per-split vs per-tree)
+- Explain hard vs soft voting with an example
+- Identify when to use each ensemble method based on base model characteristics
+- List key hyperparameters for Random Forest and Gradient Boosting
+- Explain the learning_rate / n_estimators tradeoff
+- Understand what feature importance shows (and what it doesn’t)
+- Identify situations where ensembles are NOT appropriate
+- Compare Random Forest vs Gradient Boosting strengths/weaknesses
+
+::::
+
+## Key Formulas to Remember
+
+**Total Error Decomposition**:
+
+```
+Total Error = Bias² + Variance + Irreducible Error
+```
+
+**Bootstrap Sample Coverage**:
+
+```
+~63.2% of unique examples in each bootstrap sample
+~36.8% out-of-bag for validation
+```
+
+**Soft Voting (Classification)**:
+
+```
+For each class: Average probability across all models
+Final prediction: Class with highest average probability
+```
+
+# Appendix A: Optional Topics from Lecture Notes
+
+The following topics appear in the Week 9 lecture notes in**optional deep dive sections**(marked as collapsible/collapsed by default). These provide valuable context and advanced techniques but are not core focus areas:
+
+:::: {.callout-note}
+## Optional Deep Dive Sections in Lecture Notes
+
+### 1. Mathematical Algorithm Details
+
+**AdaBoost Algorithm**(Section 6):
+
+- Sample weight initialization (w₁ = 1/N)
+- Weighted error calculation: εₜ = Σ(wᵢ × I(yᵢ ≠ hₜ(xᵢ)))
+- Model weight formula: αₜ = 0.5 × ln((1 - εₜ) / εₜ)
+- Sample weight update rules
+- Final prediction aggregation
+
+**Gradient Boosting Algorithm**(Section 7):
+
+- Pseudo-residual calculations: rᵢₘ = - [∂L(yᵢ, F(xᵢ)) / ∂F(xᵢ)]
+- Loss function optimization
+- Optimal weight γₘ calculation
+- Ensemble update: Fₘ(x) = Fₘ₋₁(x) + ν × γₘ × hₘ(x)
+- Detailed residual fitting example
+
+**Stacking Algorithm Details**(Section 9):
+
+- Cross-validation strategy for meta-features
+- Training phase step-by-step
+- Prediction phase mechanics
+
+### 2. Advanced Interpretability Techniques
+
+**SHAP Values**(Section 11 - Interpretability):
+
+- SHapley Additive exPlanations theory
+- Game theory foundation (Shapley values)
+- Individual prediction explanations
+- SHAP visualizations:
+- Summary plots
+- Force plots
+- Waterfall plots
+- Dependence plots
+- Implementation with`shap`library
+- Computational complexity considerations
+
+**Partial Dependence Plots**(Section 11 - Interpretability):
+
+- How PDP shows feature effects
+- Relationship between feature values and predictions
+- Implementation using`sklearn.inspection.PartialDependenceDisplay`
+
+**Surrogate Models**(Section 11 - Interpretability):
+
+- Training simple trees to approximate ensemble decisions
+- Interpretability vs accuracy tradeoff
+- Use cases for model explanation
+
+### 3. XGBoost Specifics
+
+**XGBoost Implementation Details**(Sections 8):
+
+- Regularization parameters (L1/L2)
+- Tree pruning algorithms
+- Handling missing values automatically
+- GPU acceleration (`tree_method='gpu_hist'`)
+- Custom loss functions
+- All XGBoost-specific hyperparameters beyond basics
+
+**XGBoost vs scikit-learn Gradient Boosting**:
+
+- Speed optimizations (parallelization, cache awareness)
+- Built-in regularization
+- Advanced features (early stopping with validation)
+
+### 4. Production and Monitoring
+
+**Model Monitoring**(Section 11 - Business Considerations):
+
+- Drift detection for individual base models
+- Ensemble-level drift monitoring
+- Multi-level monitoring strategies
+- Log metric patterns
+
+**Model Updates**(Section 11):
+
+- Incremental ensembling (adding new models)
+- Replacing worst performers
+- Online learning with ensembles
+- Versioning strategies
+
+**Deployment Considerations**(Section 11):
+
+- Model compression techniques
+- Prediction latency optimization
+- Model distillation
+- Caching strategies
+
+### 5. Advanced Business Context
+
+**ROI Calculation Details**(Section 11):
+
+- Detailed cost-benefit analysis example
+- Customer churn scenario with specific numbers
+- Computational cost calculations
+- Business impact quantification
+
+::::
+
+## Why These Are Optional
+
+These topics provide:
+
+- **Theoretical depth**: Understanding the mathematics behind the algorithms
+- **Advanced tools**: Techniques like SHAP for production environments
+- **Implementation details**: XGBoost-specific optimizations
+- **Real-world considerations**: Deployment and monitoring strategies
+
+However, the**core ensemble concepts**(what they are, when to use them, how they differ, key hyperparameters) are sufficient for understanding and applying ensemble methods effectively.
+
+# Summary: The Big Picture
+
+graph TB
+    A[Ensemble Learning:<br/>Combine Multiple Models] --> B{What's the problem?}
+
+    B --> C[High Variance<br/>Overfitting]
+    B --> D[High Bias<br/>Underfitting]
+    B --> E[Need Max Performance<br/>with Diverse Models]
+
+    C --> C1[Use Bagging]
+    C1 --> C2[Best: Random Forest<br/>- Easy to use<br/>- Minimal tuning<br/>- Good baseline]
+
+    D --> D1[Use Boosting]
+    D1 --> D2[AdaBoost: Clean data<br/>GB: General purpose<br/>XGBoost: Max accuracy]
+
+    E --> E1[Use Voting/Stacking]
+    E1 --> E2[Voting: Simple<br/>Stacking: Meta-learning]
+
+    C2 --> F[Key: Averages away random errors]
+    D2 --> G[Key: Sequentially fixes mistakes]
+    E2 --> H[Key: Learns optimal combination]
+
+    style C fill:#e8f4f8
+    style D fill:#fff4e6
+    style E fill:#f0e6ff
+    style C2 fill:#c2e0f4
+    style D2 fill:#ffe0b3
+    style E2 fill:#dac3ff
+
+**Remember**:
+
+- Bagging → Reduces Variance → Use with complex models
+- Boosting → Reduces Bias → Use with simple models
+- Stacking → Leverages Diversity → Use with different model types
+
+**Note**: This study guide focuses on core concepts. See**Appendix A**for topics from the lecture notes that are marked as optional deep dives.

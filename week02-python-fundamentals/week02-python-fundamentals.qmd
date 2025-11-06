@@ -1,0 +1,970 @@
+---
+title: "Python Fundamentals"
+subtitle: "Essential Programming Skills for Machine Learning"
+format: revealjs
+---
+
+## Python Fundamentals {.title-slide}
+
+**Essential Programming Skills for Machine Learning**
+
+*Building Your Data Science Foundation*
+
+ISM6251 | Week 2
+Python • NumPy • Pandas • Matplotlib
+
+## Learning Objectives
+
+::: {.callout-note}
+**By the end of this week, you will be able to:**
+:::
+
+- Write Python code using variables, operators, and control flow
+- Create and use functions with various argument types
+- Work with Python data structures (lists, tuples, dictionaries)
+- Use list and dictionary comprehensions effectively
+- Create and manipulate NumPy arrays
+- Perform data analysis with Pandas DataFrames
+- Create visualizations with Matplotlib
+
+# Part 1: Python Basics
+
+## Part 1: Python Basics
+
+### Variables, Data Types, Control Flow, and Functions
+
+::: {.callout-note}
+**Foundation of Programming:**
+
+*"Python's simplicity lets you become productive quickly, yet it scales to power some of the world's largest applications."*
+:::
+
+:::: {.columns}
+
+::: {.column width="50%"}
+#### Core Concepts
+
+- Dynamic typing system
+- Variable assignment & naming
+- Basic data types
+- Type conversion
+:::
+
+::: {.column width="50%"}
+#### Control Structures
+
+- Conditional statements (if/elif/else)
+- Loop constructs (for/while)
+- Function definition & calls
+- Scope and parameters
+:::
+
+::::
+
+::: {.callout-tip}
+**Key Insight:** Python's readable syntax and powerful features make it ideal for data science, allowing you to focus on solving problems rather than fighting with the language.
+:::
+
+## Variables and Data Types
+
+:::: {.columns}
+
+::: {.column width="50%"}
+#### Key Concepts
+
+- **Dynamic Typing:** Variables get their type from the assigned value
+- **No Declaration:** No need to declare variable types
+- **Case Sensitive:** age and Age are different variables
+
+::: {.callout-note}
+**Common Types:**
+
+- **int** - whole numbers
+- **float** - decimal numbers
+- **str** - text/strings
+- **bool** - True/False
+:::
+:::
+
+::: {.column width="50%"}
+```python
+# Python is dynamically typed
+age = 25              # Integer
+price = 19.99         # Float
+name = "Alice"        # String
+is_student = True     # Boolean
+
+# Type checking
+print(type(age))      # <class 'int'>
+print(type(price))    # <class 'float'>
+print(type(name))     # <class 'str'>
+
+# Type conversion
+str_num = "42"
+int_num = int(str_num)
+float_num = float(str_num)
+
+# Multiple assignment
+x, y, z = 1, 2, 3
+a = b = c = 0
+```
+:::
+
+::::
+
+## Operators
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Arithmetic
+
+```python
+a = 10
+b = 3
+print(a + b)  # 13
+print(a - b)  # 7
+print(a * b)  # 30
+print(a / b)  # 3.333...
+print(a // b) # 3 (floor)
+print(a % b)  # 1 (remainder)
+print(a ** b) # 1000 (power)
+```
+:::
+
+::: {.column width="50%"}
+### Comparison
+
+```python
+x = 5
+y = 10
+print(x < y)   # True
+print(x <= y)  # True
+print(x > y)   # False
+print(x >= y)  # False
+print(x == y)  # False
+print(x != y)  # True
+```
+:::
+
+::::
+
+## Strings
+
+:::: {.columns}
+
+::: {.column width="50%"}
+#### String Operations
+
+- **Concatenation:** + operator
+- **Repetition:** * operator
+- **Indexing:** str[0], str[-1]
+- **Slicing:** str[start:end:step]
+
+::: {.callout-note}
+**Common Methods:**
+
+- **upper()**, **lower()** - case conversion
+- **strip()**, **split()** - whitespace & splitting
+- **replace()**, **find()** - search & replace
+- **format()**, **f-strings** - formatting
+:::
+:::
+
+::: {.column width="50%"}
+```python
+# String creation
+greeting = "Hello"
+name = 'World'
+message = greeting + " " + name
+print(message)  # Hello World
+
+# String formatting
+age = 25
+info = f"{name} is {age} years old"
+print(info)
+
+# String methods
+text = "  Python Programming  "
+print(text.strip())      # Remove whitespace
+print(text.upper())      # PYTHON PROGRAMMING
+print(text.lower())      # python programming
+print(text.replace("Python", "Java"))
+
+# String slicing
+word = "Python"
+print(word[0])     # P
+print(word[-1])    # n
+print(word[0:3])   # Pyt
+print(word[::2])   # Pto
+print(word[::-1])  # nohtyP (reverse)
+```
+:::
+
+::::
+
+## Control Flow
+
+:::: {.columns}
+
+::: {.column width="50%"}
+#### Conditional Logic
+
+- **if:** Basic condition
+- **elif:** Additional conditions
+- **else:** Default case
+- **for:** Iterate sequences
+- **while:** Condition-based loop
+
+::: {.callout-warning}
+**Remember:**
+
+- Indentation matters! (defines code blocks)
+- Use 4 spaces for indentation
+- Colons (:) end conditional/loop headers
+:::
+:::
+
+::: {.column width="50%"}
+```python
+# If statements
+score = 85
+if score >= 90:
+    print("A")
+elif score >= 80:
+    print("B")
+elif score >= 70:
+    print("C")
+else:
+    print("F")
+
+# For loops
+fruits = ["apple", "banana", "cherry"]
+for fruit in fruits:
+    print(fruit)
+
+for i in range(5):
+    print(i)  # 0, 1, 2, 3, 4
+
+# While loops
+count = 0
+while count < 5:
+    print(count)
+    count += 1
+```
+:::
+
+::::
+
+## Functions
+
+:::: {.columns}
+
+::: {.column width="50%"}
+#### Function Basics
+
+- Define with `def` keyword
+- Parameters and arguments
+- Return values
+- Default arguments
+- Variable-length arguments (*args, **kwargs)
+
+::: {.callout-tip}
+**Best Practices:**
+
+- Use descriptive names
+- Keep functions focused
+- Document with docstrings
+- Return values explicitly
+:::
+:::
+
+::: {.column width="50%"}
+```python
+# Basic function
+def greet(name):
+    """Greet a person by name"""
+    return f"Hello, {name}!"
+
+print(greet("Alice"))
+
+# Default arguments
+def power(base, exponent=2):
+    return base ** exponent
+
+print(power(5))      # 25
+print(power(5, 3))   # 125
+
+# Multiple returns
+def get_stats(numbers):
+    return min(numbers), max(numbers), sum(numbers)
+
+min_val, max_val, total = get_stats([1, 2, 3, 4, 5])
+
+# Variable arguments
+def sum_all(*args):
+    return sum(args)
+
+print(sum_all(1, 2, 3, 4, 5))  # 15
+```
+:::
+
+::::
+
+# Part 2: Data Structures
+
+## Lists
+
+:::: {.columns}
+
+::: {.column width="50%"}
+#### List Basics
+
+- Ordered, mutable collections
+- Can contain mixed types
+- Zero-indexed
+- Dynamic size
+
+::: {.callout-note}
+**Common Operations:**
+
+- append(), insert() - add elements
+- remove(), pop() - remove elements
+- sort(), reverse() - reorder
+- index(), count() - search
+:::
+:::
+
+::: {.column width="50%"}
+```python
+# Creating lists
+numbers = [1, 2, 3, 4, 5]
+mixed = [1, "two", 3.0, True]
+nested = [[1, 2], [3, 4], [5, 6]]
+
+# Accessing elements
+print(numbers[0])     # 1
+print(numbers[-1])    # 5
+print(numbers[1:4])   # [2, 3, 4]
+
+# Modifying lists
+numbers.append(6)
+numbers.insert(0, 0)
+numbers.remove(3)
+popped = numbers.pop()
+
+# List operations
+len(numbers)          # Length
+max(numbers)          # Maximum
+min(numbers)          # Minimum
+sum(numbers)          # Sum
+
+# List comprehension
+squares = [x**2 for x in range(10)]
+evens = [x for x in range(20) if x % 2 == 0]
+```
+:::
+
+::::
+
+## Tuples and Sets
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Tuples
+
+**Immutable ordered collections**
+
+```python
+# Creating tuples
+point = (3, 4)
+rgb = (255, 128, 0)
+single = (42,)  # Note the comma
+
+# Accessing
+x, y = point
+print(x, y)     # 3 4
+
+# Tuple packing/unpacking
+person = ("Alice", 25, "Engineer")
+name, age, job = person
+```
+
+### Sets
+
+**Unordered unique collections**
+
+```python
+# Creating sets
+colors = {"red", "green", "blue"}
+numbers = set([1, 2, 2, 3, 3, 3])  # {1, 2, 3}
+
+# Set operations
+a = {1, 2, 3, 4}
+b = {3, 4, 5, 6}
+print(a | b)    # Union: {1,2,3,4,5,6}
+print(a & b)    # Intersection: {3,4}
+print(a - b)    # Difference: {1,2}
+```
+:::
+
+::: {.column width="50%"}
+### When to Use Each?
+
+**Lists:**
+
+- Need ordering
+- Duplicate values allowed
+- Need to modify
+
+**Tuples:**
+
+- Data shouldn't change
+- Faster than lists
+- Can use as dict keys
+
+**Sets:**
+
+- Need unique values
+- Don't care about order
+- Fast membership testing
+
+```python
+# Performance comparison
+my_list = [1, 2, 3, 4, 5]
+my_set = {1, 2, 3, 4, 5}
+
+# Membership testing
+3 in my_list  # Slower: O(n)
+3 in my_set   # Faster: O(1)
+```
+:::
+
+::::
+
+## Dictionaries
+
+:::: {.columns}
+
+::: {.column width="50%"}
+#### Dictionary Basics
+
+**Key-value pairs (hash maps)**
+
+- Unordered (pre-3.7) / Ordered (3.7+)
+- Keys must be immutable
+- Fast lookups
+- Flexible structure
+
+::: {.callout-note}
+**Common Methods:**
+
+- keys(), values(), items()
+- get(), pop(), update()
+- setdefault()
+:::
+:::
+
+::: {.column width="50%"}
+```python
+# Creating dictionaries
+student = {
+    "name": "Alice",
+    "age": 20,
+    "major": "CS",
+    "gpa": 3.8
+}
+
+# Accessing values
+print(student["name"])           # Alice
+print(student.get("age"))        # 20
+print(student.get("id", "N/A"))  # N/A (default)
+
+# Modifying
+student["age"] = 21
+student["graduation"] = 2025
+
+# Iterating
+for key in student:
+    print(f"{key}: {student[key]}")
+
+for key, value in student.items():
+    print(f"{key}: {value}")
+
+# Dictionary comprehension
+squares = {x: x**2 for x in range(10)}
+# {0: 0, 1: 1, 2: 4, 3: 9, ...}
+```
+:::
+
+::::
+
+# Part 3: NumPy
+
+## Introduction to NumPy
+
+### Numerical Python for Scientific Computing
+
+::: {.callout-note}
+**Why NumPy?**
+
+- Fast operations on arrays
+- Broadcasting capabilities
+- Foundation for pandas, scikit-learn
+- Vectorized operations (no loops needed)
+:::
+
+:::: {.columns}
+
+::: {.column width="50%"}
+#### Key Features
+
+- N-dimensional arrays
+- Mathematical functions
+- Random number generation
+- Linear algebra operations
+- Integration with C/Fortran
+:::
+
+::: {.column width="50%"}
+```python
+import numpy as np
+
+# Creating arrays
+arr = np.array([1, 2, 3, 4, 5])
+matrix = np.array([[1, 2, 3],
+                   [4, 5, 6]])
+
+# Array creation functions
+zeros = np.zeros((3, 4))
+ones = np.ones((2, 3))
+arange = np.arange(0, 10, 2)  # [0, 2, 4, 6, 8]
+linspace = np.linspace(0, 1, 5)  # 5 values between 0 and 1
+```
+:::
+
+::::
+
+## NumPy Array Operations
+
+:::: {.columns}
+
+::: {.column width="50%"}
+```python
+# Basic operations (vectorized!)
+arr = np.array([1, 2, 3, 4, 5])
+
+# Arithmetic (element-wise)
+print(arr + 10)     # [11, 12, 13, 14, 15]
+print(arr * 2)      # [2, 4, 6, 8, 10]
+print(arr ** 2)     # [1, 4, 9, 16, 25]
+
+# Array operations
+arr2 = np.array([5, 4, 3, 2, 1])
+print(arr + arr2)   # [6, 6, 6, 6, 6]
+print(arr * arr2)   # [5, 8, 9, 8, 5]
+
+# Statistical operations
+print(arr.mean())   # 3.0
+print(arr.std())    # 1.414...
+print(arr.sum())    # 15
+print(arr.min())    # 1
+print(arr.max())    # 5
+```
+:::
+
+::: {.column width="50%"}
+```python
+# Indexing and slicing
+matrix = np.array([[1, 2, 3],
+                   [4, 5, 6],
+                   [7, 8, 9]])
+
+print(matrix[0, 0])      # 1
+print(matrix[1, :])      # [4, 5, 6]
+print(matrix[:, 1])      # [2, 5, 8]
+
+# Boolean indexing
+arr = np.array([1, 2, 3, 4, 5])
+print(arr[arr > 3])      # [4, 5]
+
+# Reshaping
+flat = np.array([1, 2, 3, 4, 5, 6])
+reshaped = flat.reshape(2, 3)
+# [[1, 2, 3],
+#  [4, 5, 6]]
+```
+:::
+
+::::
+
+# Part 4: Pandas
+
+## Introduction to Pandas
+
+### Data Analysis Library
+
+::: {.callout-note}
+**Why Pandas?**
+
+- Excel-like data manipulation in Python
+- Handles missing data gracefully
+- Powerful grouping and aggregation
+- Time series functionality
+- Easy data import/export
+:::
+
+:::: {.columns}
+
+::: {.column width="50%"}
+#### Key Data Structures
+
+**Series:** 1D labeled array
+
+**DataFrame:** 2D labeled table
+
+- Rows and columns have labels
+- Columns can be different types
+- Like SQL table or Excel spreadsheet
+:::
+
+::: {.column width="50%"}
+```python
+import pandas as pd
+
+# Creating a Series
+s = pd.Series([1, 2, 3, 4, 5])
+named_s = pd.Series([1, 2, 3],
+                    index=['a', 'b', 'c'])
+
+# Creating a DataFrame
+df = pd.DataFrame({
+    'name': ['Alice', 'Bob', 'Charlie'],
+    'age': [25, 30, 35],
+    'city': ['NYC', 'LA', 'Chicago']
+})
+
+# From CSV
+df = pd.read_csv('data.csv')
+
+# From dictionary
+data = {
+    'col1': [1, 2, 3],
+    'col2': [4, 5, 6]
+}
+df = pd.DataFrame(data)
+```
+:::
+
+::::
+
+## DataFrame Operations
+
+:::: {.columns}
+
+::: {.column width="50%"}
+```python
+# Viewing data
+df.head()          # First 5 rows
+df.tail()          # Last 5 rows
+df.info()          # Summary
+df.describe()      # Statistics
+df.shape           # (rows, columns)
+
+# Selecting columns
+df['name']         # Single column (Series)
+df[['name', 'age']] # Multiple columns (DataFrame)
+
+# Selecting rows
+df.loc[0]          # By label
+df.iloc[0]         # By position
+df.loc[0:2]        # Slice by label
+df.iloc[0:2]       # Slice by position
+
+# Boolean indexing
+df[df['age'] > 25]
+df[df['city'] == 'NYC']
+df[(df['age'] > 25) & (df['city'] == 'NYC')]
+```
+:::
+
+::: {.column width="50%"}
+```python
+# Adding columns
+df['salary'] = [50000, 60000, 70000]
+df['bonus'] = df['salary'] * 0.1
+
+# Modifying values
+df.loc[0, 'age'] = 26
+df['age'] = df['age'] + 1
+
+# Dropping
+df.drop('bonus', axis=1)  # Drop column
+df.drop(0, axis=0)        # Drop row
+
+# Sorting
+df.sort_values('age')
+df.sort_values('age', ascending=False)
+
+# Grouping
+df.groupby('city')['age'].mean()
+df.groupby('city').agg({
+    'age': 'mean',
+    'salary': 'sum'
+})
+```
+:::
+
+::::
+
+## Handling Missing Data
+
+:::: {.columns}
+
+::: {.column width="50%"}
+#### Detection
+
+```python
+# Check for missing values
+df.isnull()        # Returns boolean DataFrame
+df.isnull().sum()  # Count per column
+df.notnull()       # Opposite of isnull()
+```
+
+#### Dropping
+
+```python
+# Drop rows with any NaN
+df.dropna()
+
+# Drop rows where all values are NaN
+df.dropna(how='all')
+
+# Drop columns with any NaN
+df.dropna(axis=1)
+
+# Drop if threshold not met
+df.dropna(thresh=2)  # Keep rows with at least 2 non-NaN values
+```
+:::
+
+::: {.column width="50%"}
+#### Filling
+
+```python
+# Fill with a specific value
+df.fillna(0)
+df.fillna({'age': 0, 'salary': 50000})
+
+# Forward fill
+df.fillna(method='ffill')
+
+# Backward fill
+df.fillna(method='bfill')
+
+# Fill with mean/median
+df['age'].fillna(df['age'].mean())
+df['salary'].fillna(df['salary'].median())
+
+# Interpolate
+df.interpolate()
+```
+:::
+
+::::
+
+# Part 5: Matplotlib
+
+## Data Visualization with Matplotlib
+
+### Creating Publication-Quality Figures
+
+::: {.callout-note}
+**Why Matplotlib?**
+
+- Most popular Python visualization library
+- Highly customizable
+- Works with NumPy and Pandas
+- Multiple output formats
+:::
+
+```python
+import matplotlib.pyplot as plt
+import numpy as np
+
+# Basic line plot
+x = np.linspace(0, 10, 100)
+y = np.sin(x)
+
+plt.figure(figsize=(10, 6))
+plt.plot(x, y)
+plt.xlabel('X axis')
+plt.ylabel('Y axis')
+plt.title('Sine Wave')
+plt.grid(True)
+plt.show()
+```
+
+## Common Plot Types
+
+:::: {.columns}
+
+::: {.column width="50%"}
+```python
+# Line plot
+plt.plot(x, y, label='Line 1')
+plt.plot(x, y2, label='Line 2')
+plt.legend()
+
+# Scatter plot
+plt.scatter(x, y, c='red', alpha=0.5)
+
+# Bar plot
+categories = ['A', 'B', 'C', 'D']
+values = [23, 45, 56, 78]
+plt.bar(categories, values)
+
+# Histogram
+data = np.random.randn(1000)
+plt.hist(data, bins=30)
+```
+:::
+
+::: {.column width="50%"}
+```python
+# Subplots
+fig, axes = plt.subplots(2, 2, figsize=(12, 10))
+
+axes[0, 0].plot(x, y)
+axes[0, 0].set_title('Line Plot')
+
+axes[0, 1].scatter(x, y)
+axes[0, 1].set_title('Scatter Plot')
+
+axes[1, 0].bar(categories, values)
+axes[1, 0].set_title('Bar Plot')
+
+axes[1, 1].hist(data, bins=30)
+axes[1, 1].set_title('Histogram')
+
+plt.tight_layout()
+plt.show()
+```
+:::
+
+::::
+
+## Pandas Visualization
+
+```python
+# Pandas has built-in plotting
+df = pd.DataFrame({
+    'A': np.random.randn(100),
+    'B': np.random.randn(100),
+    'C': np.random.randn(100)
+})
+
+# Line plot
+df.plot()
+
+# Scatter matrix
+pd.plotting.scatter_matrix(df, figsize=(12, 12))
+
+# Box plot
+df.plot(kind='box')
+
+# Histogram
+df.hist(bins=20, figsize=(12, 8))
+```
+
+# Putting It All Together
+
+## Data Analysis Workflow Example
+
+```python
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+# 1. Load data
+df = pd.read_csv('sales_data.csv')
+
+# 2. Explore data
+print(df.head())
+print(df.info())
+print(df.describe())
+
+# 3. Clean data
+df = df.dropna()
+df['date'] = pd.to_datetime(df['date'])
+
+# 4. Transform data
+df['revenue'] = df['quantity'] * df['price']
+df['month'] = df['date'].dt.month
+
+# 5. Analyze
+monthly_revenue = df.groupby('month')['revenue'].sum()
+product_performance = df.groupby('product')['revenue'].mean()
+
+# 6. Visualize
+fig, axes = plt.subplots(1, 2, figsize=(15, 5))
+
+monthly_revenue.plot(kind='bar', ax=axes[0])
+axes[0].set_title('Monthly Revenue')
+axes[0].set_xlabel('Month')
+axes[0].set_ylabel('Revenue ($)')
+
+product_performance.plot(kind='barh', ax=axes[1])
+axes[1].set_title('Average Revenue by Product')
+axes[1].set_xlabel('Average Revenue ($)')
+
+plt.tight_layout()
+plt.savefig('sales_analysis.png', dpi=300)
+plt.show()
+```
+
+## Key Takeaways
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Python Basics
+
+- Dynamic typing and clean syntax
+- Control flow with if/for/while
+- Functions for code reuse
+- Data structures for organization
+:::
+
+::: {.column width="50%"}
+### Data Science Stack
+
+- **NumPy:** Fast numerical operations
+- **Pandas:** Data manipulation and analysis
+- **Matplotlib:** Data visualization
+- Together: Complete data science toolkit
+:::
+
+::::
+
+::: {.callout-tip}
+**Practice Tip:** The best way to learn is by doing. Work through the DataCamp exercises and apply these concepts to real datasets.
+:::
+
+## Next Steps
+
+### This Week's Tasks
+
+1. **Complete DataCamp:** "Intermediate Python" course
+2. **Practice:** Work through provided Jupyter notebooks
+3. **Assignment:** Python fundamentals exercise due Sunday
+4. **Explore:** Find a dataset and try analyzing it
+
+::: {.callout-note}
+**Next Week:** We'll dive into data preparation techniques - cleaning, transforming, and preparing data for machine learning.
+:::
+
+::: {.callout-warning}
+**Quiz Alert:** Quiz 2 will be administered next week covering Python fundamentals and basic data manipulation.
+:::

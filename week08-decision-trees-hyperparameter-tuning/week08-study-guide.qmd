@@ -1,0 +1,2376 @@
+---
+title: "Week 8 Study Guide: Decision Trees, Class Imbalance & Hyperparameter Tuning"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: false
+    theme: cosmo
+---
+
+# Week 8: Decision Trees, Imbalance & Tuning Study Guide
+
+## Overview
+
+This week covers three critical topics: **Decision Trees** (intuitive tree-based classification), **Handling Class Imbalance** (resampling techniques for skewed data), and **Hyperparameter Tuning** (systematic model optimization using Grid Search). These skills are essential for building production-ready machine learning models.
+
+---
+
+## Learning Objectives Recap
+
+By the end of this week, you should be able to:
+
+1. Understand how decision trees make predictions using splits
+2. Control tree complexity to prevent overfitting
+3. Interpret tree visualizations and feature importance
+4. Recognize and handle imbalanced classification problems
+5. Apply resampling techniques (RUS, ROS, SMOTE, ADASYN)
+6. Use GridSearchCV for systematic hyperparameter optimization
+7. Apply cross-validation for robust model evaluation
+8. Compare models across multiple evaluation metrics
+9. Make informed hyperparameter choices for different algorithms
+
+---
+
+## Part 1: Decision Trees
+
+### Core Intuition - Playing 20 Questions
+
+::: {.callout-note}
+## The Decision Tree Metaphor
+
+Decision trees work like playing "20 Questions":
+
+**Example: Determining if you'll accept a loan**
+
+```
+Start here (all customers)
+    |
+    Is income > $50K?
+    ├─ NO  → Deny (90% defaults in this group)
+    └─ YES → Next question
+              |
+              Is age > 25?
+              ├─ NO  → Deny (70% defaults)
+              └─ YES → Approve (only 10% defaults)
+```
+
+**Key Insight:** Each split creates a rule that partitions data into purer groups
+:::
+
+### How Trees Make Decisions
+
+**The Process:**
+
+1. **Start at root** with all training data
+2. **Find best split:** Which feature + threshold creates purest groups?
+3. **Split data** into left and right branches
+4. **Repeat** for each branch (recursive)
+5. **Stop** when stopping criterion is met
+6. **Predict** based on majority class in leaf node
+
+**Purity Measures:**
+
+**Gini Impurity** (Default):
+$$\text{Gini} = 1 - \sum_{i=1}^{n} p_i^2$$
+
+where $p_i$ is the proportion of class i
+
+- Pure node (all one class): Gini = 0
+- Maximum impurity (50/50 split): Gini = 0.5
+- **Interpretation:** Probability of misclassifying a random sample
+
+**Entropy** (Information-based):
+$$\text{Entropy} = -\sum_{i=1}^{n} p_i \log_2(p_i)$$
+
+- Pure node: Entropy = 0
+- Maximum impurity: Entropy = 1
+- **Interpretation:** Amount of uncertainty/information needed
+
+::: {.callout-tip}
+## Gini vs Entropy
+
+**Practical difference:** Minimal! Both perform similarly.
+
+**Default:** Use Gini (faster to compute)
+
+**When to try Entropy:** If Gini results seem suboptimal, experiment with entropy
+:::
+
+### The Overfitting Problem
+
+::: {.callout-warning}
+## Unconstrained Trees Perfectly Memorize Data!
+
+**Problem:** Without limits, decision trees will create a leaf for every training sample
+
+**Result:**
+- Training accuracy: 100% (perfect!)
+- Test accuracy: 60% (terrible!)
+- **Classic overfitting**
+
+**Example:**
+```
+Unconstrained tree with 24 samples:
+    → Creates 24 leaf nodes (one per sample!)
+    → Memorizes every detail, including noise
+    → Fails on new data
+```
+:::
+
+### Controlling Tree Growth - Key Hyperparameters
+
+::: {.callout-important}
+## Four Primary Hyperparameters
+
+| Parameter | Effect | Small Value | Large Value | Typical Range |
+|-----------|--------|-------------|-------------|---------------|
+| `max_depth` | Maximum tree height | Underfit (simple) | Overfit (complex) | 3-20 |
+| `min_samples_split` | Min samples to split node | Overfit (many splits) | Underfit (few splits) | 2-100 |
+| `min_samples_leaf` | Min samples in leaf | Overfit (small leaves) | Underfit (large leaves) | 1-50 |
+| `max_leaf_nodes` | Maximum number of leaves | Underfit (simple) | Overfit (complex) | 10-100 |
+:::
+
+**max_depth** - Tree Height Limit
+```python
+DecisionTreeClassifier(max_depth=3)
+```
+- Limits how many questions can be asked
+- Small (3-5): Simple rules, may underfit
+- Large (>20): Complex rules, may overfit
+- **Use when:** Want to control complexity directly
+
+**min_samples_split** - Splitting Threshold
+```python
+DecisionTreeClassifier(min_samples_split=20)
+```
+- Node must have ≥ N samples to split further
+- Small (2): Every node can split → overfit
+- Large (50+): Prevents small splits → underfit
+- **Use when:** Have noisy data, want robust rules
+
+**min_samples_leaf** - Leaf Size Requirement
+```python
+DecisionTreeClassifier(min_samples_leaf=10)
+```
+- Every final leaf must have ≥ N samples
+- Small (1): Can have single-sample leaves → overfit
+- Large (20+): Forces larger, more general leaves → underfit
+- **Use when:** Want statistically significant predictions
+
+**max_leaf_nodes** - Total Leaves Limit
+```python
+DecisionTreeClassifier(max_leaf_nodes=20)
+```
+- Limits total number of decision rules
+- Forces tree to prioritize most important splits
+- **Use when:** Want exact control over model complexity
+
+---
+
+## Part 2: Handling Class Imbalance
+
+### The Imbalance Problem
+
+::: {.callout-warning}
+## When Classes Are Skewed
+
+**Common in Business:**
+- Fraud detection: 99.5% legitimate, 0.5% fraud
+- Customer churn: 80% retained, 20% churn
+- Loan default: 95% repaid, 5% default
+- Disease diagnosis: 97% healthy, 3% disease
+
+**The Trap:** Model predicts majority class for everything!
+
+**Example:**
+```python
+# Predicting "no fraud" for every transaction
+predictions = ['legitimate'] * 10000
+
+# Achieves 99.5% accuracy!
+# But catches ZERO fraud cases!
+# Completely useless!
+```
+
+**Key Insight:** **Accuracy is misleading** with imbalanced data!
+:::
+
+### Evaluation Metrics for Imbalanced Data
+
+::: {.callout-important}
+## Don't Use Accuracy Alone!
+
+**Critical Metrics:**
+
+**Recall (Sensitivity):** Most important for minority class
+$$\text{Recall} = \frac{TP}{TP + FN}$$
+"Of all minority class cases, how many did we catch?"
+
+**Precision:** Controls false alarms
+$$\text{Precision} = \frac{TP}{TP + FP}$$
+"Of all positive predictions, how many were correct?"
+
+**F1-Score:** Balances precision and recall
+$$F1 = 2 \times \frac{\text{Precision} \times \text{Recall}}{\text{Precision} + \text{Recall}}$$
+
+**Class-Specific Metrics:**
+- **Minority class recall:** Critical! (don't miss rare cases)
+- **Majority class recall:** Also important (don't create too many false alarms)
+:::
+
+### Four Resampling Techniques
+
+#### 1. Random Under-Sampling (RUS)
+
+::: {.callout-note}
+## Remove Majority Class Samples
+
+**How it works:**
+- Randomly delete majority class samples
+- Balance the classes
+
+**Example:**
+- Before: 900 majority, 100 minority
+- After: 100 majority (randomly selected), 100 minority
+
+**Advantages:**
+- ✅ Fast training (smaller dataset)
+- ✅ Reduces class imbalance
+- ✅ No risk of overfitting from duplicates
+
+**Disadvantages:**
+- ❌ Loses potentially useful information
+- ❌ May discard important patterns
+- ❌ Can lead to underfitting
+
+**When to use:**
+- Large datasets (can afford to lose data)
+- Limited computational resources
+- Majority class has redundant information
+:::
+
+```python
+from imblearn.under_sampling import RandomUnderSampler
+
+rus = RandomUnderSampler(random_state=42)
+X_resampled, y_resampled = rus.fit_resample(X_train, y_train)
+
+print(f"Before: {len(X_train)} samples")
+print(f"After: {len(X_resampled)} samples")
+```
+
+#### 2. Random Over-Sampling (ROS)
+
+::: {.callout-note}
+## Duplicate Minority Class Samples
+
+**How it works:**
+- Randomly duplicate minority class samples
+- Balance the classes
+
+**Example:**
+- Before: 900 majority, 100 minority
+- After: 900 majority, 900 minority (with duplicates)
+
+**Advantages:**
+- ✅ No information loss (keeps all data)
+- ✅ Simple and fast
+- ✅ Increases minority representation
+
+**Disadvantages:**
+- ❌ Creates exact duplicates (no new information!)
+- ❌ Risk of overfitting (especially with KNN)
+- ❌ Larger dataset (slower training)
+
+**When to use:**
+- Small minority class (<100 samples)
+- Can't afford to lose any data
+- Using models resistant to overfitting (trees with pruning)
+:::
+
+```python
+from imblearn.over_sampling import RandomOverSampler
+
+ros = RandomOverSampler(random_state=42)
+X_resampled, y_resampled = ros.fit_resample(X_train, y_train)
+
+print(f"Before: {len(X_train)} samples")
+print(f"After: {len(X_resampled)} samples")
+```
+
+#### 3. SMOTE (Synthetic Minority Over-sampling Technique)
+
+::: {.callout-note}
+## Create Synthetic Minority Samples
+
+**How it works:**
+1. For each minority sample, find k nearest minority neighbors
+2. Create synthetic samples **between** the sample and its neighbors
+3. Interpolate feature values
+
+**Example:**
+```
+Original samples: A(1, 2) and B(3, 4)
+Synthetic sample: S(2, 3)  ← Midpoint between A and B
+```
+
+**Advantages:**
+- ✅ Creates NEW samples (not duplicates)
+- ✅ Reduces overfitting vs ROS
+- ✅ Generalizes better
+- ✅ No information loss
+
+**Disadvantages:**
+- ❌ Can create unrealistic samples
+- ❌ May generate samples in wrong regions
+- ❌ Sensitive to outliers
+- ❌ Slower than ROS/RUS
+
+**When to use:**
+- Default choice for imbalance!
+- Random over-sampling causes overfitting
+- Have reasonable data quality
+- Want better generalization
+:::
+
+```python
+from imblearn.over_sampling import SMOTE
+
+smote = SMOTE(random_state=42)
+X_resampled, y_resampled = smote.fit_resample(X_train, y_train)
+
+print(f"Before: {len(X_train)} samples")
+print(f"After: {len(X_resampled)} samples")
+```
+
+#### 4. ADASYN (Adaptive Synthetic Sampling)
+
+::: {.callout-note}
+## Smart Synthetic Sampling
+
+**How it works:**
+- Like SMOTE, but **adaptive**
+- Generates MORE synthetic samples in harder-to-learn regions
+- Focuses on decision boundaries
+
+**Key difference from SMOTE:**
+- SMOTE: Uniform synthesis
+- ADASYN: More samples where minority is sparse
+
+**Advantages:**
+- ✅ Adaptive to data distribution
+- ✅ Focuses on difficult cases
+- ✅ Often best performance
+- ✅ Improves decision boundaries
+
+**Disadvantages:**
+- ❌ Most complex
+- ❌ Slowest
+- ❌ Can over-emphasize outliers
+- ❌ May need careful tuning
+
+**When to use:**
+- SMOTE doesn't work well
+- Complex decision boundaries
+- Can afford computational cost
+- Want best possible performance
+:::
+
+```python
+from imblearn.over_sampling import ADASYN
+
+adasyn = ADASYN(random_state=42)
+X_resampled, y_resampled = adasyn.fit_resample(X_train, y_train)
+
+print(f"Before: {len(X_train)} samples")
+print(f"After: {len(X_resampled)} samples")
+```
+
+### Resampling Best Practices
+
+::: {.callout-warning}
+## Critical Rules
+
+**Rule 1: Only Resample Training Data!**
+```python
+# CORRECT
+X_train, X_test, y_train, y_test = train_test_split(X, y)
+X_train_resampled, y_train_resampled = smote.fit_resample(X_train, y_train)
+model.fit(X_train_resampled, y_train_resampled)
+model.score(X_test, y_test)  # Evaluate on ORIGINAL test set
+
+# WRONG - Never resample test data!
+X_resampled, y_resampled = smote.fit_resample(X, y)
+X_train, X_test = train_test_split(X_resampled, y_resampled)
+```
+
+**Rule 2: Compare Multiple Techniques**
+```python
+techniques = ['None', 'RUS', 'ROS', 'SMOTE', 'ADASYN']
+for technique in techniques:
+    # Apply technique
+    # Train model
+    # Evaluate minority class recall
+    # Compare results
+```
+
+**Rule 3: Focus on Right Metrics**
+- ❌ Don't use accuracy alone
+- ✅ Use minority class recall
+- ✅ Use F1-score
+- ✅ Use confusion matrix
+:::
+
+---
+
+## Part 3: Hyperparameter Tuning
+
+### Cross-Validation - Robust Evaluation
+
+::: {.callout-note}
+## K-Fold Cross-Validation
+
+**Problem:** Single train/test split may be lucky or unlucky
+
+**Solution:** Split data k ways, train k times, average results
+
+**Process (k=5):**
+```
+Fold 1: [Test][Train][Train][Train][Train] → Score 1
+Fold 2: [Train][Test][Train][Train][Train] → Score 2
+Fold 3: [Train][Train][Test][Train][Train] → Score 3
+Fold 4: [Train][Train][Train][Test][Train] → Score 4
+Fold 5: [Train][Train][Train][Train][Test] → Score 5
+
+Average: (Score1 + Score2 + Score3 + Score4 + Score5) / 5
+```
+
+**Benefits:**
+- More reliable performance estimate
+- Uses all data for both training and validation
+- Reduces variance in performance estimate
+
+**Typical k values:**
+- k=5: Fast, reasonable for most cases
+- k=10: Standard, good balance (most common)
+- k=n: Leave-one-out (slow, for small datasets)
+:::
+
+```python
+from sklearn.model_selection import cross_val_score
+
+model = DecisionTreeClassifier()
+scores = cross_val_score(model, X_train, y_train, cv=10, scoring='f1')
+
+print(f"CV Scores: {scores}")
+print(f"Mean: {scores.mean():.3f} (+/- {scores.std():.3f})")
+```
+
+### Grid Search - Systematic Parameter Tuning
+
+::: {.callout-important}
+## GridSearchCV: Automated Hyperparameter Search
+
+**What it does:**
+1. Tests every combination of parameters
+2. Uses cross-validation for each combination
+3. Selects best performing combination
+
+**Example:**
+```python
+param_grid = {
+    'max_depth': [3, 5, 10],
+    'min_samples_split': [2, 10, 20]
+}
+# Tests: 3 × 3 = 9 combinations
+# With 10-fold CV: 9 × 10 = 90 model trainings!
+```
+:::
+
+```python
+from sklearn.model_selection import GridSearchCV
+
+# Define parameter grid
+param_grid = {
+    'max_depth': [3, 5, 10, 15, 20],
+    'min_samples_split': [2, 10, 20, 50],
+    'min_samples_leaf': [1, 5, 10, 20]
+}
+
+# Create grid search object
+grid_search = GridSearchCV(
+    DecisionTreeClassifier(random_state=42),
+    param_grid,
+    cv=10,                    # 10-fold cross-validation
+    scoring='f1',             # Optimize for F1-score
+    n_jobs=-1,                # Use all CPU cores
+    verbose=1                 # Show progress
+)
+
+# Fit (this does all the work!)
+grid_search.fit(X_train, y_train)
+
+# Get best model
+print(f"Best parameters: {grid_search.best_params_}")
+print(f"Best CV score: {grid_search.best_score_:.3f}")
+
+best_model = grid_search.best_estimator_
+```
+
+### Tuning Different Models
+
+#### Decision Tree Hyperparameters
+
+```python
+param_grid_dt = {
+    'max_depth': [3, 5, 10, 15, 20, 30],
+    'min_samples_split': [2, 5, 10, 20, 50, 100],
+    'min_samples_leaf': [1, 2, 5, 10, 20],
+    'criterion': ['gini', 'entropy'],
+    'min_impurity_decrease': [0, 0.001, 0.01]
+}
+```
+
+#### Logistic Regression Hyperparameters
+
+```python
+param_grid_lr = {
+    'C': [0.001, 0.01, 0.1, 1, 10, 100],
+    'penalty': ['l1', 'l2'],
+    'solver': ['liblinear']  # Supports L1 and L2
+}
+```
+
+#### KNN Hyperparameters
+
+```python
+param_grid_knn = {
+    'n_neighbors': list(range(1, 51, 2)),  # Odd numbers only
+    'weights': ['uniform', 'distance'],
+    'metric': ['euclidean', 'manhattan', 'cosine']
+}
+```
+
+#### SVM Hyperparameters
+
+```python
+param_grid_svm = {
+    'C': [0.1, 1, 10, 100],
+    'kernel': ['linear', 'rbf', 'poly'],
+    'gamma': ['scale', 'auto', 0.001, 0.01]
+}
+```
+
+### Choosing the Right Scoring Metric
+
+::: {.callout-tip}
+## Match Metric to Business Problem
+
+| Business Need | Scoring Metric | When to Use |
+|--------------|---------------|-------------|
+| Catch all frauds | `'recall'` | False negatives very costly |
+| Minimize false alarms | `'precision'` | False positives very costly |
+| Balance both | `'f1'` | Both FP and FN matter |
+| Overall correctness | `'accuracy'` | Balanced classes only |
+| Probability ranking | `'roc_auc'` | Need confidence scores |
+:::
+
+```python
+# Example: Fraud detection (catching frauds most important)
+grid_search = GridSearchCV(
+    model,
+    param_grid,
+    cv=10,
+    scoring='recall',  # Optimize for catching fraud
+    n_jobs=-1
+)
+```
+
+---
+
+## Common Pitfalls & Misconceptions
+
+::: {.callout-warning}
+## Pitfall #1: Resampling Test Data
+
+**Wrong:**
+```python
+# NEVER DO THIS!
+X_resampled, y_resampled = smote.fit_resample(X, y)
+X_train, X_test = train_test_split(X_resampled, y_resampled)
+```
+
+**Why wrong:** Test set should represent real-world distribution!
+
+**Right:**
+```python
+X_train, X_test, y_train, y_test = train_test_split(X, y)
+X_train_resampled, y_train_resampled = smote.fit_resample(X_train, y_train)
+model.fit(X_train_resampled, y_train_resampled)
+model.score(X_test, y_test)  # Original test distribution
+```
+:::
+
+::: {.callout-warning}
+## Pitfall #2: Using Accuracy for Imbalanced Data
+
+**Problem:** 95% accuracy on 95/5 split is meaningless
+
+**Example:**
+```python
+# 95% fraud-free dataset
+predictions = ['legitimate'] * 1000  # Always predict legitimate
+
+accuracy = 950/1000  # 95% accuracy!
+recall = 0/50  # 0% fraud detection!
+
+# High accuracy, useless model!
+```
+
+**Solution:** Always check confusion matrix and recall
+```python
+from sklearn.metrics import classification_report
+
+print(classification_report(y_test, y_pred))
+# Look at minority class recall!
+```
+:::
+
+::: {.callout-warning}
+## Pitfall #3: Not Using Cross-Validation
+
+**Problem:** Single split may be unrepresentative
+
+**Wrong:**
+```python
+# Test many hyperparameters on same test set
+for depth in [3, 5, 10, 15, 20]:
+    model = DecisionTreeClassifier(max_depth=depth)
+    model.fit(X_train, y_train)
+    score = model.score(X_test, y_test)  # Overfitting to test set!
+```
+
+**Right:**
+```python
+# Use GridSearchCV with cross-validation
+grid_search = GridSearchCV(
+    DecisionTreeClassifier(),
+    {'max_depth': [3, 5, 10, 15, 20]},
+    cv=10  # Cross-validation on training data only
+)
+grid_search.fit(X_train, y_train)
+
+# Evaluate ONCE on test set
+final_score = grid_search.best_estimator_.score(X_test, y_test)
+```
+:::
+
+::: {.callout-warning}
+## Pitfall #4: Decision Tree Without Pruning
+
+**Problem:** Unconstrained tree overfits terribly
+
+**Symptom:**
+- Training accuracy: 100%
+- Test accuracy: 65%
+- Tree has 500+ nodes
+
+**Solution:** Always set constraints
+```python
+# DON'T DO THIS
+tree = DecisionTreeClassifier()  # No constraints!
+
+# DO THIS
+tree = DecisionTreeClassifier(
+    max_depth=10,
+    min_samples_split=20,
+    min_samples_leaf=5
+)
+# Or use GridSearchCV to find optimal constraints
+```
+:::
+
+::: {.callout-warning}
+## Pitfall #5: Ignoring Computational Cost
+
+**Problem:** Testing too many hyperparameter combinations
+
+**Example:**
+```python
+param_grid = {
+    'max_depth': list(range(1, 51)),      # 50 values
+    'min_samples_split': list(range(2, 101)),  # 99 values
+    'min_samples_leaf': list(range(1, 51))     # 50 values
+}
+# Total combinations: 50 × 99 × 50 = 247,500
+# With 10-fold CV: 2,475,000 model trainings!
+# Could take DAYS!
+```
+
+**Solution:** Start coarse, then refine
+```python
+# Step 1: Coarse grid
+param_grid_coarse = {
+    'max_depth': [3, 10, 20, 30],
+    'min_samples_split': [2, 20, 50, 100]
+}
+# 16 combinations - fast!
+
+# Step 2: Refine around best
+# If best was max_depth=10, min_samples_split=20
+param_grid_fine = {
+    'max_depth': [8, 10, 12, 15],
+    'min_samples_split': [10, 15, 20, 25, 30]
+}
+# 20 combinations - reasonable
+```
+:::
+
+---
+
+## Quick Reference Tables
+
+### Resampling Technique Comparison
+
+| Technique | Speed | Information Loss | Overfitting Risk | Best For |
+|-----------|-------|-----------------|-----------------|----------|
+| **RUS** | Fast | High (majority) | Low | Large datasets |
+| **ROS** | Fast | None | High | Small minority |
+| **SMOTE** | Medium | None | Medium | Most cases (default) |
+| **ADASYN** | Slow | None | Medium | Complex boundaries |
+
+### Decision Tree Hyperparameter Effects
+
+| Parameter | Decrease → Effect | Increase → Effect |
+|-----------|------------------|-------------------|
+| `max_depth` | Simpler, may underfit | Complex, may overfit |
+| `min_samples_split` | More splits, overfit | Fewer splits, underfit |
+| `min_samples_leaf` | Smaller leaves, overfit | Larger leaves, underfit |
+| `max_leaf_nodes` | Simpler tree | Complex tree |
+
+### Scoring Metrics Guide
+
+| Business Priority | Metric | Typical Values |
+|------------------|--------|---------------|
+| Catch minority cases | `'recall'` | Aim for >0.70 |
+| Minimize false alarms | `'precision'` | Aim for >0.60 |
+| Balance both | `'f1'` | Aim for >0.65 |
+| Overall (balanced classes) | `'accuracy'` | Aim for >0.80 |
+| Probability ranking | `'roc_auc'` | Aim for >0.75 |
+
+### Model-Specific Tuning Priorities
+
+| Model | Must-Tune | Nice-to-Tune | Usually Default OK |
+|-------|-----------|--------------|-------------------|
+| **Decision Tree** | max_depth, min_samples | criterion | max_features |
+| **Logistic Reg** | C, penalty | solver | tol, max_iter |
+| **KNN** | n_neighbors | metric, weights | algorithm |
+| **SVM** | C, kernel | gamma (if RBF) | degree (if poly) |
+
+---
+
+## Practice Questions
+
+### Question 1: Resampling Strategy Selection
+You have a credit card fraud dataset:
+- 98,000 legitimate transactions
+- 2,000 fraudulent transactions
+- Goal: Catch as many frauds as possible
+
+Which resampling technique should you use and why?
+
+<details>
+<summary>Click to see answer</summary>
+
+**Answer: SMOTE (Synthetic Minority Over-sampling Technique)**
+
+**Analysis:**
+
+**Dataset Characteristics:**
+- **Severe imbalance:** 98% vs 2% (49:1 ratio)
+- **Minority class:** 2,000 frauds (reasonable size for synthesis)
+- **Goal:** High recall (catch frauds)
+
+---
+
+**Why NOT Random Under-Sampling:**
+- Would remove 96,000 legitimate transactions!
+- Keeps only 2,000 legitimate (same as fraud count)
+- **Massive information loss** from majority class
+- May discard important patterns in legitimate transactions
+- Only use if dataset is enormous (millions of samples)
+
+---
+
+**Why NOT Random Over-Sampling:**
+- Creates 98,000 frauds by duplicating 2,000 original frauds
+- Each fraud sample duplicated ~49 times!
+- **High overfitting risk** - memorizing specific fraud patterns
+- Especially bad with KNN (nearest neighbors are duplicates!)
+- Model won't generalize to new fraud patterns
+
+---
+
+**Why SMOTE is Best:** ⭐
+
+**Advantages:**
+1. **Creates synthetic samples** between existing frauds
+2. **No information loss** - keeps all 98,000 legitimate transactions
+3. **Better generalization** - synthetic frauds represent variations
+4. **Reduces overfitting** compared to duplication
+5. **Appropriate scale** - 2,000 samples sufficient for synthesis
+
+**Implementation:**
+```python
+from imblearn.over_sampling import SMOTE
+
+# Split first!
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+# Apply SMOTE only to training data
+smote = SMOTE(random_state=42)
+X_train_resampled, y_train_resampled = smote.fit_resample(X_train, y_train)
+
+print(f"Before SMOTE: {sum(y_train)} frauds, {len(y_train)-sum(y_train)} legitimate")
+print(f"After SMOTE: {sum(y_train_resampled)} frauds, {len(y_train_resampled)-sum(y_train_resampled)} legitimate")
+
+# Train model
+model = LogisticRegression()
+model.fit(X_train_resampled, y_train_resampled)
+
+# Evaluate on ORIGINAL test distribution
+print(classification_report(y_test, model.predict(X_test)))
+```
+
+---
+
+**When to Consider ADASYN:**
+
+If SMOTE doesn't achieve high enough fraud recall:
+```python
+from imblearn.over_sampling import ADASYN
+
+adasyn = ADASYN(random_state=42)
+X_train_resampled, y_train_resampled = adasyn.fit_resample(X_train, y_train)
+```
+
+ADASYN adaptively creates more synthetics where frauds are sparse (near decision boundary)
+
+---
+
+**Expected Results:**
+
+**Without resampling:**
+- Accuracy: 98% (meaningless - just predicting "legitimate"!)
+- Fraud recall: 20% (missing 80% of frauds!)
+
+**With SMOTE:**
+- Accuracy: 92% (slight decrease, but...)
+- Fraud recall: 75-85% (catching most frauds!)
+- **Much better for business!**
+
+---
+
+**Key Takeaway:**
+
+For fraud detection with 2% minority:
+1. **Start with SMOTE** (best default)
+2. Try ADASYN if SMOTE insufficient
+3. Optimize for **recall**, not accuracy
+4. Accept lower precision (some false alarms OK vs missing frauds)
+
+</details>
+
+---
+
+### Question 2: Decision Tree Hyperparameter Selection
+You trained five decision trees with different max_depth:
+
+| max_depth | Training Acc | Test Acc | Number of Nodes |
+|-----------|-------------|----------|-----------------|
+| 3 | 0.75 | 0.74 | 15 |
+| 5 | 0.82 | 0.81 | 47 |
+| 10 | 0.91 | 0.88 | 215 |
+| 20 | 0.98 | 0.84 | 891 |
+| None | 1.00 | 0.78 | 2,341 |
+
+Which max_depth should you choose and why?
+
+<details>
+<summary>Click to see answer</summary>
+
+**Answer: max_depth=10**
+
+**Detailed Analysis:**
+
+---
+
+**max_depth=3 (Very Simple Tree):**
+- Training: 75%, Test: 74%
+- Nodes: 15 (very small)
+- **Underfit!** Not capturing enough patterns
+- Gap: Only 1% (good generalization but poor performance)
+- Too simple for this problem
+
+---
+
+**max_depth=5 (Simple Tree):**
+- Training: 82%, Test: 81%
+- Nodes: 47
+- Still somewhat underfit
+- Gap: 1% (excellent generalization)
+- Better but can likely improve
+
+---
+
+**max_depth=10 (Sweet Spot):** ⭐ **BEST CHOICE**
+- Training: 91%, Test: 88%
+- Nodes: 215
+- **Highest test accuracy!**
+- Gap: 3% (acceptable, slight overfitting)
+- Good balance of complexity and generalization
+- Reasonable tree size (interpretable if needed)
+
+---
+
+**max_depth=20 (Too Complex):**
+- Training: 98%, Test: 84%
+- Nodes: 891 (getting large)
+- **Overfitting begins!**
+- Gap: 14% (concerning)
+- Test performance DECREASES despite higher training accuracy
+- Red flag: training keeps improving but test gets worse
+
+---
+
+**max_depth=None (Unconstrained - Disaster):**
+- Training: 100% (perfect memorization!)
+- Test: 78% (worst test performance!)
+- Nodes: 2,341 (massive tree)
+- **Severe overfitting!**
+- Gap: 22% (unacceptable)
+- Memorized every training sample including noise
+- Classic overfitting example
+
+---
+
+**Decision Logic:**
+
+**What we want:**
+1. High test accuracy (most important!)
+2. Small train-test gap (<5% ideal)
+3. Reasonable tree size
+
+**The pattern:**
+```
+max_depth=3:  Test=74%  Gap=1%   ← Too simple
+max_depth=5:  Test=81%  Gap=1%   ← Better but still simple
+max_depth=10: Test=88%  Gap=3%   ← Peak test performance! ⭐
+max_depth=20: Test=84%  Gap=14%  ← Test drops, gap widens
+max_depth=∞:  Test=78%  Gap=22%  ← Disaster
+```
+
+**Key Observation:**
+- Test accuracy peaks at max_depth=10
+- Beyond that, test accuracy **decreases**
+- This is the "sweet spot" before overfitting dominates
+
+---
+
+**Visual Representation:**
+
+```
+Accuracy
+   ^
+100|                   ___Training___
+   |                __|
+   |             __|
+ 90|          __|
+   |      __Test__
+ 80|  ___/         \___
+   | /                 \___
+ 70|/________________________> max_depth
+     3   5   10   20  None
+
+      ^Test peaks here!^
+```
+
+---
+
+**Follow-up Tuning:**
+
+After choosing max_depth=10, fine-tune further:
+
+```python
+param_grid = {
+    'max_depth': [8, 10, 12],  # Around best value
+    'min_samples_split': [2, 5, 10, 20],
+    'min_samples_leaf': [1, 2, 5, 10]
+}
+
+grid_search = GridSearchCV(
+    DecisionTreeClassifier(random_state=42),
+    param_grid,
+    cv=10,
+    scoring='accuracy'
+)
+grid_search.fit(X_train, y_train)
+```
+
+---
+
+**Business Recommendation:**
+
+**Deploy max_depth=10 because:**
+1. ✅ Highest test accuracy (88%) - best predictions on new data
+2. ✅ Small gap (3%) - generalizes well
+3. ✅ Manageable size (215 nodes) - can still interpret if needed
+4. ✅ Avoids overfitting - doesn't memorize noise
+5. ✅ Production-ready - balanced complexity
+
+**Don't be tempted by:**
+- ❌ max_depth=20 (higher training accuracy but worse test!)
+- ❌ max_depth=None (100% training, disaster on test!)
+
+**Remember:** Training accuracy is NOT the goal - test accuracy is!
+
+</details>
+
+---
+
+### Question 3: GridSearchCV Implementation
+Write code to find optimal hyperparameters for a Decision Tree classifier on imbalanced data (30% minority class). Optimize for F1-score.
+
+<details>
+<summary>Click to see answer</summary>
+
+**Complete Solution:**
+
+```python
+import numpy as np
+import pandas as pd
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.model_selection import GridSearchCV, train_test_split
+from sklearn.metrics import classification_report, confusion_matrix
+from imblearn.over_sampling import SMOTE
+
+# Step 1: Load and split data
+# (Assume X, y are already loaded)
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y  # Maintain class balance in splits
+)
+
+print(f"Training set: {len(X_train)} samples")
+print(f"Test set: {len(X_test)} samples")
+print(f"Minority class in train: {sum(y_train)/len(y_train):.1%}")
+
+# Step 2: Handle class imbalance with SMOTE
+# CRITICAL: Only on training data!
+smote = SMOTE(random_state=42)
+X_train_resampled, y_train_resampled = smote.fit_resample(X_train, y_train)
+
+print(f"\nAfter SMOTE:")
+print(f"Training set: {len(X_train_resampled)} samples")
+print(f"Minority class: {sum(y_train_resampled)/len(y_train_resampled):.1%}")
+
+# Step 3: Define hyperparameter grid
+param_grid = {
+    # Control tree depth
+    'max_depth': [3, 5, 10, 15, 20],
+
+    # Control splitting
+    'min_samples_split': [2, 5, 10, 20, 50],
+
+    # Control leaf size
+    'min_samples_leaf': [1, 2, 5, 10, 20],
+
+    # Splitting criterion
+    'criterion': ['gini', 'entropy'],
+
+    # Minimum improvement to split
+    'min_impurity_decrease': [0, 0.001, 0.01]
+}
+
+print(f"\nTotal combinations to test: {5*5*5*2*3} = {5*5*5*2*3}")
+
+# Step 4: Create GridSearchCV
+grid_search = GridSearchCV(
+    estimator=DecisionTreeClassifier(random_state=42),
+    param_grid=param_grid,
+    cv=10,                    # 10-fold cross-validation
+    scoring='f1',             # Optimize for F1-score
+    n_jobs=-1,                # Use all CPU cores
+    verbose=2,                # Show progress
+    return_train_score=True   # Track overfitting
+)
+
+print("\nStarting grid search...")
+print("This may take several minutes...")
+
+# Step 5: Fit grid search
+grid_search.fit(X_train_resampled, y_train_resampled)
+
+# Step 6: Analyze results
+print("\n" + "="*60)
+print("GRID SEARCH RESULTS")
+print("="*60)
+
+print(f"\nBest parameters found:")
+for param, value in grid_search.best_params_.items():
+    print(f"  {param}: {value}")
+
+print(f"\nBest cross-validation F1-score: {grid_search.best_score_:.3f}")
+
+# Step 7: Evaluate on test set (ORIGINAL distribution!)
+best_model = grid_search.best_estimator_
+y_pred = best_model.predict(X_test)
+
+print("\n" + "="*60)
+print("TEST SET PERFORMANCE (Original Distribution)")
+print("="*60)
+
+print("\nClassification Report:")
+print(classification_report(y_test, y_pred))
+
+print("\nConfusion Matrix:")
+cm = confusion_matrix(y_test, y_pred)
+print(cm)
+
+# Calculate specific metrics
+tn, fp, fn, tp = cm.ravel()
+print(f"\nDetailed Breakdown:")
+print(f"  True Negatives:  {tn}")
+print(f"  False Positives: {fp}")
+print(f"  False Negatives: {fn}")
+print(f"  True Positives:  {tp}")
+
+minority_recall = tp / (tp + fn)
+minority_precision = tp / (tp + fp)
+print(f"\nMinority Class Performance:")
+print(f"  Recall: {minority_recall:.3f} (caught {tp} of {tp+fn} minority cases)")
+print(f"  Precision: {minority_precision:.3f} (correct {tp} of {tp+fp} positive predictions)")
+
+# Step 8: Check for overfitting
+cv_results = pd.DataFrame(grid_search.cv_results_)
+best_idx = grid_search.best_index_
+
+train_score = cv_results.loc[best_idx, 'mean_train_score']
+val_score = cv_results.loc[best_idx, 'mean_test_score']
+gap = train_score - val_score
+
+print("\n" + "="*60)
+print("OVERFITTING CHECK")
+print("="*60)
+print(f"CV Training F1: {train_score:.3f}")
+print(f"CV Validation F1: {val_score:.3f}")
+print(f"Gap: {gap:.3f}")
+
+if gap < 0.05:
+    print("✅ Excellent generalization!")
+elif gap < 0.10:
+    print("✅ Good generalization")
+elif gap < 0.15:
+    print("⚠️ Slight overfitting")
+else:
+    print("❌ Significant overfitting - consider stronger regularization")
+
+# Step 9: Visualize tree (optional, if not too large)
+from sklearn.tree import plot_tree
+import matplotlib.pyplot as plt
+
+n_nodes = best_model.tree_.node_count
+print(f"\nTree size: {n_nodes} nodes")
+
+if n_nodes < 100:
+    plt.figure(figsize=(20, 10))
+    plot_tree(best_model,
+             feature_names=X.columns if hasattr(X, 'columns') else None,
+             class_names=['Majority', 'Minority'],
+             filled=True,
+             fontsize=8)
+    plt.title('Best Decision Tree')
+    plt.savefig('best_tree.png', dpi=150, bbox_inches='tight')
+    print("Tree visualization saved to 'best_tree.png'")
+else:
+    print("Tree too large to visualize effectively")
+
+# Step 10: Feature importance
+if hasattr(X, 'columns'):
+    feature_importance = pd.DataFrame({
+        'feature': X.columns,
+        'importance': best_model.feature_importances_
+    }).sort_values('importance', ascending=False)
+
+    print("\n" + "="*60)
+    print("TOP 10 MOST IMPORTANT FEATURES")
+    print("="*60)
+    print(feature_importance.head(10).to_string(index=False))
+
+# Step 11: Save best model
+import joblib
+joblib.dump(best_model, 'best_decision_tree.pkl')
+print("\nBest model saved to 'best_decision_tree.pkl'")
+
+print("\n" + "="*60)
+print("GRID SEARCH COMPLETE")
+print("="*60)
+```
+
+---
+
+**Key Components Explained:**
+
+**1. Stratified Split:**
+```python
+stratify=y  # Maintains class balance in train/test
+```
+Ensures both sets have same minority percentage (30%)
+
+**2. SMOTE Only on Training:**
+```python
+# Correct - resample after split
+smote.fit_resample(X_train, y_train)
+model.predict(X_test)  # Evaluate on original distribution
+```
+
+**3. Comprehensive Parameter Grid:**
+```python
+# Tests 5 × 5 × 5 × 2 × 3 = 750 combinations!
+# With 10-fold CV: 7,500 model trainings
+```
+
+**4. F1-Score Optimization:**
+```python
+scoring='f1'  # Balances precision and recall
+```
+Perfect for imbalanced data where both matter
+
+**5. Overfitting Detection:**
+```python
+gap = train_score - val_score
+if gap < 0.05:  # Less than 5% difference
+    print("Good generalization!")
+```
+
+---
+
+**Expected Output:**
+
+```
+Training set: 4000 samples
+Test set: 1000 samples
+Minority class in train: 30.0%
+
+After SMOTE:
+Training set: 5600 samples
+Minority class: 50.0%
+
+Total combinations to test: 750
+
+Starting grid search...
+Fitting 10 folds for each of 750 candidates, totalling 7500 fits
+
+============================================================
+GRID SEARCH RESULTS
+============================================================
+
+Best parameters found:
+  criterion: gini
+  max_depth: 10
+  min_impurity_decrease: 0.001
+  min_samples_leaf: 5
+  min_samples_split: 20
+
+Best cross-validation F1-score: 0.732
+
+============================================================
+TEST SET PERFORMANCE (Original Distribution)
+============================================================
+
+Classification Report:
+              precision    recall  f1-score   support
+
+           0       0.89      0.92      0.90       700
+           1       0.78      0.71      0.74       300
+
+    accuracy                           0.86      1000
+
+Confusion Matrix:
+[[644  56]
+ [ 87 213]]
+
+Detailed Breakdown:
+  True Negatives:  644
+  False Positives: 56
+  False Negatives: 87
+  True Positives:  213
+
+Minority Class Performance:
+  Recall: 0.710 (caught 213 of 300 minority cases)
+  Precision: 0.792 (correct 213 of 269 positive predictions)
+
+============================================================
+OVERFITTING CHECK
+============================================================
+CV Training F1: 0.751
+CV Validation F1: 0.732
+Gap: 0.019
+✅ Excellent generalization!
+```
+
+**Key Takeaways:**
+1. ✅ Applied SMOTE only to training data
+2. ✅ Used 10-fold CV for robust evaluation
+3. ✅ Optimized for F1-score (appropriate for imbalance)
+4. ✅ Tested 750 combinations systematically
+5. ✅ Minimal overfitting (1.9% gap)
+6. ✅ Good minority recall (71%) despite only 30% of data
+
+</details>
+
+---
+
+### Question 4: Comparing Models After Tuning
+You've tuned four models with GridSearchCV. How do you compare them and choose the best one?
+
+Given results:
+
+| Model | Best CV F1 | Test F1 | Test Recall (Minority) | Training Time |
+|-------|-----------|---------|----------------------|---------------|
+| Logistic Reg | 0.72 | 0.70 | 0.65 | 2 sec |
+| Decision Tree | 0.75 | 0.73 | 0.78 | 45 sec |
+| KNN | 0.68 | 0.66 | 0.80 | 120 sec |
+| SVM (RBF) | 0.78 | 0.71 | 0.68 | 300 sec |
+
+<details>
+<summary>Click to see answer</summary>
+
+**Answer: It depends on business priorities, but likely Decision Tree**
+
+**Comprehensive Analysis:**
+
+---
+
+**1. Logistic Regression**
+
+**Strengths:**
+- ⚡ **Fastest** (2 seconds)
+- Reasonable performance (F1=0.70)
+- **Most interpretable** (can explain coefficients)
+- Stable predictions (small CV-test gap: 0.72 → 0.70)
+
+**Weaknesses:**
+- Lowest minority recall (0.65)
+- Assumes linear relationships
+- May miss complex patterns
+
+**Best for:**
+- Need interpretability for stakeholders/regulators
+- Need real-time predictions
+- Linear patterns in data
+- Want simple, maintainable model
+
+**Business Example:** Credit scoring where you must explain denials
+
+---
+
+**2. Decision Tree** ⭐ **LIKELY BEST CHOICE**
+
+**Strengths:**
+- **Highest test F1** (0.73)
+- **High minority recall** (0.78)
+- Good CV-test consistency (0.75 → 0.73)
+- Reasonably fast (45 sec)
+- Interpretable (can visualize tree)
+- No feature scaling required
+
+**Weaknesses:**
+- More complex than logistic regression
+- Moderate training time
+
+**Best for:**
+- Need good all-around performance
+- Minority recall is important
+- Want some interpretability
+- Acceptable training time
+
+**Business Example:** Fraud detection where catching frauds matters
+
+**Why Choose This:**
+1. ✅ Best test F1 (actual performance)
+2. ✅ Second highest minority recall (0.78)
+3. ✅ Fast enough for production
+4. ✅ Balanced trade-offs
+
+---
+
+**3. KNN**
+
+**Strengths:**
+- **Highest minority recall** (0.80!)
+- Good if catching minority is top priority
+- No training time (lazy learner)
+
+**Weaknesses:**
+- **Slowest predictions** (120 sec)
+- Lowest test F1 (0.66)
+- Largest CV-test gap (0.68 → 0.66)
+- Not scalable
+- No interpretability
+
+**Best for:**
+- Minority recall is absolutely critical
+- Small dataset (< 10K samples)
+- Can afford slow predictions
+- Real-time training updates needed
+
+**Business Example:** Rare disease detection where missing cases is unacceptable
+
+**Why Maybe NOT Choose:**
+- Lowest overall performance (F1=0.66)
+- Very slow for production
+- Only advantage is 2% higher minority recall than Decision Tree
+
+---
+
+**4. SVM (RBF)**
+
+**Strengths:**
+- **Highest CV F1** (0.78)
+- Sophisticated algorithm
+- Can capture complex patterns
+
+**Weaknesses:**
+- **Worst CV-test gap** (0.78 → 0.71 = 7% drop!)
+- **Overfitting concerns**
+- **Slowest training** (300 sec)
+- Lowest minority recall (0.68)
+- No interpretability
+- Requires feature scaling
+
+**Best for:**
+- This data? **Probably not the best choice**
+- Generally good for complex non-linear problems
+- When you have time to prevent overfitting
+
+**Why NOT Choose:**
+1. ❌ Large CV-test gap suggests overfitting
+2. ❌ Doesn't translate CV performance to test
+3. ❌ Slowest to train
+4. ❌ Worst minority recall
+
+---
+
+**Decision Framework:**
+
+**Priority 1: Maximize Minority Recall**
+→ **Choose KNN** (0.80 recall)
+- Accept lower overall F1
+- Good when false negatives are very costly
+
+**Priority 2: Best Overall Performance**
+→ **Choose Decision Tree** (0.73 F1, 0.78 recall)
+- Balanced trade-off
+- Good recall + best F1
+- Reasonable speed
+
+**Priority 3: Interpretability + Speed**
+→ **Choose Logistic Regression** (2 sec, interpretable)
+- Accept lower performance
+- Critical for regulated industries
+
+**Priority 4: Production Constraints**
+→ **Avoid KNN and SVM** (too slow)
+→ **Choose between Logistic Reg and Decision Tree**
+
+---
+
+**Recommended Decision Process:**
+
+**Step 1: Check Business Requirements**
+
+```python
+# Define priorities
+max_training_time = 60  # seconds
+min_minority_recall = 0.70
+need_interpretability = False
+```
+
+**Step 2: Filter by Constraints**
+
+```python
+candidates = []
+
+# Logistic Regression
+if training_time <= max_training_time:  # ✅ 2 < 60
+    if minority_recall >= min_minority_recall:  # ❌ 0.65 < 0.70
+        candidates.append('Logistic Regression')
+
+# Decision Tree
+if training_time <= max_training_time:  # ✅ 45 < 60
+    if minority_recall >= min_minority_recall:  # ✅ 0.78 > 0.70
+        candidates.append('Decision Tree')  # Qualifies!
+
+# KNN
+if training_time <= max_training_time:  # ❌ 120 > 60
+    candidates.append('KNN')
+
+# SVM
+if training_time <= max_training_time:  # ❌ 300 > 60
+    candidates.append('SVM')
+
+print(f"Qualified models: {candidates}")
+# Output: ['Decision Tree']
+```
+
+**Step 3: Among Qualified, Pick Best Test F1**
+
+```python
+# Only Decision Tree qualified
+# Test F1 = 0.73
+# Decision: Deploy Decision Tree
+```
+
+---
+
+**Additional Considerations:**
+
+**Overfitting Check:**
+
+| Model | CV F1 | Test F1 | Gap | Assessment |
+|-------|-------|---------|-----|------------|
+| Logistic Reg | 0.72 | 0.70 | 0.02 | ✅ Excellent |
+| Decision Tree | 0.75 | 0.73 | 0.02 | ✅ Excellent |
+| KNN | 0.68 | 0.66 | 0.02 | ✅ Consistent |
+| SVM | 0.78 | 0.71 | **0.07** | ⚠️ Overfitting! |
+
+**SVM has concerning gap** - CV performance doesn't translate to test
+
+---
+
+**Final Recommendation:**
+
+**Deploy Decision Tree because:**
+
+1. ✅ **Best test F1** (0.73) - actual performance metric
+2. ✅ **High minority recall** (0.78) - catches most important cases
+3. ✅ **Excellent generalization** (2% gap) - reliable
+4. ✅ **Reasonable speed** (45 sec) - production-ready
+5. ✅ **Some interpretability** - can explain predictions if needed
+
+**Avoid:**
+- ❌ **SVM** - Overfitting, slow, poor minority recall
+- ❌ **KNN** - Too slow, lowest F1, only slightly better recall
+
+**Alternative:**
+- **Logistic Regression** if need speed + interpretability
+- Accept 13% lower minority recall (0.65 vs 0.78)
+
+---
+
+**Implementation:**
+
+```python
+# After decision to use Decision Tree
+best_model = grid_search_dt.best_estimator_
+
+# Save for production
+import joblib
+joblib.dump(best_model, 'production_model.pkl')
+
+# Monitor in production
+def predict_with_monitoring(X_new):
+    predictions = best_model.predict(X_new)
+    probabilities = best_model.predict_proba(X_new)
+
+    # Log predictions for monitoring
+    log_predictions(predictions, probabilities)
+
+    return predictions
+
+# Set up alerts
+def alert_if_drift():
+    recent_performance = calculate_recent_f1()
+    if recent_performance < 0.70:  # 3% below expected
+        send_alert("Model performance degraded!")
+```
+
+**Key Takeaway:** Choose based on test performance, business constraints, and overfitting assessment - not just highest CV score!
+
+</details>
+
+---
+
+### Question 5: Real-World Application
+Design a complete machine learning solution for a hospital to predict patient readmission within 30 days. The dataset has 10,000 patients with 15% readmission rate. Include data handling, model selection, and deployment considerations.
+
+<details>
+<summary>Click to see answer</summary>
+
+**Complete Hospital Readmission Prediction System**
+
+---
+
+## 1. Problem Definition & Business Requirements
+
+**Goal:** Predict which discharged patients will be readmitted within 30 days
+
+**Business Impact:**
+- **Cost:** Each readmission costs hospital $15,000 (average)
+- **Patient care:** Preventable readmissions indicate care gaps
+- **Hospital ratings:** Readmission rate affects Medicare reimbursement
+
+**Success Criteria:**
+- Readmission recall > 70% (catch most at-risk patients)
+- Precision > 40% (limit false alarms to manageable level)
+- Predictions available within 2 hours of discharge
+
+---
+
+## 2. Data Understanding
+
+**Dataset Characteristics:**
+- Total patients: 10,000
+- Readmission rate: 15% (1,500 readmit, 8,500 don't)
+- **Imbalanced!** (6:1 ratio)
+
+**Features (Example):**
+```python
+features = [
+    # Demographics
+    'age', 'gender',
+
+    # Clinical
+    'length_of_stay', 'number_diagnoses',
+    'num_procedures', 'num_medications',
+    'discharge_disposition',  # Home, SNF, etc.
+
+    # Chronic conditions
+    'has_diabetes', 'has_heart_disease',
+    'has_kidney_disease',
+
+    # Hospital history
+    'num_previous_admissions',
+    'num_emergency_visits',
+    'days_since_last_admission',
+
+    # Discharge readiness
+    'discharge_education_completed',
+    'follow_up_appointment_scheduled'
+]
+```
+
+---
+
+## 3. Complete Implementation
+
+```python
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, GridSearchCV
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import classification_report, confusion_matrix
+from imblearn.over_sampling import SMOTE
+import joblib
+import warnings
+warnings.filterwarnings('ignore')
+
+# ============================================================
+# STEP 1: LOAD AND EXPLORE DATA
+# ============================================================
+
+# Load data (assume CSV file)
+df = pd.read_csv('hospital_readmissions.csv')
+
+print("="*60)
+print("DATA OVERVIEW")
+print("="*60)
+print(f"Total patients: {len(df):,}")
+print(f"Features: {len(df.columns)-1}")
+print(f"\nTarget distribution:")
+print(df['readmitted_30d'].value_counts())
+readmit_rate = df['readmitted_30d'].mean()
+print(f"Readmission rate: {readmit_rate:.1%}")
+
+# Check for missing values
+print(f"\nMissing values:")
+print(df.isnull().sum()[df.isnull().sum() > 0])
+
+# ============================================================
+# STEP 2: DATA PREPROCESSING
+# ============================================================
+
+print("\n" + "="*60)
+print("DATA PREPROCESSING")
+print("="*60)
+
+# Handle missing values
+# (Customize based on actual missing data patterns)
+for col in df.select_dtypes(include=['float64', 'int64']).columns:
+    if df[col].isnull().any():
+        df[col].fillna(df[col].median(), inplace=True)
+
+for col in df.select_dtypes(include=['object']).columns:
+    if df[col].isnull().any():
+        df[col].fillna('Unknown', inplace=True)
+
+# Encode categorical variables
+categorical_cols = df.select_dtypes(include=['object']).columns.tolist()
+if 'readmitted_30d' in categorical_cols:
+    categorical_cols.remove('readmitted_30d')
+
+df_encoded = pd.get_dummies(df, columns=categorical_cols, drop_first=True)
+
+print(f"After encoding: {len(df_encoded.columns)} total features")
+
+# Separate features and target
+X = df_encoded.drop('readmitted_30d', axis=1)
+y = df_encoded['readmitted_30d']
+
+# ============================================================
+# STEP 3: TRAIN/VALIDATION/TEST SPLIT
+# ============================================================
+
+print("\n" + "="*60)
+print("DATA SPLITTING")
+print("="*60)
+
+# First split: 80% train+val, 20% test
+X_temp, X_test, y_temp, y_test = train_test_split(
+    X, y,
+    test_size=0.20,
+    random_state=42,
+    stratify=y
+)
+
+# Second split: 75% train, 25% val (of temp)
+# Results in 60% train, 20% val, 20% test overall
+X_train, X_val, y_train, y_val = train_test_split(
+    X_temp, y_temp,
+    test_size=0.25,
+    random_state=42,
+    stratify=y_temp
+)
+
+print(f"Training set:   {len(X_train):,} patients ({len(X_train)/len(X)*100:.0f}%)")
+print(f"Validation set: {len(X_val):,} patients ({len(X_val)/len(X)*100:.0f}%)")
+print(f"Test set:       {len(X_test):,} patients ({len(X_test)/len(X)*100:.0f}%)")
+
+print(f"\nReadmission rates:")
+print(f"  Train: {y_train.mean():.1%}")
+print(f"  Val:   {y_val.mean():.1%}")
+print(f"  Test:  {y_test.mean():.1%}")
+
+# ============================================================
+# STEP 4: HANDLE CLASS IMBALANCE
+# ============================================================
+
+print("\n" + "="*60)
+print("HANDLING CLASS IMBALANCE")
+print("="*60)
+
+print(f"Before SMOTE:")
+print(f"  Readmissions: {sum(y_train)} ({sum(y_train)/len(y_train):.1%})")
+print(f"  No readmission: {len(y_train)-sum(y_train)} ({(len(y_train)-sum(y_train))/len(y_train):.1%})")
+
+# Apply SMOTE
+smote = SMOTE(random_state=42)
+X_train_resampled, y_train_resampled = smote.fit_resample(X_train, y_train)
+
+print(f"\nAfter SMOTE:")
+print(f"  Readmissions: {sum(y_train_resampled)} ({sum(y_train_resampled)/len(y_train_resampled):.1%})")
+print(f"  No readmission: {len(y_train_resampled)-sum(y_train_resampled)} ({(len(y_train_resampled)-sum(y_train_resampled))/len(y_train_resampled):.1%})")
+
+# ============================================================
+# STEP 5: FEATURE SCALING
+# ============================================================
+
+# Scale features (important for Logistic Regression, not for trees)
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train_resampled)
+X_val_scaled = scaler.transform(X_val)
+X_test_scaled = scaler.transform(X_test)
+
+# ============================================================
+# STEP 6: MODEL SELECTION & HYPERPARAMETER TUNING
+# ============================================================
+
+print("\n" + "="*60)
+print("MODEL TRAINING & HYPERPARAMETER TUNING")
+print("="*60)
+
+models_to_try = {}
+
+# Model 1: Logistic Regression (interpretable, fast)
+print("\n1. Training Logistic Regression...")
+param_grid_lr = {
+    'C': [0.01, 0.1, 1, 10, 100],
+    'penalty': ['l1', 'l2'],
+    'solver': ['liblinear'],
+    'max_iter': [1000]
+}
+
+grid_lr = GridSearchCV(
+    LogisticRegression(random_state=42),
+    param_grid_lr,
+    cv=5,
+    scoring='recall',  # Prioritize catching readmissions
+    n_jobs=-1
+)
+grid_lr.fit(X_train_scaled, y_train_resampled)
+
+models_to_try['Logistic Regression'] = {
+    'model': grid_lr.best_estimator_,
+    'params': grid_lr.best_params_,
+    'cv_score': grid_lr.best_score_,
+    'scaled': True
+}
+
+print(f"  Best params: {grid_lr.best_params_}")
+print(f"  Best CV recall: {grid_lr.best_score_:.3f}")
+
+# Model 2: Decision Tree (interpretable, handles non-linearity)
+print("\n2. Training Decision Tree...")
+param_grid_dt = {
+    'max_depth': [3, 5, 10, 15],
+    'min_samples_split': [10, 20, 50],
+    'min_samples_leaf': [5, 10, 20],
+    'criterion': ['gini', 'entropy']
+}
+
+grid_dt = GridSearchCV(
+    DecisionTreeClassifier(random_state=42),
+    param_grid_dt,
+    cv=5,
+    scoring='recall',
+    n_jobs=-1
+)
+grid_dt.fit(X_train_resampled, y_train_resampled)  # No scaling needed
+
+models_to_try['Decision Tree'] = {
+    'model': grid_dt.best_estimator_,
+    'params': grid_dt.best_params_,
+    'cv_score': grid_dt.best_score_,
+    'scaled': False
+}
+
+print(f"  Best params: {grid_dt.best_params_}")
+print(f"  Best CV recall: {grid_dt.best_score_:.3f}")
+
+# Model 3: Random Forest (ensemble, robust)
+print("\n3. Training Random Forest...")
+param_grid_rf = {
+    'n_estimators': [50, 100],
+    'max_depth': [10, 15, 20],
+    'min_samples_split': [10, 20],
+    'min_samples_leaf': [5, 10]
+}
+
+grid_rf = GridSearchCV(
+    RandomForestClassifier(random_state=42),
+    param_grid_rf,
+    cv=5,
+    scoring='recall',
+    n_jobs=-1
+)
+grid_rf.fit(X_train_resampled, y_train_resampled)
+
+models_to_try['Random Forest'] = {
+    'model': grid_rf.best_estimator_,
+    'params': grid_rf.best_params_,
+    'cv_score': grid_rf.best_score_,
+    'scaled': False
+}
+
+print(f"  Best params: {grid_rf.best_params_}")
+print(f"  Best CV recall: {grid_rf.best_score_:.3f}")
+
+# ============================================================
+# STEP 7: EVALUATE ON VALIDATION SET
+# ============================================================
+
+print("\n" + "="*60)
+print("VALIDATION SET PERFORMANCE")
+print("="*60)
+
+results = []
+
+for name, info in models_to_try.items():
+    model = info['model']
+
+    # Use scaled or unscaled data
+    X_val_use = X_val_scaled if info['scaled'] else X_val
+
+    y_val_pred = model.predict(X_val_use)
+
+    # Calculate metrics
+    from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
+
+    acc = accuracy_score(y_val, y_val_pred)
+    prec = precision_score(y_val, y_val_pred)
+    rec = recall_score(y_val, y_val_pred)
+    f1 = f1_score(y_val, y_val_pred)
+
+    results.append({
+        'Model': name,
+        'Accuracy': acc,
+        'Precision': prec,
+        'Recall': rec,
+        'F1-Score': f1,
+        'CV Recall': info['cv_score']
+    })
+
+    print(f"\n{name}:")
+    print(f"  Accuracy:  {acc:.3f}")
+    print(f"  Precision: {prec:.3f}")
+    print(f"  Recall:    {rec:.3f} ⭐")
+    print(f"  F1-Score:  {f1:.3f}")
+
+results_df = pd.DataFrame(results)
+print("\n" + results_df.to_string(index=False))
+
+# Select best model based on validation recall
+best_model_name = results_df.loc[results_df['Recall'].idxmax(), 'Model']
+best_model_info = models_to_try[best_model_name]
+best_model = best_model_info['model']
+
+print(f"\n✅ Selected model: {best_model_name}")
+print(f"   Validation recall: {results_df.loc[results_df['Model']==best_model_name, 'Recall'].values[0]:.3f}")
+
+# ============================================================
+# STEP 8: FINAL EVALUATION ON TEST SET
+# ============================================================
+
+print("\n" + "="*60)
+print("TEST SET PERFORMANCE (Final Evaluation)")
+print("="*60)
+
+X_test_use = X_test_scaled if best_model_info['scaled'] else X_test
+y_test_pred = best_model.predict(X_test_use)
+y_test_proba = best_model.predict_proba(X_test_use)[:, 1]
+
+print(f"\nClassification Report:")
+print(classification_report(y_test, y_test_pred,
+                          target_names=['No Readmission', 'Readmission']))
+
+print(f"\nConfusion Matrix:")
+cm = confusion_matrix(y_test, y_test_pred)
+print(cm)
+
+tn, fp, fn, tp = cm.ravel()
+print(f"\nDetailed Breakdown:")
+print(f"  True Negatives:  {tn} (correct no-readmission predictions)")
+print(f"  False Positives: {fp} (predicted readmission, didn't happen)")
+print(f"  False Negatives: {fn} (missed readmissions) ⚠️")
+print(f"  True Positives:  {tp} (caught readmissions) ✅")
+
+# ============================================================
+# STEP 9: BUSINESS IMPACT ANALYSIS
+# ============================================================
+
+print("\n" + "="*60)
+print("BUSINESS IMPACT ANALYSIS")
+print("="*60)
+
+# Assumptions
+readmission_cost = 15000  # Cost per readmission
+intervention_cost = 500   # Cost per patient for intervention program
+intervention_success_rate = 0.60  # 60% of interventions prevent readmission
+
+# Scenario 1: No Model (Do Nothing)
+print("\nScenario 1: Without Predictive Model")
+actual_readmissions = sum(y_test)
+cost_without_model = actual_readmissions * readmission_cost
+print(f"  Readmissions: {actual_readmissions}")
+print(f"  Total cost: ${cost_without_model:,}")
+
+# Scenario 2: With Model
+print("\nScenario 2: With Predictive Model")
+patients_flagged = tp + fp
+successful_interventions = int(tp * intervention_success_rate)
+prevented_readmissions = successful_interventions
+readmissions_still_occur = actual_readmissions - prevented_readmissions
+
+intervention_total_cost = patients_flagged * intervention_cost
+remaining_readmission_cost = readmissions_still_occur * readmission_cost
+cost_with_model = intervention_total_cost + remaining_readmission_cost
+
+print(f"  Patients flagged for intervention: {patients_flagged}")
+print(f"  Successful interventions: {successful_interventions}")
+print(f"  Prevented readmissions: {prevented_readmissions}")
+print(f"  Readmissions still occurring: {readmissions_still_occur}")
+print(f"  Intervention costs: ${intervention_total_cost:,}")
+print(f"  Remaining readmission costs: ${remaining_readmission_cost:,}")
+print(f"  Total cost: ${cost_with_model:,}")
+
+# Calculate savings
+savings = cost_without_model - cost_with_model
+roi = (savings / intervention_total_cost) * 100
+
+print(f"\n💰 FINANCIAL IMPACT:")
+print(f"  Cost without model: ${cost_without_model:,}")
+print(f"  Cost with model:    ${cost_with_model:,}")
+print(f"  Net savings:        ${savings:,}")
+print(f"  ROI:                {roi:.1f}%")
+
+if savings > 0:
+    print(f"\n✅ For every $1 spent on interventions, save ${savings/intervention_total_cost:.2f}!")
+else:
+    print(f"\n❌ Model not cost-effective - reconsider thresholds or approach")
+
+# ============================================================
+# STEP 10: SAVE MODEL FOR PRODUCTION
+# ============================================================
+
+print("\n" + "="*60)
+print("MODEL DEPLOYMENT")
+print("="*60)
+
+# Save model
+joblib.dump(best_model, 'readmission_model.pkl')
+if best_model_info['scaled']:
+    joblib.dump(scaler, 'readmission_scaler.pkl')
+
+print(f"✅ Model saved: readmission_model.pkl")
+if best_model_info['scaled']:
+    print(f"✅ Scaler saved: readmission_scaler.pkl")
+
+# Create feature list
+feature_names = X.columns.tolist()
+with open('feature_names.txt', 'w') as f:
+    for feature in feature_names:
+        f.write(f"{feature}\n")
+print(f"✅ Features saved: feature_names.txt")
+
+# Create model card
+model_card = f"""
+HOSPITAL READMISSION PREDICTION MODEL
+======================================
+
+Model Type: {best_model_name}
+Training Date: {pd.Timestamp.now()}
+
+PERFORMANCE METRICS (Test Set):
+- Accuracy:  {accuracy_score(y_test, y_test_pred):.3f}
+- Precision: {precision_score(y_test, y_test_pred):.3f}
+- Recall:    {recall_score(y_test, y_test_pred):.3f}
+- F1-Score:  {f1_score(y_test, y_test_pred):.3f}
+
+BUSINESS IMPACT:
+- Prevented readmissions: {prevented_readmissions}
+- Net savings: ${savings:,}
+- ROI: {roi:.1f}%
+
+USAGE:
+1. Load model: joblib.load('readmission_model.pkl')
+2. Prepare features matching training (see feature_names.txt)
+3. Scale if needed: joblib.load('readmission_scaler.pkl')
+4. Predict: model.predict(X)
+5. Get probabilities: model.predict_proba(X)[:, 1]
+
+MONITORING:
+- Retrain monthly with new data
+- Alert if test recall drops below 0.65
+- Review false negatives for patterns
+
+LIMITATIONS:
+- Trained on {len(df)} patients from {pd.Timestamp.now().year-1}
+- Readmission rate: {readmit_rate:.1%}
+- Not validated on external hospitals
+- May not generalize to different patient populations
+
+ETHICAL CONSIDERATIONS:
+- Model should assist, not replace, clinical judgment
+- Review predictions for potential biases
+- Ensure interventions are equitable across demographics
+"""
+
+with open('model_card.txt', 'w') as f:
+    f.write(model_card)
+
+print(f"✅ Model card saved: model_card.txt")
+
+print("\n" + "="*60)
+print("SYSTEM READY FOR PRODUCTION")
+print("="*60)
+```
+
+---
+
+## 4. Deployment Architecture
+
+```python
+# production_api.py
+from flask import Flask, request, jsonify
+import joblib
+import pandas as pd
+import numpy as np
+
+app = Flask(__name__)
+
+# Load model at startup
+model = joblib.load('readmission_model.pkl')
+scaler = joblib.load('readmission_scaler.pkl')
+with open('feature_names.txt') as f:
+    feature_names = [line.strip() for line in f]
+
+@app.route('/predict', methods=['POST'])
+def predict():
+    """
+    Predict readmission risk for discharged patient
+    """
+    try:
+        # Get patient data
+        patient_data = request.json
+
+        # Create feature vector
+        features = pd.DataFrame([patient_data])[feature_names]
+
+        # Scale
+        features_scaled = scaler.transform(features)
+
+        # Predict
+        prediction = model.predict(features_scaled)[0]
+        probability = model.predict_proba(features_scaled)[0, 1]
+
+        # Determine risk level
+        if probability >= 0.7:
+            risk_level = "High"
+        elif probability >= 0.4:
+            risk_level = "Medium"
+        else:
+            risk_level = "Low"
+
+        return jsonify({
+            'patient_id': patient_data.get('patient_id'),
+            'readmission_predicted': bool(prediction),
+            'readmission_probability': float(probability),
+            'risk_level': risk_level,
+            'recommended_action': get_action(risk_level)
+        })
+
+    except Exception as e:
+        return jsonify({'error': str(e)}), 400
+
+def get_action(risk_level):
+    actions = {
+        'High': [
+            'Schedule follow-up within 3 days',
+            'Assign case manager',
+            'Daily medication reminder calls',
+            'Home health nurse visit'
+        ],
+        'Medium': [
+            'Schedule follow-up within 7 days',
+            'Medication education',
+            'Weekly check-in calls'
+        ],
+        'Low': [
+            'Standard follow-up within 14 days',
+            'Discharge instructions review'
+        ]
+    }
+    return actions.get(risk_level, [])
+
+if __name__ == '__main__':
+    app.run(port=5000, debug=False)
+```
+
+---
+
+## 5. Monitoring Dashboard
+
+```python
+# monitoring.py
+import pandas as pd
+from datetime import datetime, timedelta
+
+class ModelMonitor:
+    def __init__(self):
+        self.predictions_log = []
+
+    def log_prediction(self, patient_id, prediction, probability, actual_outcome=None):
+        self.predictions_log.append({
+            'timestamp': datetime.now(),
+            'patient_id': patient_id,
+            'predicted': prediction,
+            'probability': probability,
+            'actual': actual_outcome
+        })
+
+    def calculate_metrics(self, days=30):
+        """Calculate performance over last N days"""
+        cutoff = datetime.now() - timedelta(days=days)
+        recent = [p for p in self.predictions_log
+                 if p['timestamp'] > cutoff and p['actual'] is not None]
+
+        if not recent:
+            return None
+
+        df = pd.DataFrame(recent)
+        y_true = df['actual']
+        y_pred = df['predicted']
+
+        from sklearn.metrics import recall_score, precision_score
+
+        return {
+            'recall': recall_score(y_true, y_pred),
+            'precision': precision_score(y_true, y_pred),
+            'n_predictions': len(recent)
+        }
+
+    def check_alerts(self):
+        """Alert if performance degrades"""
+        metrics = self.calculate_metrics(days=30)
+
+        if metrics is None:
+            return []
+
+        alerts = []
+
+        if metrics['recall'] < 0.65:
+            alerts.append({
+                'severity': 'HIGH',
+                'message': f"Recall dropped to {metrics['recall']:.2%} (threshold: 65%)",
+                'action': 'Retrain model with recent data'
+            })
+
+        if metrics['n_predictions'] < 100:
+            alerts.append({
+                'severity': 'MEDIUM',
+                'message': f"Only {metrics['n_predictions']} predictions in last 30 days",
+                'action': 'Verify system is receiving patient data'
+            })
+
+        return alerts
+```
+
+---
+
+## Key Takeaways
+
+**1. Data Handling:**
+- ✅ Stratified split maintains class balance
+- ✅ SMOTE only on training data
+- ✅ Feature scaling for appropriate models
+
+**2. Model Selection:**
+- ✅ Tried multiple algorithms
+- ✅ Optimized for recall (catch readmissions)
+- ✅ Selected based on validation performance
+
+**3. Business Integration:**
+- ✅ Calculated ROI
+- ✅ Defined intervention protocols
+- ✅ Created deployment architecture
+- ✅ Established monitoring system
+
+**4. Ethical Considerations:**
+- ⚠️ Review for demographic biases
+- ⚠️ Use as decision support, not replacement
+- ⚠️ Ensure equitable access to interventions
+
+**This is a production-ready ML system that addresses technical, business, and ethical requirements!**
+
+</details>
+
+---
+
+## Study Tips & Exam Preparation
+
+### Pre-Assessment Checklist
+
+- [ ] Can explain decision tree splitting process
+- [ ] Know all four key hyperparameters and their effects
+- [ ] Understand why class imbalance matters
+- [ ] Can apply all four resampling techniques
+- [ ] Know when to use each resampling method
+- [ ] Can implement GridSearchCV correctly
+- [ ] Understand cross-validation concept
+- [ ] Can choose appropriate scoring metrics
+- [ ] Know to resample only training data
+- [ ] Can calculate business ROI from predictions
+
+### Key Formulas
+
+**Gini Impurity:**
+$$\text{Gini} = 1 - \sum_{i=1}^{n} p_i^2$$
+
+**Evaluation Metrics:**
+```
+Recall = TP / (TP + FN)
+Precision = TP / (TP + FP)
+F1 = 2 × (Precision × Recall) / (Precision + Recall)
+```
+
+### Critical Code Patterns
+
+**Resampling (Only Training!):**
+```python
+X_train, X_test = train_test_split(X, y)
+X_train_resampled, y_train_resampled = smote.fit_resample(X_train, y_train)
+model.fit(X_train_resampled, y_train_resampled)
+model.score(X_test, y_test)  # Original distribution!
+```
+
+**GridSearchCV:**
+```python
+grid_search = GridSearchCV(
+    estimator=DecisionTreeClassifier(),
+    param_grid={'max_depth': [3, 5, 10]},
+    cv=10,
+    scoring='recall',  # Match business need!
+    n_jobs=-1
+)
+grid_search.fit(X_train, y_train)
+best_model = grid_search.best_estimator_
+```
+
+### Common Exam Topics
+
+1. **Decision tree interpretation** from visualizations
+2. **Hyperparameter effects** on overfitting/underfitting
+3. **Resampling technique selection** for scenarios
+4. **GridSearchCV implementation** with appropriate scoring
+5. **Business ROI calculation** from confusion matrix
+6. **Cross-validation** explanation and benefits
+7. **Metric selection** based on business priorities
+
+---
+
+## Final Reminders
+
+::: {.callout-tip}
+## Success Strategies
+
+**Master these concepts:**
+1. NEVER resample test data
+2. Don't use accuracy alone for imbalanced data
+3. Decision trees overfit without constraints
+4. GridSearchCV automates hyperparameter search
+5. Match scoring metric to business need
+
+**Common mistakes to avoid:**
+- ❌ Applying SMOTE to entire dataset before split
+- ❌ Judging models on accuracy with imbalanced data
+- ❌ Using unconstrained decision trees
+- ❌ Not using cross-validation for tuning
+- ❌ Choosing hyperparameters based on training performance
+
+**Before exam:**
+- Work through all practice questions
+- Implement complete pipeline from scratch
+- Calculate ROI by hand
+- Understand why each step matters
+:::
+
+Good luck! Remember: Week 8 brings together all previous weeks - data prep, modeling, evaluation, and optimization!

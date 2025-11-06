@@ -1,0 +1,747 @@
+---
+title: "Data Preparation Deep Dive"
+subtitle: "From Raw Data to ML-Ready Datasets"
+format: revealjs
+---
+
+## Data Preparation Deep Dive {.title-slide}
+
+**From Raw Data to ML-Ready Datasets**
+
+ISM6251 | Week 3
+Data Cleaning • Feature Engineering • Transformation
+
+## Learning Objectives
+
+::: {.callout-note}
+**By the end of this week, you will be able to:**
+:::
+
+- Identify and handle missing data using appropriate strategies
+- Detect and manage outliers in datasets
+- Encode categorical variables for machine learning
+- Scale and normalize numerical features
+- Engineer new features from existing data
+- Apply data transformations for ML algorithms
+- Create reproducible data preparation pipelines
+
+# The Importance of Data Preparation
+
+## Why Data Preparation Matters
+
+::: {.callout-note}
+*"Garbage in, garbage out. Even the best ML algorithms can't salvage insights from poorly prepared data."*
+:::
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### The Reality
+
+- **60-80%** of project time spent on data prep
+- Poor data quality costs US businesses **$3+ trillion annually**
+- Most ML failures stem from data issues, not algorithms
+
+### Common Data Issues
+
+- Missing values
+- Outliers and anomalies
+- Inconsistent formats
+- Duplicate records
+- Encoding problems
+- Scale differences
+:::
+
+::: {.column width="50%"}
+### Impact on ML
+
+**Good Data Preparation:**
+
+- Improves model accuracy
+- Reduces training time
+- Prevents overfitting
+- Enables better insights
+- Ensures reproducibility
+
+**Poor Data Preparation:**
+
+- Biased predictions
+- Poor generalization
+- Unstable models
+- Misleading results
+- Wasted resources
+:::
+
+::::
+
+# Handling Missing Data
+
+## Types of Missing Data
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Missing Mechanisms
+
+**MCAR (Missing Completely At Random)**
+
+- No pattern to missingness
+- Safe to delete or impute
+- Example: Survey respondent accidentally skips question
+
+**MAR (Missing At Random)**
+
+- Missing related to observed data
+- Can model and impute
+- Example: Higher income people don't report income
+
+**MNAR (Missing Not At Random)**
+
+- Missing related to unobserved data
+- Most problematic
+- Example: Sickest patients missing health measurements
+:::
+
+::: {.column width="50%"}
+```python
+import pandas as pd
+import numpy as np
+
+# Detect missing values
+df.isnull().sum()
+df.isnull().sum() / len(df) * 100  # Percentage
+
+# Visualize missingness
+import missingno as msno
+msno.matrix(df)
+msno.heatmap(df)  # Correlation of missingness
+
+# Patterns
+df[df['column_a'].isnull()]['column_b'].describe()
+```
+:::
+
+::::
+
+## Strategies for Missing Data
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Deletion Methods
+
+```python
+# Remove rows with any missing
+df.dropna()
+
+# Remove rows with all missing
+df.dropna(how='all')
+
+# Remove rows missing specific columns
+df.dropna(subset=['col1', 'col2'])
+
+# Remove columns with >50% missing
+threshold = len(df) * 0.5
+df.dropna(thresh=threshold, axis=1)
+```
+
+::: {.callout-warning}
+**When to Delete:**
+
+- MCAR data
+- Small percentage missing (<5%)
+- Large dataset
+- Not losing critical information
+:::
+:::
+
+::: {.column width="50%"}
+### Imputation Methods
+
+```python
+# Simple imputation
+df['age'].fillna(df['age'].mean())    # Mean
+df['age'].fillna(df['age'].median())  # Median
+df['category'].fillna(df['category'].mode()[0])  # Mode
+
+# Forward/backward fill (time series)
+df.fillna(method='ffill')
+df.fillna(method='bfill')
+
+# Interpolation
+df.interpolate(method='linear')
+df.interpolate(method='polynomial', order=2)
+
+# Scikit-learn imputers
+from sklearn.impute import SimpleImputer
+imputer = SimpleImputer(strategy='mean')
+df_imputed = imputer.fit_transform(df)
+```
+:::
+
+::::
+
+## Advanced Imputation
+
+```python
+from sklearn.experimental import enable_iterative_imputer
+from sklearn.impute import IterativeImputer, KNNImputer
+
+# Multivariate imputation (MICE)
+imputer = IterativeImputer(random_state=0)
+df_imputed = imputer.fit_transform(df)
+
+# KNN imputation
+imputer = KNNImputer(n_neighbors=5)
+df_imputed = imputer.fit_transform(df)
+
+# Custom imputation by group
+df['age'] = df.groupby('gender')['age'].transform(
+    lambda x: x.fillna(x.median())
+)
+```
+
+::: {.callout-tip}
+**Best Practices:**
+
+- Document imputation strategy
+- Create indicator variables for missingness
+- Compare multiple methods
+- Validate impact on downstream tasks
+:::
+
+# Handling Outliers
+
+## Detecting Outliers
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Statistical Methods
+
+```python
+# Z-score method
+from scipy import stats
+z_scores = np.abs(stats.zscore(df['column']))
+outliers = df[z_scores > 3]
+
+# IQR method
+Q1 = df['column'].quantile(0.25)
+Q3 = df['column'].quantile(0.75)
+IQR = Q3 - Q1
+lower = Q1 - 1.5 * IQR
+upper = Q3 + 1.5 * IQR
+outliers = df[(df['column'] < lower) |
+              (df['column'] > upper)]
+
+# Modified Z-score (robust)
+median = df['column'].median()
+mad = np.median(np.abs(df['column'] - median))
+modified_z = 0.6745 * (df['column'] - median) / mad
+outliers = df[np.abs(modified_z) > 3.5]
+```
+:::
+
+::: {.column width="50%"}
+### Visual Methods
+
+```python
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Box plot
+plt.boxplot(df['column'])
+
+# Scatter plot
+df.plot.scatter(x='col1', y='col2')
+
+# Histogram
+df['column'].hist(bins=50)
+
+# Multivariate: Isolation Forest
+from sklearn.ensemble import IsolationForest
+iso = IsolationForest(contamination=0.1)
+outliers = iso.fit_predict(df)
+df[outliers == -1]  # Outliers
+```
+:::
+
+::::
+
+## Handling Outliers
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Treatment Strategies
+
+**Remove:**
+
+```python
+# Remove outliers
+df = df[z_scores <= 3]
+```
+
+**Cap/Floor (Winsorization):**
+
+```python
+# Cap at percentiles
+lower = df['column'].quantile(0.01)
+upper = df['column'].quantile(0.99)
+df['column'] = df['column'].clip(lower, upper)
+```
+
+**Transform:**
+
+```python
+# Log transform
+df['log_value'] = np.log1p(df['value'])
+
+# Square root
+df['sqrt_value'] = np.sqrt(df['value'])
+```
+:::
+
+::: {.column width="50%"}
+**Replace:**
+
+```python
+# Replace with median/mean
+median = df['column'].median()
+df.loc[outliers_mask, 'column'] = median
+```
+
+**Keep (with justification):**
+
+- May be genuine extreme values
+- Important for your use case
+- Consider robust methods
+
+::: {.callout-warning}
+**Important:** Always investigate why outliers exist before removing them! They might be:
+
+- Data errors (fix)
+- Genuine extreme values (keep)
+- Important signals (keep)
+:::
+:::
+
+::::
+
+# Feature Encoding
+
+## Categorical Variable Encoding
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Label Encoding
+
+**For ordinal variables**
+
+```python
+from sklearn.preprocessing import LabelEncoder
+
+# Manual mapping
+size_map = {'S': 0, 'M': 1, 'L': 2, 'XL': 3}
+df['size_encoded'] = df['size'].map(size_map)
+
+# LabelEncoder
+le = LabelEncoder()
+df['category_encoded'] = le.fit_transform(df['category'])
+
+# Inverse transform
+original = le.inverse_transform(df['category_encoded'])
+```
+
+::: {.callout-warning}
+Only use for ordinal data! Creates artificial ordering.
+:::
+:::
+
+::: {.column width="50%"}
+### One-Hot Encoding
+
+**For nominal variables**
+
+```python
+# Pandas get_dummies
+df_encoded = pd.get_dummies(df, columns=['category'])
+
+# Scikit-learn OneHotEncoder
+from sklearn.preprocessing import OneHotEncoder
+
+encoder = OneHotEncoder(sparse=False, drop='first')
+encoded = encoder.fit_transform(df[['category']])
+
+# Get feature names
+feature_names = encoder.get_feature_names_out()
+```
+
+::: {.callout-tip}
+**drop='first'** prevents multicollinearity (dummy variable trap)
+:::
+:::
+
+::::
+
+## Advanced Encoding Techniques
+
+```python
+# Target encoding (for high cardinality)
+category_means = df.groupby('category')['target'].mean()
+df['category_encoded'] = df['category'].map(category_means)
+
+# Frequency encoding
+freq = df['category'].value_counts()
+df['category_freq'] = df['category'].map(freq)
+
+# Binary encoding (for high cardinality)
+import category_encoders as ce
+encoder = ce.BinaryEncoder(cols=['category'])
+df_encoded = encoder.fit_transform(df)
+
+# Hashing encoding
+encoder = ce.HashingEncoder(cols=['category'], n_components=8)
+df_encoded = encoder.fit_transform(df)
+```
+
+::: {.callout-note}
+**Choosing encoding:**
+
+- **Few categories (<10):** One-hot
+- **Many categories (>10):** Target, frequency, or binary
+- **Ordinal relationship:** Label encoding
+- **Tree-based models:** Can handle label encoding
+:::
+
+# Feature Scaling
+
+## Why Scale Features?
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Algorithms Requiring Scaling
+
+- Linear regression
+- Logistic regression
+- Neural networks
+- SVM
+- K-Nearest Neighbors
+- PCA
+- Clustering (K-means)
+
+### Algorithms NOT Requiring Scaling
+
+- Tree-based models
+- Random forests
+- Gradient boosting (XGBoost, LightGBM)
+:::
+
+::: {.column width="50%"}
+```python
+# Example: Impact of scaling
+from sklearn.neighbors import KNeighborsClassifier
+
+# Without scaling
+X = df[['age', 'income']]  # Different scales!
+# age: 20-80, income: 20000-200000
+
+knn = KNeighborsClassifier()
+knn.fit(X_train, y_train)  # Income dominates!
+
+# With scaling
+from sklearn.preprocessing import StandardScaler
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+# Now both features have equal influence
+```
+:::
+
+::::
+
+## Scaling Methods
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Standardization (Z-score)
+
+**Mean = 0, Std = 1**
+
+```python
+from sklearn.preprocessing import StandardScaler
+
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+
+# Formula: (x - mean) / std
+# Result: values typically between -3 and 3
+```
+
+**Use when:**
+
+- Features normally distributed
+- Outliers not a major concern
+- Using algorithms assuming normality
+
+### Min-Max Scaling
+
+**Range: [0, 1]**
+
+```python
+from sklearn.preprocessing import MinMaxScaler
+
+scaler = MinMaxScaler()
+X_scaled = scaler.fit_transform(X)
+
+# Formula: (x - min) / (max - min)
+```
+
+**Use when:**
+
+- Need bounded range
+- Neural networks
+- Sparse data
+:::
+
+::: {.column width="50%"}
+### Robust Scaling
+
+**Uses median and IQR**
+
+```python
+from sklearn.preprocessing import RobustScaler
+
+scaler = RobustScaler()
+X_scaled = scaler.fit_transform(X)
+
+# Formula: (x - median) / IQR
+```
+
+**Use when:**
+
+- Data contains outliers
+- Want robust statistics
+
+### MaxAbs Scaling
+
+**Range: [-1, 1], preserves sparsity**
+
+```python
+from sklearn.preprocessing import MaxAbsScaler
+
+scaler = MaxAbsScaler()
+X_scaled = scaler.fit_transform(X)
+
+# Formula: x / max(|x|)
+```
+
+**Use when:**
+
+- Sparse data
+- Want to preserve zeros
+:::
+
+::::
+
+# Feature Engineering
+
+## Creating New Features
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Mathematical Transformations
+
+```python
+# Polynomial features
+df['age_squared'] = df['age'] ** 2
+df['age_cubed'] = df['age'] ** 3
+
+# Logarithmic
+df['log_income'] = np.log1p(df['income'])
+
+# Interactions
+df['price_per_sqft'] = df['price'] / df['sqft']
+df['age_income'] = df['age'] * df['income']
+
+# Binning
+df['age_group'] = pd.cut(df['age'],
+                         bins=[0, 18, 30, 50, 100],
+                         labels=['child', 'young', 'middle', 'senior'])
+
+# Ratios
+df['debt_to_income'] = df['debt'] / df['income']
+```
+:::
+
+::: {.column width="50%"}
+### Temporal Features
+
+```python
+df['date'] = pd.to_datetime(df['date'])
+
+# Extract components
+df['year'] = df['date'].dt.year
+df['month'] = df['date'].dt.month
+df['day'] = df['date'].dt.day
+df['dayofweek'] = df['date'].dt.dayofweek
+df['quarter'] = df['date'].dt.quarter
+
+# Cyclical encoding (for periodicity)
+df['month_sin'] = np.sin(2 * np.pi * df['month']/12)
+df['month_cos'] = np.cos(2 * np.pi * df['month']/12)
+
+# Time-based features
+df['is_weekend'] = df['dayofweek'].isin([5, 6])
+df['is_month_start'] = df['date'].dt.is_month_start
+```
+:::
+
+::::
+
+## Advanced Feature Engineering
+
+```python
+# Aggregation features
+customer_stats = df.groupby('customer_id').agg({
+    'purchase_amount': ['mean', 'sum', 'std', 'count'],
+    'days_since_last': 'min'
+}).reset_index()
+
+# Rolling window features (time series)
+df['rolling_mean_7d'] = df.groupby('customer_id')['amount'].transform(
+    lambda x: x.rolling(7).mean()
+)
+
+# Lag features
+df['prev_month_sales'] = df.groupby('product')['sales'].shift(1)
+df['sales_diff'] = df['sales'] - df['prev_month_sales']
+
+# Target encoding (with cross-validation to prevent leakage!)
+from category_encoders import TargetEncoder
+encoder = TargetEncoder()
+df['category_encoded'] = encoder.fit_transform(df['category'], df['target'])
+```
+
+# Data Transformation Pipelines
+
+## Building Reproducible Pipelines
+
+```python
+from sklearn.pipeline import Pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.impute import SimpleImputer
+
+# Define column types
+numeric_features = ['age', 'income', 'credit_score']
+categorical_features = ['occupation', 'city', 'education']
+
+# Numeric pipeline
+numeric_transformer = Pipeline(steps=[
+    ('imputer', SimpleImputer(strategy='median')),
+    ('scaler', StandardScaler())
+])
+
+# Categorical pipeline
+categorical_transformer = Pipeline(steps=[
+    ('imputer', SimpleImputer(strategy='constant', fill_value='missing')),
+    ('onehot', OneHotEncoder(drop='first', handle_unknown='ignore'))
+])
+
+# Combine pipelines
+preprocessor = ColumnTransformer(
+    transformers=[
+        ('num', numeric_transformer, numeric_features),
+        ('cat', categorical_transformer, categorical_features)
+    ])
+
+# Full pipeline with model
+from sklearn.ensemble import RandomForestClassifier
+
+full_pipeline = Pipeline(steps=[
+    ('preprocessor', preprocessor),
+    ('classifier', RandomForestClassifier())
+])
+
+# Fit and predict
+full_pipeline.fit(X_train, y_train)
+predictions = full_pipeline.predict(X_test)
+```
+
+## Best Practices
+
+::: {.callout-tip}
+### Data Preparation Checklist
+
+**Before Modeling:**
+
+- ☐ Understand your data (EDA)
+- ☐ Handle missing values appropriately
+- ☐ Detect and treat outliers
+- ☐ Encode categorical variables
+- ☐ Scale numerical features
+- ☐ Engineer relevant features
+- ☐ Check for data leakage
+- ☐ Split data before preprocessing
+- ☐ Create preprocessing pipeline
+- ☐ Document all transformations
+
+**Common Pitfalls:**
+
+- Fitting scaler on entire dataset (including test)
+- Target leakage in feature engineering
+- Not handling new categories in test set
+- Over-engineering features
+- Not validating transformations
+:::
+
+# Key Takeaways
+
+## Summary
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Core Concepts
+
+- **Missing Data:** Understand type, choose appropriate strategy
+- **Outliers:** Detect, investigate, handle thoughtfully
+- **Encoding:** Match method to variable type
+- **Scaling:** Required for distance-based algorithms
+- **Feature Engineering:** Domain knowledge creates value
+:::
+
+::: {.column width="50%"}
+### Best Practices
+
+- Start with EDA
+- Document decisions
+- Use pipelines for reproducibility
+- Prevent data leakage
+- Validate on holdout set
+- Iterate based on model performance
+:::
+
+::::
+
+::: {.callout-note}
+**Remember:** Good data preparation is the foundation of successful machine learning. Time invested here pays dividends in model performance.
+:::
+
+## Next Week
+
+### Linear Regression
+
+- Understanding regression problems
+- Model training and evaluation
+- Interpreting coefficients
+- Assumptions and diagnostics
+- Feature selection
+
+::: {.callout-warning}
+**Preparation:** Review this week's data preparation techniques - you'll use them extensively in the regression assignment!
+:::

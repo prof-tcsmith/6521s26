@@ -1,0 +1,909 @@
+---
+title: "Week 5 Study Guide: Logistic Regression & Categorical Encoding"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: false
+    theme: cosmo
+---
+
+# Week 5: Logistic Regression Study Guide
+
+## Overview
+
+This week covers **Logistic Regression for Binary Classification** and **Categorical Variable Encoding**. You learned how to prepare data for machine learning, handle different types of categorical variables, and build classification models to predict binary outcomes.
+
+---
+
+## Learning Objectives Recap
+
+By the end of this week, you should be able to:
+
+1. Distinguish between different types of categorical variables (binary, ordinal, nominal)
+2. Apply appropriate encoding techniques for each variable type
+3. Handle missing values using appropriate imputation strategies
+4. Understand the mathematical foundation of logistic regression
+5. Build and evaluate logistic regression models for binary classification
+6. Compare multiple models using validation data
+7. Interpret model coefficients and their business implications
+8. Calculate business impact from model predictions
+
+---
+
+## Key Concepts & Definitions
+
+### Categorical Variable Types
+
+::: {.callout-note}
+## Three Types of Categorical Variables
+
+**Binary Categorical**: Variables with exactly two categories
+- Examples: Yes/No, True/False, Male/Female
+- Encoding: Map to 0 and 1
+- Code: `df['column'].map({'No': 0, 'Yes': 1})`
+
+**Ordinal Categorical**: Variables with ordered categories
+- Examples: Education Level (High School < Bachelor's < Master's < PhD), Satisfaction (Low < Medium < High)
+- Encoding: Integer encoding preserving order
+- Important: Order matters! Choose mappings carefully
+
+**Nominal Categorical**: Variables with unordered categories
+- Examples: Color, Region, Product Type
+- Encoding: One-hot encoding (create binary column for each category)
+- Code: `pd.get_dummies(df, columns=['category_col'])`
+:::
+
+### Missing Value Imputation
+
+| Data Type | Strategy | When to Use |
+|-----------|----------|-------------|
+| **Numerical** | Mean | Data is normally distributed, no outliers |
+| **Numerical** | Median | Data has outliers or is skewed |
+| **Categorical** | Mode | Most common value is representative |
+| **Categorical** | 'Unknown' | Want to preserve missingness information |
+
+::: {.callout-warning}
+## Critical Rule: Fit on Training Data Only!
+
+**Always** fit transformers (scalers, encoders, imputers) on training data only, then transform both training and test sets.
+
+**Why?** Prevents data leakage - test data should represent truly unseen future data.
+:::
+
+### Logistic Regression Fundamentals
+
+**What is Logistic Regression?**
+- A **classification** algorithm (not regression, despite the name!)
+- Predicts probability that an observation belongs to a class
+- Uses the **sigmoid function** to map linear combinations to probabilities
+
+**The Sigmoid Function:**
+$$P(y=1|X) = \frac{1}{1 + e^{-(\beta_0 + \beta_1x_1 + \beta_2x_2 + ... + \beta_nx_n)}}$$
+
+**Key Properties:**
+- Output range: 0 to 1 (valid probability)
+- S-shaped curve
+- Decision boundary typically at P = 0.5
+
+**Log-Odds Interpretation:**
+$$\log\left(\frac{P(y=1)}{1-P(y=1)}\right) = \beta_0 + \beta_1x_1 + \beta_2x_2 + ... + \beta_nx_n$$
+
+- Positive coefficient β: Feature increases probability of positive class
+- Negative coefficient β: Feature decreases probability of positive class
+- Coefficient magnitude: Strength of effect
+
+### Regularization Parameter C
+
+**What is C?**
+- Controls the trade-off between model complexity and training error
+- Inverse of regularization strength: smaller C = stronger regularization
+
+| C Value | Effect | When to Use |
+|---------|--------|-------------|
+| Small (0.01) | Strong regularization, simpler model | Small datasets, many features, prevent overfitting |
+| Medium (1.0) | Balanced | General purpose, default |
+| Large (100) | Weak regularization, complex model | Large datasets, confident about data quality |
+
+---
+
+## Important Formulas & Algorithms
+
+### Data Preparation Pipeline
+
+```python
+# 1. Handle missing values
+df_imputed = df.copy()
+
+# Numerical: use mean or median
+for col in numerical_cols:
+    if df[col].isnull().any():
+        df_imputed[col] = df_imputed[col].fillna(df[col].median())
+
+# Categorical: use mode or 'Unknown'
+for col in categorical_cols:
+    if df[col].isnull().any():
+        df_imputed[col] = df_imputed[col].fillna(df[col].mode()[0])
+
+# 2. Encode categorical variables
+# Binary encoding
+df_encoded['binary_col'] = df_encoded['binary_col'].map({'No': 0, 'Yes': 1})
+
+# Ordinal encoding
+ordinal_mapping = {'Low': 0, 'Medium': 1, 'High': 2}
+df_encoded['ordinal_col'] = df_encoded['ordinal_col'].map(ordinal_mapping)
+
+# One-hot encoding
+df_encoded = pd.get_dummies(df_encoded, columns=['nominal_col'])
+
+# 3. Split data (BEFORE scaling!)
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+# 4. Scale features (fit on train only!)
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+```
+
+### Logistic Regression Training & Evaluation
+
+```python
+# Train multiple models with different C values
+models = {}
+for C_val in [0.01, 1.0, 100]:
+    model = LogisticRegression(C=C_val, max_iter=1000, random_state=42)
+    model.fit(X_train_scaled, y_train)
+    models[f'C={C_val}'] = model
+
+# Evaluate on validation set
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
+
+for name, model in models.items():
+    y_pred = model.predict(X_val_scaled)
+    print(f"\n{name}:")
+    print(f"  Accuracy:  {accuracy_score(y_val, y_pred):.3f}")
+    print(f"  Precision: {precision_score(y_val, y_pred):.3f}")
+    print(f"  Recall:    {recall_score(y_val, y_pred):.3f}")
+    print(f"  F1-Score:  {f1_score(y_val, y_pred):.3f}")
+```
+
+---
+
+## Common Pitfalls & Misconceptions
+
+::: {.callout-warning}
+## Pitfall #1: Using Wrong Encoding for Variable Type
+
+**Wrong:** One-hot encoding for ordinal variables (loses order information)
+```python
+# DON'T DO THIS for ordinal data!
+df = pd.get_dummies(df, columns=['satisfaction'])  # 'satisfaction' is ordinal!
+```
+
+**Right:** Use integer encoding for ordinal
+```python
+satisfaction_map = {'Very Dissatisfied': 0, 'Dissatisfied': 1,
+                   'Neutral': 2, 'Satisfied': 3, 'Very Satisfied': 4}
+df['satisfaction'] = df['satisfaction'].map(satisfaction_map)
+```
+:::
+
+::: {.callout-warning}
+## Pitfall #2: Scaling Before Splitting
+
+**Wrong:** Fit scaler on all data
+```python
+# DON'T DO THIS - causes data leakage!
+X_scaled = scaler.fit_transform(X)
+X_train, X_test = train_test_split(X_scaled, ...)
+```
+
+**Right:** Split first, then scale
+```python
+X_train, X_test = train_test_split(X, ...)
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)  # Only transform!
+```
+:::
+
+::: {.callout-warning}
+## Pitfall #3: Confusing Accuracy with Model Quality
+
+**Problem:** High accuracy can be misleading with imbalanced data
+
+**Example:** If 95% of customers don't churn, predicting "no churn" for everyone gives 95% accuracy but 0% recall!
+
+**Solution:** Always check precision, recall, and F1-score, not just accuracy
+:::
+
+::: {.callout-warning}
+## Pitfall #4: Imputing Before Understanding
+
+**Problem:** Applying imputation without understanding why data is missing
+
+**Better Approach:**
+1. Investigate patterns in missing data
+2. Use domain knowledge (e.g., missing income might mean "unemployed")
+3. Consider creating indicator variables for missingness
+4. Document your imputation choices
+:::
+
+::: {.callout-warning}
+## Pitfall #5: Forgetting to Standardize
+
+**Problem:** Logistic regression coefficients become hard to compare when features have different scales
+
+**Solution:** Always standardize features (mean=0, std=1) for logistic regression
+:::
+
+---
+
+## Quick Reference Tables
+
+### Confusion Matrix Interpretation
+
+|  | Predicted No | Predicted Yes |
+|---|---|---|
+| **Actual No** | TN (True Negative) | FP (False Positive) |
+| **Actual Yes** | FN (False Negative) | TP (True Positive) |
+
+**Metrics:**
+- **Accuracy** = (TP + TN) / Total
+- **Precision** = TP / (TP + FP) - "When we predict Yes, how often are we right?"
+- **Recall** = TP / (TP + FN) - "Of all actual Yes cases, how many did we catch?"
+- **F1-Score** = 2 × (Precision × Recall) / (Precision + Recall)
+
+### Encoding Cheat Sheet
+
+| Variable Type | Example | Encoding | Code |
+|--------------|---------|----------|------|
+| Binary | Yes/No | 0/1 | `map({'No': 0, 'Yes': 1})` |
+| Ordinal | Education levels | 0,1,2,3 | `map({'HS': 0, 'BA': 1, 'MA': 2, 'PhD': 3})` |
+| Nominal | Colors | One-hot | `pd.get_dummies()` |
+
+### Feature Scaling Methods
+
+| Method | Formula | When to Use |
+|--------|---------|-------------|
+| StandardScaler | (x - mean) / std | Most common, assumes normal distribution |
+| MinMaxScaler | (x - min) / (max - min) | Need values in [0,1] range |
+| RobustScaler | (x - median) / IQR | Data has outliers |
+
+---
+
+## Practice Questions
+
+### Question 1: Variable Type Identification
+You have a dataset with the following columns. Identify the variable type and appropriate encoding:
+
+a) `Income` (in dollars)
+b) `Membership_Status` (Free, Premium, Enterprise)
+c) `Has_Insurance` (Yes, No)
+d) `Product_Color` (Red, Blue, Green, Yellow)
+e) `Customer_Rating` (1 star, 2 stars, 3 stars, 4 stars, 5 stars)
+
+<details>
+<summary>Click to see answer</summary>
+
+**Answers:**
+
+a) **Numerical** - No encoding needed, but may need scaling
+b) **Ordinal** - Integer encoding (0, 1, 2) if order matters (Free < Premium < Enterprise), else nominal
+c) **Binary** - Binary encoding (0, 1)
+d) **Nominal** - One-hot encoding
+e) **Ordinal** - Integer encoding (0, 1, 2, 3, 4) or keep as 1-5
+
+**Key Insight:** Membership_Status could be ordinal or nominal depending on whether the categories have a natural order!
+</details>
+
+---
+
+### Question 2: Data Leakage Scenario
+Explain what's wrong with this code:
+
+```python
+# Scale the data
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+
+# Split the data
+X_train, X_test = train_test_split(X_scaled, y, test_size=0.2)
+
+# Train model
+model = LogisticRegression()
+model.fit(X_train, y_train)
+```
+
+<details>
+<summary>Click to see answer</summary>
+
+**Problem:** Data leakage! The scaler was fit on ALL data (including test set) before splitting.
+
+**Why it's wrong:**
+- The scaler calculated mean and std using test data
+- Test data "leaked" information into the training process
+- Test performance will be overly optimistic
+
+**Correct approach:**
+```python
+# Split FIRST
+X_train, X_test = train_test_split(X, y, test_size=0.2)
+
+# Scale using training data only
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)  # Fit on train
+X_test_scaled = scaler.transform(X_test)        # Only transform test
+
+# Train model
+model = LogisticRegression()
+model.fit(X_train_scaled, y_train)
+```
+</details>
+
+---
+
+### Question 3: Confusion Matrix Interpretation
+A loan default prediction model produces this confusion matrix on the test set:
+
+|  | Predicted No Default | Predicted Default |
+|---|---|---|
+| **Actual No Default** | 850 | 50 |
+| **Actual Default** | 30 | 70 |
+
+Calculate and interpret:
+a) Accuracy
+b) Precision
+c) Recall
+d) Which metric matters most for this business problem?
+
+<details>
+<summary>Click to see answer</summary>
+
+**Calculations:**
+
+- TN = 850, FP = 50, FN = 30, TP = 70
+- Total = 1000
+
+a) **Accuracy** = (850 + 70) / 1000 = 920 / 1000 = **0.920 or 92%**
+
+b) **Precision** = 70 / (70 + 50) = 70 / 120 = **0.583 or 58.3%**
+   "When we predict default, we're right 58.3% of the time"
+
+c) **Recall** = 70 / (70 + 30) = 70 / 100 = **0.700 or 70%**
+   "We catch 70% of all actual defaults"
+
+d) **Most important metric:** **Recall** is most critical!
+
+**Why?**
+- False Negatives (FN = 30) are very costly - these are defaults we missed
+- Missing a default means losing the entire loan amount
+- False Positives (FP = 50) are less costly - we denied a loan that would have been repaid
+- Better to be conservative and catch more potential defaults
+
+**Business Recommendation:** Consider adjusting the decision threshold to increase recall, even at the cost of lower precision.
+</details>
+
+---
+
+### Question 4: Model Selection
+You trained three logistic regression models with different C values:
+
+| Model | Training Accuracy | Validation Accuracy | Validation F1-Score |
+|-------|------------------|-------------------|-------------------|
+| C=0.01 | 0.78 | 0.77 | 0.65 |
+| C=1.0 | 0.85 | 0.83 | 0.72 |
+| C=100 | 0.95 | 0.79 | 0.68 |
+
+Which model should you choose and why?
+
+<details>
+<summary>Click to see answer</summary>
+
+**Answer: Choose C=1.0**
+
+**Reasoning:**
+
+**C=0.01 (Strong Regularization):**
+- Underfit: Training accuracy is low (78%)
+- Simple model, but not capturing patterns well
+- Both training and validation similar (good generalization, but low performance)
+
+**C=1.0 (Balanced):**
+- Best validation F1-score (0.72)
+- Small gap between training and validation (0.85 vs 0.83)
+- Good balance between complexity and generalization
+- **This is the Goldilocks choice!**
+
+**C=100 (Weak Regularization):**
+- Overfit! Training accuracy (95%) much higher than validation (79%)
+- Large gap = 16% (0.95 - 0.79)
+- Lower F1-score than C=1.0
+- Too complex, doesn't generalize well
+
+**Key Insight:** Don't just look at training accuracy! The model with highest training accuracy (C=100) is actually the worst choice because it overfits. Choose the model with best **validation performance** and smallest **train-validation gap**.
+</details>
+
+---
+
+### Question 5: One-Hot Encoding Trap
+You have a categorical variable "Region" with values: North, South, East, West, Central.
+
+After one-hot encoding, how many new columns are created? Should you drop one?
+
+<details>
+<summary>Click to see answer</summary>
+
+**Answer: 5 new columns created; consider dropping one**
+
+**Without drop_first:**
+```python
+pd.get_dummies(df, columns=['Region'])
+```
+Creates: `Region_North`, `Region_South`, `Region_East`, `Region_West`, `Region_Central`
+
+**The Dummy Variable Trap:**
+- All 5 columns are perfectly collinear (multicollinearity)
+- If you know values of 4 columns, you can deduce the 5th
+- Example: If all first 4 are 0, then the 5th must be 1
+
+**Solution:**
+```python
+pd.get_dummies(df, columns=['Region'], drop_first=True)
+```
+Creates only 4 columns: `Region_South`, `Region_East`, `Region_West`, `Region_Central`
+
+**Interpretation:**
+- If all 4 are 0, the observation is North (the dropped reference category)
+- North becomes the "baseline" category
+
+**When to drop:**
+- **Linear models (Logistic Regression):** Drop one to avoid multicollinearity
+- **Tree-based models (Decision Trees):** Doesn't matter, but dropping saves memory
+
+**Best practice:** Use `drop_first=True` unless you have a specific reason not to
+</details>
+
+---
+
+### Question 6: Missing Value Strategy
+You have a customer dataset where 5% of "Income" values are missing. Which imputation strategy would you use?
+
+a) Mean imputation
+b) Median imputation
+c) Mode imputation
+d) Delete all rows with missing income
+
+<details>
+<summary>Click to see answer</summary>
+
+**Best Answer: b) Median imputation**
+
+**Reasoning:**
+
+**Why median?**
+- Income data is typically **right-skewed** (few very high earners)
+- Mean is sensitive to outliers
+- Median is more robust - represents "typical" income better
+
+**Why not mean?**
+- If Bill Gates walks into a bar, average income skyrockets!
+- Mean can be heavily influenced by extreme values
+
+**Why not mode?**
+- Mode is for categorical data
+- For continuous numerical data like income, mode doesn't make sense
+
+**Why not delete?**
+- Only 5% missing - too valuable to delete
+- Deleting reduces sample size and statistical power
+- **General rule:** Delete only if >30% of values missing
+
+**Additional consideration:**
+```python
+# Check for outliers first!
+plt.boxplot(df['Income'].dropna())
+
+# Then decide
+if has_extreme_outliers:
+    df['Income'].fillna(df['Income'].median(), inplace=True)
+else:
+    df['Income'].fillna(df['Income'].mean(), inplace=True)
+```
+
+**Pro tip:** Create an indicator variable for missingness:
+```python
+df['Income_Missing'] = df['Income'].isnull().astype(int)
+df['Income'].fillna(df['Income'].median(), inplace=True)
+```
+This preserves information about which values were imputed!
+</details>
+
+---
+
+### Question 7: Logistic Regression Coefficients
+A trained logistic regression model for loan approval has these coefficients:
+
+- Income: +0.8
+- Age: -0.3
+- Credit_Score: +1.2
+
+All features are standardized (mean=0, std=1). Interpret what these mean for loan approval.
+
+<details>
+<summary>Click to see answer</summary>
+
+**Interpretation:**
+
+**Income: +0.8 (Positive coefficient)**
+- Higher income **increases** probability of loan approval
+- For every 1 standard deviation increase in income, log-odds of approval increase by 0.8
+- Odds multiplier: e^0.8 ≈ 2.23 (odds increase by 123%)
+
+**Age: -0.3 (Negative coefficient)**
+- Higher age **decreases** probability of loan approval (surprising!)
+- For every 1 standard deviation increase in age, log-odds of approval decrease by 0.3
+- Odds multiplier: e^(-0.3) ≈ 0.74 (odds decrease by 26%)
+- **Possible reason:** Older applicants might have more existing debt or shorter loan repayment period
+
+**Credit_Score: +1.2 (Largest positive coefficient)**
+- **Strongest predictor** of approval
+- Higher credit score **strongly increases** approval probability
+- For every 1 standard deviation increase in credit score, log-odds increase by 1.2
+- Odds multiplier: e^1.2 ≈ 3.32 (odds increase by 232%)
+
+**Key Insights:**
+1. Credit score is the most important factor (largest absolute coefficient)
+2. Income is second most important
+3. Age has negative effect (interesting for further investigation!)
+
+**Business Action:**
+- Focus credit score improvement programs for applicants
+- Consider if age-based discrimination is occurring (may be illegal!)
+- Verify that negative age coefficient aligns with business policy
+</details>
+
+---
+
+### Question 8: Handling Categorical Variables
+You're preparing data for a loan prediction model. The dataset has:
+- `Employment_Type`: Self-employed, Full-time, Part-time, Unemployed
+- `Has_Cosigner`: Yes, No
+- `Loan_Purpose`: Home, Auto, Education, Business, Personal
+
+What encoding would you use for each and why?
+
+<details>
+<summary>Click to see answer</summary>
+
+**Answer:**
+
+**`Employment_Type`: Ordinal Encoding** (debatable - could be nominal)
+
+**Option 1: Ordinal** (if we assume employment stability order)
+```python
+employment_map = {
+    'Unemployed': 0,      # Lowest stability
+    'Part-time': 1,       # Low stability
+    'Self-employed': 2,   # Medium stability
+    'Full-time': 3        # Highest stability
+}
+df['Employment_Type'] = df['Employment_Type'].map(employment_map)
+```
+
+**Option 2: Nominal** (if no clear order)
+```python
+df = pd.get_dummies(df, columns=['Employment_Type'], drop_first=True)
+```
+
+**Recommendation:** Use ordinal if business logic suggests stability order matters for loan approval. Otherwise, use one-hot encoding.
+
+---
+
+**`Has_Cosigner`: Binary Encoding**
+```python
+df['Has_Cosigner'] = df['Has_Cosigner'].map({'No': 0, 'Yes': 1})
+```
+
+**Why:** Only two categories, clear binary nature
+
+---
+
+**`Loan_Purpose`: One-Hot Encoding**
+```python
+df = pd.get_dummies(df, columns=['Loan_Purpose'], drop_first=True)
+```
+Creates: `Loan_Purpose_Auto`, `Loan_Purpose_Business`, `Loan_Purpose_Education`, `Loan_Purpose_Personal`
+
+**Why:**
+- No natural order between loan purposes
+- Home, Auto, Education, etc. are not "more" or "less" than each other
+- Nominal variable - needs one-hot encoding
+
+**Important:** Use `drop_first=True` to avoid dummy variable trap in logistic regression!
+
+**Alternative approach (if categories have similar risk):**
+You could group rare categories:
+```python
+# Group rare categories
+df['Loan_Purpose'] = df['Loan_Purpose'].replace({
+    'Business': 'Other',
+    'Personal': 'Other'
+})
+```
+This reduces dimensionality while preserving major categories.
+</details>
+
+---
+
+### Question 9: Train-Validation-Test Split
+Explain why we need three data splits (train, validation, test) instead of just two. When would you use each?
+
+<details>
+<summary>Click to see answer</summary>
+
+**Why Three Splits?**
+
+**Training Set (60-70%):**
+- Used to **train** the model
+- Model learns patterns from this data
+- Example: 3000 observations
+
+**Validation Set (10-20%):**
+- Used to **select** the best model and hyperparameters
+- Compare different models (C=0.01 vs C=1.0 vs C=100)
+- Tune model without touching test set
+- Example: 1000 observations
+
+**Test Set (10-20%):**
+- Used **only once** for **final evaluation**
+- Represents truly unseen data
+- Unbiased estimate of real-world performance
+- Example: 1000 observations
+
+**The Problem with Two Splits:**
+
+If you only have train/test:
+```python
+# Train multiple models
+model1 = train(X_train, y_train, C=0.01)
+model2 = train(X_train, y_train, C=1.0)
+model3 = train(X_train, y_train, C=100)
+
+# Pick the best based on test set
+best_model = max(model1, model2, model3, key=lambda m: m.score(X_test))
+```
+
+**Problem:** You've now "used" the test set to make decisions! Test performance is no longer unbiased.
+
+**Correct Approach with Three Splits:**
+```python
+# Train multiple models
+for C in [0.01, 1.0, 100]:
+    model = train(X_train, y_train, C=C)
+    val_score = model.score(X_val, y_val)  # Use validation set!
+
+# Select best model based on validation
+best_model = max(models, key=validation_score)
+
+# Evaluate ONCE on test set
+final_score = best_model.score(X_test, y_test)  # Unbiased estimate
+```
+
+**Real-World Analogy:**
+- **Training set**: Practice problems you study from
+- **Validation set**: Practice exam to check your preparation
+- **Test set**: The actual final exam (you only take it once!)
+
+**When to use two splits:**
+- Small datasets where you can't afford three splits
+- Using cross-validation on training data (validation built-in)
+- Quick prototyping / initial exploration
+</details>
+
+---
+
+### Question 10: Business Impact Calculation
+A telecom company has 10,000 customers. Their churn prediction model achieves:
+- Precision: 0.70
+- Recall: 0.85
+
+Actual churn rate: 30% (3,000 customers will churn)
+
+- Cost to retain: $50 per customer
+- Revenue loss per churned customer: $500
+
+Calculate:
+a) How many churners are correctly identified?
+b) How many false alarms occur?
+c) Total cost of retention program
+d) Revenue saved vs. doing nothing
+e) Net ROI
+
+<details>
+<summary>Click to see answer</summary>
+
+**Given Information:**
+- Total customers: 10,000
+- Actual churners: 3,000 (30%)
+- Actual non-churners: 7,000 (70%)
+- Precision: 0.70
+- Recall: 0.85
+- Retention cost: $50
+- Churn loss: $500
+
+**Step-by-step calculation:**
+
+**a) Churners correctly identified (True Positives):**
+
+Recall = TP / Actual Positives
+0.85 = TP / 3,000
+**TP = 2,550 customers**
+
+**b) Calculate False Positives:**
+
+Precision = TP / (TP + FP)
+0.70 = 2,550 / (2,550 + FP)
+2,550 = 0.70 × (2,550 + FP)
+2,550 = 1,785 + 0.70×FP
+765 = 0.70×FP
+**FP = 1,093 customers (false alarms)**
+
+**c) Total cost of retention program:**
+
+Total targeted = TP + FP = 2,550 + 1,093 = 3,643 customers
+**Total cost = 3,643 × $50 = $182,150**
+
+**d) Revenue saved vs. doing nothing:**
+
+Scenario 1: **Do nothing**
+- 3,000 customers churn
+- Loss = 3,000 × $500 = **$1,500,000**
+
+Scenario 2: **Use model** (assume 100% retention success rate for contacted)
+- 2,550 churners identified and saved
+- 450 churners missed (FN = 3,000 - 2,550)
+- Loss from missed = 450 × $500 = $225,000
+- Program cost = $182,150
+- **Total cost = $225,000 + $182,150 = $407,150**
+
+**Revenue saved = $1,500,000 - $407,150 = $1,092,850**
+
+**e) Net ROI:**
+
+ROI = (Revenue Saved - Program Cost) / Program Cost
+ROI = ($1,092,850 - $182,150) / $182,150
+ROI = $910,700 / $182,150
+**ROI = 5.00 or 500%**
+
+**For every $1 spent on retention, the company saves $6 (1 + 5)!**
+
+**Key Insights:**
+1. Even with false positives, the model is **highly profitable**
+2. The high recall (85%) ensures most churners are caught
+3. The 70% precision is acceptable given the cost difference ($50 vs $500)
+4. **Business Decision:** Deploy this model immediately!
+
+**Sensitivity Analysis:**
+Even if retention success rate is only 60%:
+- Saved churners = 2,550 × 0.60 = 1,530
+- Revenue saved = 1,530 × $500 = $765,000
+- Net benefit = $765,000 - $182,150 = $582,850
+- **Still profitable!**
+</details>
+
+---
+
+## Study Tips & Exam Preparation
+
+### Pre-Assessment Checklist
+
+Before the exam, make sure you can:
+
+- [ ] Identify variable types from descriptions
+- [ ] Write code for all three encoding methods
+- [ ] Explain why data leakage occurs and how to prevent it
+- [ ] Calculate and interpret all metrics from a confusion matrix
+- [ ] Compare multiple models and justify selection
+- [ ] Interpret logistic regression coefficients
+- [ ] Apply StandardScaler correctly
+- [ ] Handle missing values appropriately
+- [ ] Explain the sigmoid function and its properties
+- [ ] Calculate business ROI from model predictions
+
+### Common Exam Question Types
+
+1. **Code Completion:** Fill in missing code for encoding or model training
+2. **Error Identification:** Find and fix data leakage or other mistakes
+3. **Metric Calculation:** Given a confusion matrix, calculate metrics
+4. **Model Selection:** Choose best model from validation results
+5. **Business Application:** Calculate ROI or recommend actions
+6. **Conceptual:** Explain why certain approaches are correct/incorrect
+
+### Key Formulas to Memorize
+
+```
+Accuracy = (TP + TN) / (TP + TN + FP + FN)
+Precision = TP / (TP + FP)
+Recall = TP / (TP + FN)
+F1-Score = 2 × (Precision × Recall) / (Precision + Recall)
+```
+
+### Data Preparation Order (Must Remember!)
+
+1. Load data
+2. Handle missing values (imputation)
+3. Encode categorical variables
+4. **Split into train/test** ⚠️
+5. Fit scaler on training data only
+6. Transform both train and test
+7. Train model
+8. Evaluate on test set
+
+### Red Flags to Avoid
+
+- ❌ Fitting scaler on all data before splitting
+- ❌ Using only accuracy for imbalanced data
+- ❌ One-hot encoding ordinal variables
+- ❌ Ordinal encoding nominal variables
+- ❌ Not using stratification for imbalanced classes
+- ❌ Choosing model based on training performance only
+
+### Formula Sheet
+
+**Odds and Log-Odds:**
+- Odds = P / (1 - P)
+- Log-Odds = ln(Odds) = ln(P / (1-P))
+
+**Coefficient Interpretation:**
+- Positive β: Increases probability
+- Negative β: Decreases probability
+- Odds multiplier: e^β
+
+---
+
+## Additional Resources
+
+### Course Materials
+- Week 5 notebooks (encoding guide, data prep, modeling)
+- Universal Bank case study
+- Churn prediction assignment
+
+### Practice
+- Re-run all Week 5 notebooks
+- Try changing parameters and observe effects
+- Create your own encoding examples
+- Practice calculating metrics by hand
+
+### Key sklearn Documentation
+- `LogisticRegression`
+- `StandardScaler`
+- `train_test_split`
+- `confusion_matrix`
+- `pd.get_dummies()`
+
+---
+
+## Final Reminders
+
+::: {.callout-tip}
+## Success Strategy
+
+**Before the exam:**
+1. Review all notebooks sequentially
+2. Practice the code patterns by heart
+3. Work through all study guide questions without looking at answers
+4. Create your own cheat sheet with formulas and code snippets
+5. Understand the **why** behind each step, not just the **how**
+
+**During the exam:**
+1. Read questions carefully
+2. Check for data leakage in code
+3. Verify encoding matches variable type
+4. Don't rely solely on accuracy for imbalanced data
+5. Show your work for calculations
+6. Explain business implications, not just technical details
+:::
+
+Good luck with your studies! Remember: understanding the concepts is more important than memorizing code. Focus on the **why** and the **how** will follow.

@@ -1,0 +1,336 @@
+---
+title: "Week 4 Assignment: Real Estate Price Prediction"
+format: html
+---
+
+::: {.callout-note}
+## Assignment Overview
+
+**Due Date:** End of Week 4 (Sunday 11:59 PM)
+
+**Total Points:** 30
+
+**Learning Objectives:** Build, evaluate, and interpret a linear regression model to predict real estate prices using comprehensive data preparation and modeling techniques.
+:::
+
+## Business Context
+
+You are a data scientist at a real estate analytics firm. Your client wants to build a model to predict residential property prices based on various features. Accurate price predictions will help:
+
+- Sellers set competitive listing prices
+- Buyers identify good deals
+- Investors evaluate opportunities
+- Agents provide better market analysis
+
+## Dataset
+
+Download `real_estate_data.csv` from Canvas.
+
+**Dataset Information:**
+
+- **Rows:** 5,000 residential properties
+- **Target:** `price` (sale price in dollars)
+- **Features:** Location, size, condition, and amenity information
+
+**Data Dictionary:**
+
+| Feature | Description | Type |
+|---------|-------------|------|
+| price | Sale price ($) | Target |
+| square_feet | Total living area (sq ft) | Numeric |
+| bedrooms | Number of bedrooms | Numeric |
+| bathrooms | Number of bathrooms | Numeric |
+| lot_size | Lot size (sq ft) | Numeric |
+| year_built | Year property was built | Numeric |
+| garage_spaces | Number of garage spaces | Numeric |
+| neighborhood | Neighborhood name | Categorical |
+| property_type | Single family, Townhouse, Condo | Categorical |
+| condition | Poor, Fair, Good, Excellent | Ordinal |
+| has_pool | Pool present (Yes/No) | Binary |
+| has_fireplace | Fireplace present (Yes/No) | Binary |
+| distance_to_downtown | Distance to city center (miles) | Numeric |
+
+## Part 1: Data Exploration (5 points)
+
+### Task 1.1: Exploratory Data Analysis (3 points)
+
+Perform comprehensive EDA:
+
+a. **Data Overview:**
+   - Dataset shape, data types, missing values summary
+   - Basic statistics (mean, median, std, min, max, quartiles)
+   - Identify any data quality issues
+
+b. **Univariate Analysis:**
+   - Distribution of target variable (price)
+   - Distribution of numerical features (histograms)
+   - Frequency of categorical variables (bar charts)
+
+c. **Bivariate Analysis:**
+   - Scatter plots: price vs key numerical features
+   - Box plots: price vs categorical features
+   - Correlation matrix heatmap
+
+### Task 1.2: Insights and Hypotheses (2 points)
+
+Based on your EDA, provide:
+
+a. 5 key insights about the data (e.g., "Square footage shows strong positive correlation with price")
+b. 3 hypotheses about what features will be most important for prediction
+c. Identification of potential issues (outliers, skewed distributions, multicollinearity)
+
+## Part 2: Data Preparation (8 points)
+
+### Task 2.1: Data Cleaning (3 points)
+
+a. **Missing Values:**
+   - Analyze missing data patterns
+   - Implement appropriate imputation strategies
+   - Justify your choices
+
+b. **Outliers:**
+   - Detect outliers in price and numerical features
+   - Decide on treatment strategy (remove, cap, transform, or keep)
+   - Document your rationale
+
+c. **Data Quality:**
+   - Fix any data type issues
+   - Handle any inconsistencies
+   - Remove duplicates if present
+
+### Task 2.2: Feature Engineering (3 points)
+
+Create at least 5 meaningful new features:
+
+a. **Interaction Features:**
+   - Example: `price_per_sqft = square_feet / price`
+   - Example: `total_rooms = bedrooms + bathrooms`
+
+b. **Polynomial Features:**
+   - Consider square_feet², bedroom², etc.
+
+c. **Temporal Features:**
+   - Example: `age = current_year - year_built`
+   - Example: `is_new = (age < 5)`
+
+d. **Binned Features:**
+   - Example: `age_category` (new, modern, old, historic)
+   - Example: `size_category` (small, medium, large, mansion)
+
+e. **Domain-Specific Features:**
+   - Use real estate knowledge to create meaningful features
+
+### Task 2.3: Encoding and Scaling (2 points)
+
+a. **Categorical Encoding:**
+   - Label encoding for ordinal variables (condition)
+   - One-hot encoding for nominal variables
+   - Document your strategy
+
+b. **Feature Scaling:**
+   - Standardize numerical features
+   - Explain why scaling is important for this task
+
+## Part 3: Model Development (10 points)
+
+### Task 3.1: Baseline Model (2 points)
+
+a. Build a simple linear regression model using only the 3 most correlated features
+b. Evaluate using train/test split (80/20)
+c. Calculate R², RMSE, and MAE on test set
+d. Create residual plot and assess assumptions
+
+### Task 3.2: Full Linear Regression (3 points)
+
+a. Build a model using all prepared features
+b. Evaluate on test set
+c. Compare to baseline model
+d. Analyze:
+   - Top 10 most important features (by coefficient magnitude)
+   - Statistical significance of features
+   - Model assumptions (residual plots, Q-Q plot, etc.)
+
+### Task 3.3: Regularized Models (3 points)
+
+Build and tune:
+
+a. **Ridge Regression:**
+   - Use GridSearchCV to find best alpha
+   - Evaluate on test set
+   - Compare coefficients to unregularized model
+
+b. **Lasso Regression:**
+   - Use GridSearchCV to find best alpha
+   - Evaluate on test set
+   - Identify features selected (non-zero coefficients)
+
+c. **ElasticNet:**
+   - Tune both alpha and l1_ratio
+   - Evaluate on test set
+
+### Task 3.4: Model Comparison (2 points)
+
+Create a comparison table:
+
+| Model | Train R² | Test R² | RMSE | MAE | # Features | Notes |
+|-------|----------|---------|------|-----|------------|-------|
+| Baseline | | | | | 3 | |
+| Linear Regression | | | | | | |
+| Ridge | | | | | | Best alpha: |
+| Lasso | | | | | | Best alpha: |
+| ElasticNet | | | | | | Best params: |
+
+a. Identify the best model based on test set performance
+b. Check for overfitting (train vs test performance)
+c. Discuss trade-offs between models
+
+## Part 4: Model Interpretation (4 points)
+
+### Task 4.1: Feature Importance (2 points)
+
+Using your best model:
+
+a. List top 10 most important features
+b. For each, interpret the coefficient:
+   - "A 1-unit increase in [feature] leads to a $[X] change in price, holding other features constant"
+c. Validate that interpretation makes business sense
+
+### Task 4.2: Model Insights (2 points)
+
+Provide actionable insights:
+
+a. What are the 3 most important factors affecting price?
+b. How much premium does a pool add to property value?
+c. How does property age affect price?
+d. Which neighborhoods command the highest prices?
+e. Provide 3 recommendations for sellers based on your model
+
+## Part 5: Model Validation (3 points)
+
+### Task 5.1: Cross-Validation (1.5 points)
+
+a. Perform 5-fold cross-validation on your best model
+b. Report mean and standard deviation of R² scores
+c. Compare to single train/test split results
+
+### Task 5.2: Prediction Analysis (1.5 points)
+
+a. Identify 5 properties where model performed poorly (high residuals)
+b. Analyze why: outliers? missing features? data quality?
+c. Visualize predictions vs actual prices (scatter plot with diagonal line)
+
+## Submission Requirements
+
+::: {.callout-important}
+## Files to Submit
+
+Submit a single ZIP file named `week04_assignment_[YourStudentID].zip` containing:
+
+1. **`price_prediction_model.ipynb`** - Complete Jupyter notebook with:
+   - All code with clear comments
+   - Visualizations with proper labels
+   - Markdown cells explaining your approach
+
+2. **`model_report.pdf`** - Professional report (5-7 pages) with:
+   - Executive summary
+   - EDA findings and insights
+   - Data preparation methodology
+   - Model development and comparison
+   - Feature importance and business interpretation
+   - Recommendations for the client
+   - Appendix with key visualizations
+
+3. **`best_model.pkl`** - Saved trained model (using joblib or pickle)
+
+4. **`preprocessor.pkl`** - Saved preprocessing pipeline
+
+5. **`predictions.csv`** - Test set predictions with columns: [actual_price, predicted_price, residual]
+:::
+
+## Grading Rubric (30 Points Total)
+
+| Component | Points | Criteria |
+|-----------|--------|----------|
+| **Part 1: EDA** | 5 | Comprehensive analysis, clear visualizations, meaningful insights |
+| **Part 2: Data Prep** | 8 | Appropriate techniques, creative feature engineering, well-justified |
+| **Part 3: Modeling** | 10 | Multiple models, proper evaluation, hyperparameter tuning |
+| **Part 4: Interpretation** | 4 | Clear interpretation, business context, actionable insights |
+| **Part 5: Validation** | 3 | Cross-validation, error analysis, model diagnostics |
+
+### Quality Criteria
+
+- **Code Quality (15%):** Clean, commented, reproducible
+- **Analysis Depth (25%):** Thorough investigation, justification of choices
+- **Visualizations (15%):** Clear, properly labeled, informative
+- **Interpretation (25%):** Business context, actionable insights
+- **Report Quality (20%):** Professional, well-organized, clear writing
+
+## Important Notes
+
+::: {.callout-warning}
+## Critical Reminders
+
+**Data Leakage Prevention:**
+- Split data BEFORE any preprocessing
+- Fit transformers ONLY on training data
+- Never use test set for any decisions
+
+**Reproducibility:**
+- Set random seeds (42) for all operations
+- Document all hyperparameters
+- Save preprocessing steps in pipeline
+
+**Model Evaluation:**
+- Always use held-out test set for final evaluation
+- Use cross-validation for model selection
+- Don't repeatedly test on the same test set
+:::
+
+## Tips for Success
+
+1. **Start Early:** This is a comprehensive assignment
+2. **Iterate:** Try multiple approaches and document why you chose what you did
+3. **Visualize:** Create plots at each stage to understand your data and results
+4. **Think Business:** Always connect technical findings to business implications
+5. **Document:** Explain your reasoning, not just what you did
+6. **Check Work:** Verify your preprocessing worked correctly
+7. **Professional Report:** This could go in your portfolio!
+
+## Bonus Opportunities (+5 points)
+
+### Advanced Analysis (choose up to 2)
+
+**Bonus 1: Polynomial Regression (+2 points)**
+- Implement polynomial features (degree 2-3)
+- Compare to linear models
+- Discuss overfitting considerations
+
+**Bonus 2: Feature Selection Comparison (+2 points)**
+- Compare RFE, SelectKBest, and Lasso-based selection
+- Analyze overlap in selected features
+- Impact on model performance
+
+**Bonus 3: Geospatial Analysis (+3 points)**
+- If coordinates provided, create spatial visualizations
+- Analyze price patterns by geographic clusters
+- Include distance-based features
+
+**Bonus 4: Ensemble Methods Preview (+2 points)**
+- Try Random Forest or Gradient Boosting
+- Compare to linear models
+- Discuss when non-linear models are needed
+
+## Resources
+
+- [Scikit-learn Linear Models](https://scikit-learn.org/stable/modules/linear_model.html)
+- [Pandas Documentation](https://pandas.pydata.org/docs/)
+- [Matplotlib Gallery](https://matplotlib.org/stable/gallery/index.html)
+- Course lecture slides and notebooks
+
+## Questions?
+
+Post in discussion forum or attend office hours:
+- **Instructor:** Dr. Smith - Wed 4:00-5:30 PM
+- **TA:** Santhoshini - Sat 1:00-4:00 PM
+
+**Good luck! This assignment will give you hands-on experience with a real-world machine learning project!**

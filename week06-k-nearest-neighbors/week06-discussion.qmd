@@ -1,0 +1,491 @@
+---
+title: "Week 6 Discussion: Evaluating Classification Model Performance"
+subtitle: "Understanding Business Tradeoffs in Model Evaluation"
+format: html
+---
+
+## Discussion Overview
+
+This week, we move beyond simple accuracy metrics to deeply understand classification model performance through confusion matrices and context-specific evaluation. The key insight: the "best" model depends entirely on the business context and the relative costs of different types of errors.
+
+::: {.callout-note}
+## Discussion Guidelines
+
+**Participation Requirements:**
+
+- Initial post due by Wednesday 11:59 PM
+- Respond to at least 2 classmates by Sunday 11:59 PM
+- Posts should be substantive (300-500 words)
+- Include specific calculations and business reasoning
+:::
+
+## Prerequisites
+
+::: {.callout-important}
+## Before You Begin
+
+**Review the Classification Metrics Scenarios file** on Canvas, which provides detailed examples of assessing confusion matrices in various business contexts. This will help you understand how to analyze the scenarios below.
+:::
+
+## Instructions
+
+1. **Choose ONE scenario** from the five options below
+2. **Analyze the confusion matrix** provided for that scenario
+3. **Write a substantive response** (300-500 words) addressing all discussion questions
+4. **Respond to at least TWO classmates** who chose different scenarios (100-200 words each)
+
+::: {.callout-tip}
+## Pro Tip
+
+Try to choose a scenario that hasn't been heavily covered by other students, or one that was covered very little. This will create a more diverse and interesting discussion!
+:::
+
+## Scenario Selection
+
+### Scenario A: Hospital Readmission Prediction
+
+**Business Context:**
+
+A hospital developed a machine learning model to predict which patients are at high risk of being readmitted within 30 days of discharge. Patients flagged as "high risk" are enrolled in a follow-up care program that includes:
+
+- Weekly phone check-ins from nurses
+- Home health visits
+- Medication management support
+- Priority access to outpatient appointments
+
+**Costs:**
+- Cost of Follow-up Program: $800 per patient
+- Cost of Readmission: $12,000 per patient (average)
+- Patient Population: 5,000 discharged patients per month
+
+**Model Performance:**
+
+The model was tested on 10,000 recent patients. Here are the results:
+
+|                    | Predicted: Not Readmitted | Predicted: Readmitted |
+|--------------------|--------------------------|----------------------|
+| **Actual: Not Readmitted** | 8,100 | 500 |
+| **Actual: Readmitted**     | 300   | 1,100 |
+
+**Calculated Metrics:**
+- Accuracy: (8,100 + 1,100) / 10,000 = 92.0%
+- Precision: 1,100 / 1,600 = 68.75%
+- Recall: 1,100 / 1,400 = 78.57%
+- F1-Score: 2 × (0.6875 × 0.7857) / (0.6875 + 0.7857) = 73.33%
+
+---
+
+### Scenario B: Employee Attrition (Turnover) Prediction
+
+**Business Context:**
+
+A large tech company uses a machine learning model to predict which employees are likely to leave the company in the next 6 months. Employees predicted to leave are offered:
+
+- Retention bonuses ($5,000-$15,000)
+- Career development opportunities
+- Flexible work arrangements
+- Priority consideration for internal transfers
+
+**Costs:**
+- Cost of Retention Package: $10,000 per employee (average)
+- Cost of Employee Turnover: $75,000 per employee (recruiting, training, lost productivity)
+- Employee Population: 8,000 employees
+
+**Model Performance:**
+
+The model was validated on 5,000 employees. Here are the results:
+
+|                    | Predicted: Will Stay | Predicted: Will Leave |
+|--------------------|---------------------|----------------------|
+| **Actual: Will Stay**  | 3,900 | 350 |
+| **Actual: Will Leave** | 200   | 550 |
+
+**Calculated Metrics:**
+- Accuracy: (3,900 + 550) / 5,000 = 89.0%
+- Precision: 550 / 900 = 61.11%
+- Recall: 550 / 750 = 73.33%
+- F1-Score: 2 × (0.6111 × 0.7333) / (0.6111 + 0.7333) = 66.67%
+
+---
+
+### Scenario C: Manufacturing Defect Detection
+
+**Business Context:**
+
+A semiconductor manufacturing plant uses computer vision and machine learning to detect defective chips on the production line. Chips flagged as "defective" are:
+
+- Removed from the production line
+- Sent to quality control for manual inspection
+- Scrapped if confirmed defective
+- Returned to production if false alarm
+
+**Costs:**
+- Cost of Manual Inspection: $50 per chip
+- Cost of Defective Chip Reaching Customer: $10,000 per chip (warranty claims, recalls, reputation damage)
+- Production Volume: 100,000 chips per day
+- Typical Defect Rate: 2%
+
+**Model Performance:**
+
+The model was tested on 20,000 chips. Here are the results:
+
+|                    | Predicted: Good | Predicted: Defective |
+|--------------------|----------------|---------------------|
+| **Actual: Good**       | 19,200 | 400 |
+| **Actual: Defective**  | 20     | 380 |
+
+**Calculated Metrics:**
+- Accuracy: (19,200 + 380) / 20,000 = 97.9%
+- Precision: 380 / 780 = 48.72%
+- Recall: 380 / 400 = 95.0%
+- F1-Score: 2 × (0.4872 × 0.95) / (0.4872 + 0.95) = 64.31%
+
+---
+
+### Scenario D: Student At-Risk Identification
+
+**Business Context:**
+
+A university uses a predictive model to identify students at risk of failing or dropping out. The model analyzes:
+
+- Attendance patterns
+- Assignment submission rates
+- Midterm grades
+- Engagement with online learning materials
+
+Students identified as "at-risk" receive:
+
+- Academic advisor outreach
+- Tutoring services
+- Study skills workshops
+- Mental health resources
+
+**Costs:**
+- Cost of Intervention Program: $500 per student
+- Cost of Student Dropout: $0 (to university, but significant to student)
+- Student Population: 15,000 undergraduate students
+- Typical At-Risk Rate: 12%
+
+**Model Performance:**
+
+The model was validated on 3,000 students. Here are the results:
+
+|                    | Predicted: Not At-Risk | Predicted: At-Risk |
+|--------------------|------------------------|-------------------|
+| **Actual: Not At-Risk** | 2,400 | 240 |
+| **Actual: At-Risk**     | 120   | 240 |
+
+**Calculated Metrics:**
+- Accuracy: (2,400 + 240) / 3,000 = 88.0%
+- Precision: 240 / 480 = 50.0%
+- Recall: 240 / 360 = 66.67%
+- F1-Score: 2 × (0.50 × 0.6667) / (0.50 + 0.6667) = 57.14%
+
+---
+
+### Scenario E: Insurance Fraud Detection
+
+**Business Context:**
+
+An auto insurance company uses machine learning to flag potentially fraudulent claims for investigation. The model analyzes:
+
+- Claim amount and patterns
+- Claimant history
+- Accident details and consistency
+- External data sources
+
+Claims flagged as "suspicious" trigger:
+
+- Full fraud investigation (special investigators)
+- Delayed claim processing
+- Additional documentation requests
+
+**Costs:**
+- Cost of Fraud Investigation: $2,500 per claim
+- Cost of Paying Fraudulent Claim: $25,000 per claim (average)
+- Monthly Claims Volume: 10,000 claims
+- Typical Fraud Rate: 3%
+
+**Model Performance:**
+
+The model was tested on 5,000 claims. Here are the results:
+
+|                    | Predicted: Legitimate | Predicted: Fraudulent |
+|--------------------|-----------------------|----------------------|
+| **Actual: Legitimate**  | 4,700 | 150 |
+| **Actual: Fraudulent**  | 15    | 135 |
+
+**Calculated Metrics:**
+- Accuracy: (4,700 + 135) / 5,000 = 96.7%
+- Precision: 135 / 285 = 47.37%
+- Recall: 135 / 150 = 90.0%
+- F1-Score: 2 × (0.4737 × 0.90) / (0.4737 + 0.90) = 62.21%
+
+---
+
+## Discussion Questions
+
+For your chosen scenario, address **ALL** of the following questions in your initial post:
+
+### 1. False Positive vs. False Negative Analysis
+
+- **Identify and explain** what constitutes a False Positive (FP) and False Negative (FN) in your scenario
+- **Calculate the costs:** What is the business cost of each type of error?
+- **Which error is more costly** in this context? Justify your answer with both:
+  - **Quantitative reasoning** (cost calculations)
+  - **Qualitative reasoning** (other impacts beyond direct costs)
+
+### 2. Metric Evaluation and Prioritization
+
+Evaluate each of the four metrics for your scenario:
+
+- **Accuracy:** Is this a useful metric for your scenario? Why or why not? Consider class imbalance.
+- **Precision:** What does precision tell you in this business context? How important is it?
+- **Recall:** What does recall tell you in this business context? How important is it?
+- **F1-Score:** Does F1-Score appropriately balance the tradeoffs in your scenario?
+
+**Rank the four metrics** from most important to least important for your scenario and explain your ranking.
+
+### 3. Model Performance Assessment
+
+- **Is this model performing well enough to deploy in production?** Why or why not?
+- **Calculate the total cost impact** if this model were deployed as-is (based on the costs provided)
+- **Compare this to a baseline approach** (e.g., no model, or always predict the majority class)
+- Would the model save money compared to the baseline? Show your calculations.
+
+### 4. Recommendations for Improvement
+
+**Threshold Adjustment:**
+- Should the decision threshold be adjusted? (Currently at 0.5 by default)
+- If you want to reduce FPs, which direction should you move the threshold? Why?
+- If you want to reduce FNs, which direction should you move the threshold? Why?
+- What threshold would you recommend for this scenario?
+
+**Other Improvements:**
+- What other improvements could enhance model performance or reduce business costs?
+- Are there additional data sources or features that might help?
+- Should the model be combined with human review? At what stage?
+
+## Part 2: Respond to Classmates (Required)
+
+::: {.callout-important}
+## Response Requirements
+
+Respond substantively to **at least 2 classmates** who chose **different scenarios** than you by:
+
+- Comparing their scenario to yours - what's similar? What's different?
+- Evaluating whether you agree with their cost analysis and metric prioritization
+- Suggesting alternative approaches or considerations
+- Asking probing questions about their recommendations
+- Sharing insights from your scenario that might apply to theirs
+:::
+
+### Example Good Response
+
+> "Hi Marcus! Your analysis of the manufacturing defect scenario is excellent. I chose the hospital readmission scenario, and I noticed both our contexts have a very high cost for false negatives (missed defects in your case, missed readmissions in mine). However, there's a key difference: your false positives have a relatively low cost ($50 inspection) compared to false negatives ($10,000), making recall extremely important. In my scenario, false positives cost $800 (follow-up program), which is still much less than false negatives ($12,000 readmission) but the ratio is closer.
+>
+> I'm curious about your threshold recommendation. You suggested lowering the threshold to catch more defects (increase recall). Have you calculated what threshold would optimize cost? Given your 200:1 cost ratio (FN:FP), you could tolerate a LOT of false positives. You might even consider a threshold as low as 0.2-0.3 to maximize recall. What do you think?"
+
+### Example Weak Response
+
+> "Great analysis! I agree with everything you said. Good job!"
+
+## Grading Criteria
+
+### Initial Post (10 points)
+
+- **Error Analysis (3 points):** Clear identification and cost calculation of FP/FN
+- **Metric Evaluation (3 points):** Thorough evaluation and ranking of all four metrics
+- **Performance Assessment (2 points):** Cost impact calculation and baseline comparison
+- **Recommendations (2 points):** Well-reasoned threshold and improvement suggestions
+
+### Responses to Classmates (10 points)
+
+- **Engagement (4 points):** Substantive responses with specific feedback
+- **Comparative Analysis (3 points):** Draws meaningful connections between scenarios
+- **Value Added (3 points):** Offers new perspectives, asks good questions
+
+## Example Discussion Post
+
+::: {.callout-note collapse="true"}
+## Click to see an example post
+
+### Post by Alex Chen - Scenario C: Manufacturing Defect Detection
+
+**1. False Positive vs. False Negative Analysis**
+
+**Definitions:**
+- **False Positive (FP):** The model predicts a chip is defective when it's actually good. The chip is removed and sent for manual inspection ($50), unnecessarily.
+- **False Negative (FN):** The model predicts a chip is good when it's actually defective. The defective chip reaches the customer, causing warranty claims, recalls, and reputation damage ($10,000).
+
+**Cost Calculation:**
+From the confusion matrix:
+- False Positives: 400 chips × $50 = $20,000
+- False Negatives: 20 chips × $10,000 = $200,000
+
+**Which Error is More Costly:**
+
+False negatives are dramatically more costly - 10x more per chip ($10,000 vs. $50) and in total ($200,000 vs. $20,000) for this test set.
+
+**Quantitative:** The FN:FP cost ratio is 200:1. Missing a single defective chip costs the same as 200 unnecessary inspections.
+
+**Qualitative:** Beyond direct costs, false negatives have severe consequences:
+- **Reputation damage:** Shipping defective semiconductors damages trust with customers
+- **Customer relationships:** Major customers may switch suppliers
+- **Recall costs:** If defects are discovered after integration, recall costs multiply
+- **Legal liability:** Defective chips in critical applications could cause safety issues
+
+False positives, while annoying operationally, are manageable - they just add inspection costs.
+
+**2. Metric Evaluation and Prioritization**
+
+**Accuracy (97.9%):**
+- **Not very useful** for this scenario. The defect rate is only 2%, so a naive model that predicts "good" for everything would achieve 98% accuracy while being completely useless (catching 0 defects).
+- This is a **severe class imbalance** problem. Accuracy is misleading.
+- Ranking: **4th (least important)**
+
+**Precision (48.72%):**
+- Precision tells us: "Of all chips we flag as defective, what percentage are actually defective?"
+- Low precision (48.72%) means we're generating many false alarms - about half of flagged chips are actually good.
+- **Moderate importance:** Low precision increases inspection costs, but these costs are manageable ($50 per chip). Given the high cost of false negatives, accepting lower precision to achieve higher recall is a good trade-off.
+- Ranking: **3rd**
+
+**Recall (95.0%):**
+- Recall tells us: "Of all actually defective chips, what percentage do we catch?"
+- High recall (95%) means we're catching 95% of defects - only 5% slip through.
+- **Critical importance:** This is our primary metric. We MUST catch defects before they reach customers. The 5% we miss (20 chips in test set) cost us $200,000.
+- Ranking: **1st (most important)**
+
+**F1-Score (64.31%):**
+- F1-Score balances precision and recall equally.
+- **Not ideal** for this scenario because precision and recall are NOT equally important. We care much more about recall.
+- F1-Score penalizes our low precision, even though accepting lower precision is the right business decision.
+- A better metric would be **F2-Score** (weights recall 2x higher) or **F0.5-Score** if we really prioritized recall.
+- Ranking: **2nd** (better than accuracy, but doesn't match business priorities)
+
+**Final Ranking:**
+1. **Recall** (most important - must catch defects)
+2. **F1-Score** (composite metric, but not ideal weighting)
+3. **Precision** (relevant for cost management, but secondary)
+4. **Accuracy** (misleading due to class imbalance)
+
+**3. Model Performance Assessment**
+
+**Is the model ready for production?**
+
+Yes, but with reservations. Here's why:
+
+**Cost Impact Calculation:**
+
+*With the model:*
+- False Positive Cost: 400 × $50 = $20,000
+- False Negative Cost: 20 × $10,000 = $200,000
+- **Total Cost: $220,000** (for 20,000 chips)
+
+*Baseline: No model (ship everything)*
+- False Positive Cost: $0 (no inspections)
+- False Negative Cost: 400 × $10,000 = $4,000,000 (all defects reach customers)
+- **Total Cost: $4,000,000**
+
+*Baseline: Inspect everything*
+- Inspection Cost: 20,000 × $50 = $1,000,000
+- False Negative Cost: $0 (catch all defects)
+- **Total Cost: $1,000,000**
+
+**Comparison:**
+- Model saves **$3,780,000** vs. no model (94.5% cost reduction)
+- Model saves **$780,000** vs. inspecting everything (78% cost reduction)
+
+**Conclusion:** The model is absolutely worth deploying - it dramatically reduces costs. However, the 20 false negatives ($200,000 cost) are concerning. We should aim to improve recall further.
+
+**4. Recommendations for Improvement**
+
+**Threshold Adjustment:**
+
+Currently, the model uses the default 0.5 threshold. To reduce false negatives (increase recall), we should **lower the threshold** (e.g., to 0.3 or 0.2).
+
+**Reasoning:**
+- Lowering threshold means the model predicts "defective" more liberally
+- This increases recall (catches more defects) but decreases precision (more false alarms)
+- Given our 200:1 cost ratio, this is an excellent trade-off
+
+**Recommended threshold: 0.2-0.3**
+
+At this threshold, we might achieve:
+- Recall: 98-99% (only 4-8 defects slip through)
+- Precision: 35-40% (more false alarms, but cost is manageable)
+- Total cost: Potentially $100,000-150,000 (vs. current $220,000)
+
+**Cost Optimization:**
+
+Ideally, we should plot a cost curve across different thresholds and select the threshold that minimizes total cost:
+
+Total Cost = (FP × $50) + (FN × $10,000)
+
+**Other Improvements:**
+
+1. **Ensemble Models:** Combine multiple models to improve recall. Use bagging or boosting techniques.
+
+2. **Better Features:** Invest in higher-resolution imaging or additional sensors to capture more information about chips.
+
+3. **Cost-Sensitive Learning:** Train the model with weighted loss functions that penalize false negatives 200x more than false positives.
+
+4. **Staged Inspection:**
+   - Model does first-pass screening (low threshold, high recall)
+   - Flagged chips get manual inspection
+   - Unclear cases get advanced testing
+
+5. **Active Learning:** Continuously collect data on false negatives and retrain the model to improve performance on cases it's missing.
+
+6. **Anomaly Detection:** Supplement the classification model with anomaly detection to catch novel defect types the model wasn't trained on.
+
+**Human-in-the-Loop:**
+
+The model should flag chips for human inspection, not make final decisions autonomously. Humans should:
+- Perform the manual inspection on flagged chips
+- Review borderline cases (probability near threshold)
+- Provide feedback to improve the model
+
+This hybrid approach leverages model efficiency while maintaining human oversight for critical decisions.
+:::
+
+## Key Concepts to Remember
+
+::: {.callout-tip}
+## Business Context Matters
+
+**Class Imbalance:**
+- When positive class is rare (fraud, defects, disease), accuracy is misleading
+- Focus on precision, recall, and their business implications
+
+**Cost Asymmetry:**
+- False positives and false negatives rarely have equal costs
+- Identify the cost ratio and optimize accordingly
+- Don't blindly trust F1-Score if costs are asymmetric
+
+**Threshold Tuning:**
+- Default threshold (0.5) is rarely optimal for business problems
+- Lower threshold → more positive predictions → higher recall, lower precision
+- Higher threshold → fewer positive predictions → higher precision, lower recall
+
+**Always Calculate ROI:**
+- Compare model costs to baseline (no model or simple rule)
+- A "good" model must provide business value, not just high metrics
+:::
+
+## Additional Resources
+
+- [Understanding Confusion Matrices](https://www.dataschool.io/simple-guide-to-confusion-matrix-terminology/)
+- [Precision-Recall Tradeoff](https://machinelearningmastery.com/precision-recall-and-f-measure-for-imbalanced-classification/)
+- [Cost-Sensitive Learning](https://machinelearningmastery.com/cost-sensitive-learning-for-imbalanced-classification/)
+- [Threshold Selection for Classification](https://machinelearningmastery.com/threshold-moving-for-imbalanced-classification/)
+
+## Questions?
+
+If you need help with calculations or want to discuss your scenario analysis:
+
+- Post in the "Week 6 Discussion Questions" forum on Canvas
+- Attend office hours
+- Email the TA
+
+**Let's dive deep into the business impact of our models!**

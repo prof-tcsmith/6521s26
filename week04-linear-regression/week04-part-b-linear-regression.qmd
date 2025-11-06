@@ -1,0 +1,790 @@
+---
+title: "Linear Regression"
+subtitle: "Predicting Continuous Outcomes"
+format: revealjs
+---
+
+## Linear Regression {.title-slide}
+
+**Predicting Continuous Outcomes**
+
+ISM6251 | Week 4 - Part B
+Simple • Multiple • Regularization
+
+## Learning Objectives
+
+::: {.callout-note}
+**By the end of this section, you will be able to:**
+:::
+
+- Understand how linear regression works
+- Build and interpret linear regression models
+- Evaluate model assumptions and diagnostics
+- Apply feature selection techniques
+- Use regularization (Ridge and Lasso)
+- Implement regression in scikit-learn
+
+# Introduction to Linear Regression
+
+## What is Linear Regression?
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### The Idea
+
+Model the relationship between:
+
+- **Independent variables (X):** Features/predictors
+- **Dependent variable (y):** Target/outcome
+
+**y = β₀ + β₁X₁ + β₂X₂ + ... + βₙXₙ + ε**
+
+Where:
+- β₀ = intercept
+- β₁, β₂, ..., βₙ = coefficients
+- ε = error term
+
+### Goal
+
+Find the best-fitting line/plane that minimizes prediction errors
+:::
+
+::: {.column width="50%"}
+```python
+from sklearn.linear_model import LinearRegression
+import numpy as np
+
+# Simple linear regression
+X = np.array([[1], [2], [3], [4], [5]])
+y = np.array([2, 4, 5, 4, 5])
+
+model = LinearRegression()
+model.fit(X, y)
+
+# Model parameters
+print(f"Intercept: {model.intercept_}")
+print(f"Coefficient: {model.coef_[0]}")
+
+# Make predictions
+X_new = np.array([[6]])
+prediction = model.predict(X_new)
+print(f"Prediction for X=6: {prediction[0]}")
+```
+:::
+
+::::
+
+## Simple vs Multiple Linear Regression
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Simple Linear Regression
+
+**One predictor variable**
+
+y = β₀ + β₁X + ε
+
+```python
+# Predict house price from size
+X = df[['square_feet']]
+y = df['price']
+
+model = LinearRegression()
+model.fit(X, y)
+
+# Equation: price = intercept + coef * square_feet
+print(f"Price = {model.intercept_:.2f} + "
+      f"{model.coef_[0]:.2f} * square_feet")
+```
+
+**Example:** For every additional square foot, price increases by $X
+:::
+
+::: {.column width="50%"}
+### Multiple Linear Regression
+
+**Multiple predictor variables**
+
+y = β₀ + β₁X₁ + β₂X₂ + ... + βₙXₙ + ε
+
+```python
+# Predict price from multiple features
+X = df[['square_feet', 'bedrooms', 'bathrooms', 'age']]
+y = df['price']
+
+model = LinearRegression()
+model.fit(X, y)
+
+# Coefficients for each feature
+for feature, coef in zip(X.columns, model.coef_):
+    print(f"{feature}: {coef:.2f}")
+```
+
+**Interpretation:** Holding other variables constant, one unit increase in X₁ changes y by β₁
+:::
+
+::::
+
+# How Linear Regression Works
+
+## Ordinary Least Squares (OLS)
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### The Math
+
+**Goal:** Minimize Sum of Squared Errors (SSE)
+
+SSE = Σ(yᵢ - ŷᵢ)²
+
+Where:
+- yᵢ = actual value
+- ŷᵢ = predicted value
+
+**Why squared?**
+- Penalizes larger errors more
+- Differentiable (can find minimum)
+- Mathematically convenient
+
+### Closed-Form Solution
+
+For linear regression, there's an exact formula:
+
+**β = (XᵀX)⁻¹Xᵀy**
+
+Scikit-learn uses this (for small datasets) or iterative methods (for large datasets)
+:::
+
+::: {.column width="50%"}
+```python
+import matplotlib.pyplot as plt
+
+# Visualize OLS
+plt.scatter(X, y, label='Data')
+plt.plot(X, model.predict(X), color='red', label='Fitted line')
+
+# Show residuals
+for xi, yi, yi_pred in zip(X, y, model.predict(X)):
+    plt.plot([xi, xi], [yi, yi_pred], 'k--', alpha=0.3)
+
+plt.xlabel('X')
+plt.ylabel('y')
+plt.legend()
+plt.title('Linear Regression: Minimizing Residuals')
+```
+
+**Residual:** Difference between actual and predicted
+
+**OLS finds the line that makes the sum of squared residuals as small as possible**
+:::
+
+::::
+
+# Model Evaluation
+
+## Metrics for Regression
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### R² (Coefficient of Determination)
+
+**Proportion of variance explained by the model**
+
+R² = 1 - (SS_res / SS_tot)
+
+- **Range:** 0 to 1 (can be negative for very bad models)
+- **1.0:** Perfect fit
+- **0.0:** Model no better than predicting mean
+
+```python
+from sklearn.metrics import r2_score
+
+y_pred = model.predict(X_test)
+r2 = r2_score(y_test, y_pred)
+print(f"R² Score: {r2:.3f}")
+
+# Or directly from model
+r2 = model.score(X_test, y_test)
+```
+
+::: {.callout-warning}
+R² always increases with more features! Use Adjusted R² for model comparison.
+:::
+:::
+
+::: {.column width="50%"}
+### RMSE and MAE
+
+```python
+from sklearn.metrics import mean_squared_error, mean_absolute_error
+import numpy as np
+
+# RMSE (Root Mean Squared Error)
+rmse = np.sqrt(mean_squared_error(y_test, y_pred))
+print(f"RMSE: ${rmse:,.2f}")
+
+# MAE (Mean Absolute Error)
+mae = mean_absolute_error(y_test, y_pred)
+print(f"MAE: ${mae:,.2f}")
+
+# MAPE (Mean Absolute Percentage Error)
+mape = np.mean(np.abs((y_test - y_pred) / y_test)) * 100
+print(f"MAPE: {mape:.2f}%")
+```
+
+**Interpretation:**
+- RMSE: Average error in original units (penalizes large errors)
+- MAE: Average absolute error (more robust to outliers)
+- MAPE: Average percentage error (scale-independent)
+:::
+
+::::
+
+# Interpreting Coefficients
+
+## Understanding Model Parameters
+
+```python
+# Fit model
+X = df[['square_feet', 'bedrooms', 'age', 'distance_to_city']]
+y = df['price']
+
+model = LinearRegression()
+model.fit(X, y)
+
+# Display coefficients
+import pandas as pd
+coef_df = pd.DataFrame({
+    'Feature': X.columns,
+    'Coefficient': model.coef_
+}).sort_values('Coefficient', ascending=False)
+
+print(coef_df)
+print(f"\nIntercept: ${model.intercept_:,.2f}")
+```
+
+### Interpretation
+
+- **Intercept:** Expected price when all features are 0 (often not meaningful)
+- **square_feet coefficient (+$150):** Each additional square foot adds $150 to price, *holding other variables constant*
+- **age coefficient (-$5,000):** Each additional year decreases price by $5,000, *holding other variables constant*
+
+::: {.callout-warning}
+**"Holding other variables constant"** is crucial! Coefficients show the effect of one variable when all others are fixed.
+:::
+
+# Assumptions of Linear Regression
+
+## The LINE Assumptions
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### 1. Linearity
+
+Relationship between X and y is linear
+
+**Check:** Residual plot should show random scatter
+
+```python
+residuals = y_test - y_pred
+plt.scatter(y_pred, residuals)
+plt.axhline(y=0, color='r', linestyle='--')
+plt.xlabel('Predicted Values')
+plt.ylabel('Residuals')
+```
+
+**If violated:** Try polynomial features or non-linear models
+
+### 2. Independence
+
+Observations are independent
+
+**Check:** Domain knowledge, time series plots
+
+**If violated:** Use time series models, add lag features
+:::
+
+::: {.column width="50%"}
+### 3. Normality
+
+Residuals are normally distributed
+
+**Check:** Q-Q plot, histogram of residuals
+
+```python
+import scipy.stats as stats
+
+stats.probplot(residuals, dist="norm", plot=plt)
+plt.title("Q-Q Plot")
+```
+
+**If violated:** Transform target variable, use robust methods
+
+### 4. Equal Variance (Homoscedasticity)
+
+Constant variance of residuals
+
+**Check:** Residual plot - spread should be constant
+
+**If violated:** Transform variables, use weighted regression
+:::
+
+::::
+
+## Diagnostic Plots
+
+```python
+import matplotlib.pyplot as plt
+
+fig, axes = plt.subplots(2, 2, figsize=(12, 10))
+
+# 1. Residuals vs Fitted
+axes[0, 0].scatter(y_pred, residuals, alpha=0.5)
+axes[0, 0].axhline(y=0, color='r', linestyle='--')
+axes[0, 0].set_xlabel('Fitted Values')
+axes[0, 0].set_ylabel('Residuals')
+axes[0, 0].set_title('Residuals vs Fitted')
+
+# 2. Q-Q Plot
+stats.probplot(residuals, dist="norm", plot=axes[0, 1])
+axes[0, 1].set_title('Normal Q-Q Plot')
+
+# 3. Scale-Location (checking homoscedasticity)
+standardized_residuals = (residuals - residuals.mean()) / residuals.std()
+axes[1, 0].scatter(y_pred, np.sqrt(np.abs(standardized_residuals)), alpha=0.5)
+axes[1, 0].set_xlabel('Fitted Values')
+axes[1, 0].set_ylabel('√|Standardized Residuals|')
+axes[1, 0].set_title('Scale-Location')
+
+# 4. Residual Histogram
+axes[1, 1].hist(residuals, bins=30, edgecolor='black')
+axes[1, 1].set_xlabel('Residuals')
+axes[1, 1].set_ylabel('Frequency')
+axes[1, 1].set_title('Distribution of Residuals')
+
+plt.tight_layout()
+plt.show()
+```
+
+# Feature Selection
+
+## Why Select Features?
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Problems with Too Many Features
+
+- **Overfitting:** Model learns noise
+- **Multicollinearity:** Correlated features
+- **Interpretability:** Hard to explain
+- **Computation:** Slower training/prediction
+- **Curse of Dimensionality:** Need more data
+
+### Benefits of Feature Selection
+
+- Better generalization
+- Faster training
+- Easier interpretation
+- More robust models
+:::
+
+::: {.column width="50%"}
+### Methods
+
+**Filter Methods:**
+- Correlation analysis
+- Statistical tests
+- Variance threshold
+
+**Wrapper Methods:**
+- Forward selection
+- Backward elimination
+- Recursive feature elimination
+
+**Embedded Methods:**
+- Lasso regression (L1)
+- Ridge regression (L2)
+- ElasticNet
+
+**Domain Knowledge:**
+- Most important!
+- Business understanding
+:::
+
+::::
+
+## Feature Selection Techniques
+
+```python
+# 1. Correlation analysis
+correlation = df.corr()['target'].sort_values(ascending=False)
+print(correlation)
+
+# Select features with |correlation| > 0.5
+selected_features = correlation[abs(correlation) > 0.5].index.tolist()
+selected_features.remove('target')
+
+# 2. Variance threshold
+from sklearn.feature_selection import VarianceThreshold
+selector = VarianceThreshold(threshold=0.1)
+X_selected = selector.fit_transform(X)
+
+# 3. Recursive Feature Elimination (RFE)
+from sklearn.feature_selection import RFE
+
+rfe = RFE(estimator=LinearRegression(), n_features_to_select=5)
+rfe.fit(X_train, y_train)
+
+print("Selected features:", X.columns[rfe.support_])
+print("Feature ranking:", rfe.ranking_)
+
+# 4. Feature importance from Lasso (see next section)
+from sklearn.linear_model import Lasso
+
+lasso = Lasso(alpha=0.1)
+lasso.fit(X_train, y_train)
+
+feature_importance = pd.DataFrame({
+    'feature': X.columns,
+    'importance': np.abs(lasso.coef_)
+}).sort_values('importance', ascending=False)
+```
+
+# Regularization
+
+## Preventing Overfitting
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### The Problem
+
+With many features:
+- Model can overfit
+- Coefficients can be very large
+- Small changes in data → large changes in coefficients
+
+### The Solution: Regularization
+
+**Add penalty for large coefficients**
+
+Modified objective:
+
+Minimize: SSE + λ × (penalty on coefficients)
+
+Where λ (lambda/alpha) controls strength of regularization
+:::
+
+::: {.column width="50%"}
+### Types of Regularization
+
+**Ridge (L2):**
+- Penalty = sum of squared coefficients
+- Shrinks coefficients toward zero
+- Keeps all features
+
+**Lasso (L1):**
+- Penalty = sum of absolute coefficients
+- Can set coefficients exactly to zero
+- Performs feature selection
+
+**ElasticNet:**
+- Combination of L1 and L2
+- Balance between Ridge and Lasso
+:::
+
+::::
+
+## Ridge Regression (L2)
+
+```python
+from sklearn.linear_model import Ridge
+from sklearn.preprocessing import StandardScaler
+
+# Standardize features (important for regularization!)
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+# Ridge regression
+ridge = Ridge(alpha=1.0)  # alpha = λ (regularization strength)
+ridge.fit(X_train_scaled, y_train)
+
+# Predictions
+y_pred = ridge.predict(X_test_scaled)
+r2 = ridge.score(X_test_scaled, y_test)
+
+print(f"R² Score: {r2:.3f}")
+print("\nCoefficients:")
+for feature, coef in zip(X.columns, ridge.coef_):
+    print(f"{feature}: {coef:.4f}")
+```
+
+### Choosing Alpha
+
+```python
+from sklearn.model_selection import GridSearchCV
+
+alphas = np.logspace(-4, 4, 50)
+param_grid = {'alpha': alphas}
+
+grid_search = GridSearchCV(
+    Ridge(),
+    param_grid,
+    cv=5,
+    scoring='r2'
+)
+
+grid_search.fit(X_train_scaled, y_train)
+print(f"Best alpha: {grid_search.best_params_['alpha']:.4f}")
+print(f"Best R² Score: {grid_search.best_score_:.3f}")
+```
+
+## Lasso Regression (L1)
+
+```python
+from sklearn.linear_model import Lasso
+
+# Lasso regression
+lasso = Lasso(alpha=0.1)
+lasso.fit(X_train_scaled, y_train)
+
+# Many coefficients will be exactly 0!
+print("\nNon-zero coefficients:")
+for feature, coef in zip(X.columns, lasso.coef_):
+    if coef != 0:
+        print(f"{feature}: {coef:.4f}")
+
+print(f"\nFeatures selected: {np.sum(lasso.coef_ != 0)} out of {len(lasso.coef_)}")
+```
+
+### Visualizing Regularization Path
+
+```python
+from sklearn.linear_model import lasso_path
+
+alphas, coefs, _ = lasso_path(X_train_scaled, y_train)
+
+plt.figure(figsize=(12, 6))
+for coef, feature in zip(coefs, X.columns):
+    plt.plot(alphas, coef, label=feature)
+
+plt.xscale('log')
+plt.xlabel('Alpha (Regularization Strength)')
+plt.ylabel('Coefficient Value')
+plt.title('Lasso Path: Feature Coefficients vs Regularization')
+plt.legend()
+plt.axhline(y=0, color='black', linestyle='--', linewidth=0.5)
+plt.show()
+```
+
+## ElasticNet: Best of Both Worlds
+
+```python
+from sklearn.linear_model import ElasticNet
+
+# ElasticNet combines L1 and L2
+elastic = ElasticNet(
+    alpha=0.1,      # Overall regularization strength
+    l1_ratio=0.5    # Mix: 0=Ridge, 1=Lasso, 0.5=equal mix
+)
+
+elastic.fit(X_train_scaled, y_train)
+
+# Tune both hyperparameters
+param_grid = {
+    'alpha': np.logspace(-4, 1, 20),
+    'l1_ratio': [0.1, 0.3, 0.5, 0.7, 0.9, 1.0]
+}
+
+grid_search = GridSearchCV(ElasticNet(), param_grid, cv=5, scoring='r2')
+grid_search.fit(X_train_scaled, y_train)
+
+print(f"Best parameters: {grid_search.best_params_}")
+```
+
+### When to Use Which?
+
+- **Ridge:** Many features, all potentially useful, avoid multicollinearity
+- **Lasso:** Many features, want automatic feature selection, sparse solutions
+- **ElasticNet:** Many correlated features, want some feature selection
+
+# Polynomial Regression
+
+## Handling Non-Linear Relationships
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### The Idea
+
+Still linear regression, but with polynomial features!
+
+y = β₀ + β₁X + β₂X² + β₃X³ + ...
+
+```python
+from sklearn.preprocessing import PolynomialFeatures
+
+# Create polynomial features
+poly = PolynomialFeatures(degree=2, include_bias=False)
+X_poly = poly.fit_transform(X)
+
+# Now features include: x₁, x₂, x₁², x₁x₂, x₂²
+
+# Fit linear regression on polynomial features
+model = LinearRegression()
+model.fit(X_poly, y)
+```
+:::
+
+::: {.column width="50%"}
+### Example
+
+```python
+# Original features: [age, income]
+X = df[['age', 'income']]
+
+# Create degree-2 polynomial features
+poly = PolynomialFeatures(degree=2)
+X_poly = poly.fit_transform(X)
+
+print("Original shape:", X.shape)  # (n, 2)
+print("Polynomial shape:", X_poly.shape)  # (n, 6)
+# Features: [1, age, income, age², age*income, income²]
+
+# Feature names
+print(poly.get_feature_names_out())
+```
+
+::: {.callout-warning}
+**Warning:** High-degree polynomials can overfit quickly! Usually degree 2-3 is sufficient.
+:::
+:::
+
+::::
+
+# Practical Example
+
+## Complete Workflow
+
+```python
+import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split, cross_val_score
+from sklearn.linear_model import LinearRegression, Ridge, Lasso
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import mean_squared_error, r2_score
+
+# 1. Load and explore data
+df = pd.read_csv('housing_data.csv')
+print(df.head())
+print(df.describe())
+
+# 2. Prepare features and target
+X = df.drop('price', axis=1)
+y = df['price']
+
+# 3. Train/test split
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# 4. Scale features
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+# 5. Try different models
+models = {
+    'Linear Regression': LinearRegression(),
+    'Ridge': Ridge(alpha=1.0),
+    'Lasso': Lasso(alpha=0.1)
+}
+
+for name, model in models.items():
+    # Cross-validation
+    cv_scores = cross_val_score(model, X_train_scaled, y_train, cv=5, scoring='r2')
+
+    # Fit and evaluate
+    model.fit(X_train_scaled, y_train)
+    y_pred = model.predict(X_test_scaled)
+
+    r2 = r2_score(y_test, y_pred)
+    rmse = np.sqrt(mean_squared_error(y_test, y_pred))
+
+    print(f"\n{name}:")
+    print(f"  CV R² Score: {cv_scores.mean():.3f} (+/- {cv_scores.std():.3f})")
+    print(f"  Test R² Score: {r2:.3f}")
+    print(f"  RMSE: ${rmse:,.2f}")
+
+# 6. Interpret best model
+best_model = models['Ridge']
+coef_df = pd.DataFrame({
+    'Feature': X.columns,
+    'Coefficient': best_model.coef_
+}).sort_values('Coefficient', key=abs, ascending=False)
+
+print("\nFeature Importance (by coefficient magnitude):")
+print(coef_df.head(10))
+```
+
+# Key Takeaways
+
+## Summary
+
+:::: {.columns}
+
+::: {.column width="50%"}
+### Linear Regression
+
+- Simple, interpretable, fast
+- Assumes linear relationship
+- Coefficients show feature impact
+- Check assumptions with diagnostics
+
+### Regularization
+
+- **Ridge:** Shrinks coefficients, keeps all features
+- **Lasso:** Feature selection, sparse solutions
+- **ElasticNet:** Combination of both
+- Always scale features first!
+:::
+
+::: {.column width="50%"}
+### Best Practices
+
+1. Start with EDA
+2. Check for multicollinearity
+3. Scale features before regularization
+4. Try multiple models
+5. Use cross-validation
+6. Check assumptions
+7. Interpret in business context
+8. Document decisions
+
+::: {.callout-tip}
+**Remember:** A simpler, interpretable model that performs almost as well as a complex one is often preferred in business!
+:::
+:::
+
+::::
+
+## Next Steps
+
+This week, you'll:
+
+- Complete the real estate price prediction assignment
+- Apply all data preparation and modeling techniques
+- Build, evaluate, and interpret regression models
+- Practice feature engineering and selection
+
+::: {.callout-warning}
+**Assignment Due:** Sunday 11:59 PM
+Use this week's techniques to build the best regression model!
+:::

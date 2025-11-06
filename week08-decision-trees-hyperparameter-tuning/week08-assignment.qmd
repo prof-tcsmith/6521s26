@@ -1,0 +1,251 @@
+---
+title: "Week 8 Assignment: Customer Churn Prevention"
+format: html
+---
+
+## Business Scenario
+
+You are a data scientist at **TeleConnect**, a telecommunications company experiencing high customer churn (customers canceling their service). The company loses approximately **$500 in revenue** for each customer who churns, and it costs **$200** to implement targeted retention interventions (personalized offers, dedicated support, etc.).
+
+The marketing team wants to use machine learning to identify customers at risk of churning so they can proactively reach out with retention offers. However, they need to balance two competing concerns:
+
+1. **Minimize missed churners** (False Negatives): Missing a customer who will churn means losing $500 in revenue
+2. **Minimize unnecessary interventions** (False Positives): Offering retention incentives to customers who wouldn't have churned anyway wastes $200
+
+Your task is to build the best possible classifier to predict customer churn, compare three different models, and recommend the optimal solution with appropriate business justification.
+
+---
+
+## Dataset
+
+Use the **Telco Customer Churn dataset** available at:
+`https://raw.githubusercontent.com/prof-tcsmith/data/master/TelcoChurn.csv`
+
+### Dataset Overview
+
+The dataset contains information about:
+
+- **Customer demographics**: gender, SeniorCitizen, Partner, Dependents
+- **Services**: phone, internet, online security, tech support, streaming, etc.
+- **Account information**: tenure (months with company), contract type, payment method, monthly charges, total charges
+- **Target variable**: `Churn` (Yes/No)
+
+**Important notes**:
+
+- The dataset has approximately **32% churn rate** (imbalanced - minority class is "Yes")
+- You may need to handle missing values and convert data types
+- Consider whether feature scaling is needed for certain models
+- **Class imbalance must be addressed** - consider techniques from Week 8 Part 2 (resampling)
+
+---
+
+## Assignment Tasks
+
+### Task 1: Data Preparation (Foundation)
+
+1. **Load and explore the data**
+   - Load the dataset and examine its structure
+   - Check for missing values and handle them appropriately
+   - Convert categorical variables to appropriate formats (dummy variables, label encoding, etc.)
+   - Examine class distribution for the target variable
+
+2. **Split the data**
+   - Create train/test split (70/30 or 80/20 - your choice, but justify it)
+   - Set a random seed for reproducibility
+
+3. **Address class imbalance** (Week 8 Part 2 material)
+   - The dataset is imbalanced (~32% churn rate)
+   - Apply appropriate resampling techniques (SMOTE, under-sampling, over-sampling, or combination) **ONLY to the training set**
+   - Justify your choice of resampling method
+   - Document the class distribution before and after resampling
+
+4. **Prepare features**
+   - If needed, apply feature scaling to features (explain why or why not)
+   - Remember: fit scaler on training data only, then transform both train and test
+
+---
+
+### Task 2: Metric Selection and Justification (Critical Thinking)
+
+**Before building models**, you must:
+
+1. **Select appropriate evaluation metrics** for this business problem
+
+   Consider the following metrics:
+
+   - Accuracy
+   - Precision
+   - Recall
+   - F1-score
+   - ROC AUC
+   - Confusion matrix
+
+   You may choose multiple metrics, but identify which is **most important**.
+
+2. **Provide business justification** (minimum 150 words)
+
+   Your justification should address:
+
+   - Explain why your chosen metric(s) align with the business problem
+   - Discuss the relative costs of False Positives vs False Negatives
+   - Consider the class imbalance in your justification
+   - Explain how your metric choice will lead to better business outcomes
+
+**Example consideration**: If recall is 0.95 but precision is 0.20, what does this mean for the business? Would this be acceptable?
+
+---
+
+### Task 3: Baseline Models (Establish Performance)
+
+Build baseline versions of three models **without hyperparameter tuning**:
+
+1. **Logistic Regression** (use default parameters)
+2. **Support Vector Classifier (SVC)** (use default parameters)
+3. **Decision Tree Classifier** (use default parameters, set random_state=1)
+
+For each baseline model, you must:
+
+- Train on the training set
+- Evaluate on the test set using your chosen metrics
+- Generate and display confusion matrices
+- Create a comparison table or visualization
+
+---
+
+### Task 4: Hyperparameter Tuning (Optimization) **[REQUIRED]**
+
+**This task is mandatory** - hyperparameter tuning is a core Week 8 topic.
+
+Use **GridSearchCV with 10-fold cross-validation** to optimize each of the three models:
+
+#### 4.1 Logistic Regression
+
+Tune at least these parameters:
+
+```python
+param_grid = {
+    'C': [0.001, 0.01, 0.1, 1, 10, 100],
+    'penalty': ['l1', 'l2'],
+    'solver': ['liblinear']
+}
+```
+
+#### 4.2 Support Vector Classifier (SVC)
+
+Tune at least these parameters:
+
+```python
+param_grid = {
+    'C': [0.1, 1, 10, 100],
+    'kernel': ['linear', 'rbf', 'poly'],
+    'gamma': ['scale', 'auto']
+}
+```
+
+#### 4.3 Decision Tree Classifier
+
+Tune at least these parameters:
+
+```python
+param_grid = {
+    'max_depth': [3, 5, 10, 15, 20],
+    'min_samples_split': [2, 10, 20, 50],
+    'min_samples_leaf': [1, 5, 10, 20],
+    'criterion': ['gini', 'entropy']
+}
+```
+
+**Requirements for each model**:
+
+- Use the metric you identified in Task 2 as the `scoring` parameter
+- Store the best estimator from each grid search
+- Report the best parameters and best cross-validation score for each model
+
+---
+
+### Task 5: Model Comparison and Recommendation (Synthesis)
+
+1. **Compare all six models** (3 baseline + 3 optimized)
+
+   You must:
+
+   - Create a comprehensive comparison table showing all relevant metrics
+   - Visualize the results (bar charts, grouped comparisons, etc.)
+   - Show confusion matrices for the three optimized models
+
+2. **Analyze the improvement**
+
+   Address these questions:
+
+   - How much did hyperparameter tuning improve each model?
+   - Which model benefited most from tuning?
+
+3. **Make your final recommendation** (minimum 200 words)
+
+   Your recommendation must include:
+
+   - Which model should TeleConnect deploy and why?
+   - Discuss the trade-offs of your chosen model
+   - Estimate business impact:
+     - How many churners will be correctly identified?
+     - How many false alarms will occur?
+     - What is the expected ROI compared to no model?
+   - Are there any concerns or limitations with your recommendation?
+
+---
+
+## Submission Requirements
+
+Submit a **single Jupyter notebook** (.ipynb file) named `YourLastName_Week08.ipynb` that includes:
+
+1. All code with clear comments explaining each step
+2. Output from all code cells showing results
+3. Markdown cells with:
+   - Your metric selection justification (Task 2)
+   - Your final recommendation and business analysis (Task 5)
+4. Clear section headers matching the task structure above
+
+### File Details
+
+- **File naming**: `YourLastName_Week08.ipynb` (e.g., `Smith_Week08.ipynb`)
+- **Due date**: [Instructor will specify]
+- **Submission**: Upload to Canvas
+
+---
+
+## Grading Rubric (20 points total)
+
+| Criterion | Points | Description |
+|-----------|--------|-------------|
+| **Data Preparation, Imbalance Handling & EDA** | 4 | Properly loads data, handles missing values, addresses class imbalance with appropriate resampling technique and justification. Splits data correctly (resampling only on training set). Shows understanding of the dataset through exploration. |
+| **Metric Selection & Justification** | 5 | Selects appropriate metric(s) with clear, well-reasoned business justification (minimum 150 words). Demonstrates understanding of trade-offs between precision, recall, and business costs. Addresses how chosen metrics account for class imbalance. |
+| **Hyperparameter Tuning Implementation** | 5 | Correctly implements GridSearchCV for all three models with appropriate parameter grids. Uses proper cross-validation (k=10). Reports best parameters and scores. Code is well-commented and executes without errors. |
+| **Model Comparison & Analysis** | 3 | Provides comprehensive comparison of all six models (baseline and optimized). Creates clear visualizations and tables. Analyzes improvement from tuning. Shows confusion matrices and interprets results correctly. |
+| **Final Recommendation & Business Impact** | 3 | Makes a clear, well-justified recommendation (minimum 200 words). Discusses trade-offs and estimates business impact (ROI, correctly identified churners, false alarms). Acknowledges limitations and discusses imbalance handling effectiveness. |
+
+---
+
+## Tips for Success
+
+Key recommendations:
+
+- **Start early**: GridSearchCV can take time to run, especially for SVC
+- **Use `n_jobs=-1`**: This parallelizes grid search to use all CPU cores
+- **Address class imbalance**: You must use techniques from Week 8 Part 2 (resampling)
+- **Think like a business analyst**: Numbers alone aren't enough - explain what they mean for TeleConnect
+- **Test your code**: Make sure your notebook runs from top to bottom without errors
+- **Be concise but thorough**: Quality over quantity in your written justifications
+
+---
+
+## Resources
+
+- Week 8 Part 4 Notebook: Hyperparameter Tuning examples
+- [scikit-learn GridSearchCV documentation](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GridSearchCV.html)
+- [Classification metrics guide](https://scikit-learn.org/stable/modules/model_evaluation.html#classification-metrics)
+
+---
+
+## Academic Integrity
+
+This is an individual assignment. You may discuss concepts with classmates, but your code and written analysis must be your own work. Copying code or text from other students or online sources without attribution is a violation of academic integrity.

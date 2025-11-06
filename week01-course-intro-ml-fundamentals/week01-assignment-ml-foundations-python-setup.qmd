@@ -1,0 +1,139 @@
+---
+title: "Week 1 Assignment: Machine Learning Foundations & Python Setup"
+format: html
+---
+
+::: {.callout-note}
+## Assignment Overview
+
+**Due Date:** End of Week 1 (Sunday 11:59 PM)
+
+**Total Points:** 20
+
+**Learning Objectives:** Demonstrate understanding of ML fundamentals, identify appropriate ML use cases, and set up Python environment for the course.
+:::
+
+## Part 1: Machine Learning Concepts (8 points)
+
+### Task 1.1: ML Definition and Types (3 points)
+
+Answer the following questions in your own words (2-3 sentences each):
+
+a. Explain the difference between traditional programming and machine learning approaches.
+b. Describe a real-world scenario where supervised learning would be appropriate and explain why.
+c. Describe a real-world scenario where unsupervised learning would be appropriate and explain why.
+
+### Task 1.2: ML Workflow Understanding (3 points)
+
+For a hypothetical company wanting to predict customer churn (customers leaving their service):
+
+a. List the 8 steps of the ML workflow and provide one specific example activity for each step in this context.
+b. Which step(s) do you think would take the most time and why?
+c. What could go wrong if the company skips the "monitoring & maintenance" step?
+
+### Task 1.3: When to Use ML (2 points)
+
+Evaluate these business problems and determine if ML is appropriate. Justify your answer:
+
+a. Calculating sales tax for different states with fixed tax rates
+b. Identifying fraudulent credit card transactions from transaction patterns
+c. Converting currency from USD to EUR using current exchange rates
+d. Recommending movies based on viewing history
+
+## Part 2: Python Environment Setup (6 points)
+
+### Task 2.1: Environment Verification (3 points)
+
+Create a Python script called `environment_check.py` that:
+
+1. Imports and prints versions of: numpy, pandas, matplotlib, scikit-learn
+2. Creates a simple test to verify each library works:
+   - NumPy: Create a 3x3 array of random numbers
+   - Pandas: Create a DataFrame with 5 rows and 3 columns
+   - Matplotlib: Generate a simple line plot (save as 'test_plot.png')
+   - Scikit-learn: Import and print available datasets
+3. Prints "All libraries successfully installed!" if no errors occur
+
+### Task 2.2: Basic Data Exploration (3 points)
+
+Using Python, complete the following tasks:
+
+```python
+# Use this sample data
+data = {
+    'product': ['A', 'B', 'C', 'D', 'E'],
+    'price': [100, 150, 120, 90, 200],
+    'quantity_sold': [50, 30, 45, 60, 25],
+    'rating': [4.5, 4.0, 4.8, 3.5, 4.9]
+}
+```
+
+1. Create a pandas DataFrame from this data
+2. Calculate and print:
+   - Total revenue (price × quantity_sold) for each product
+   - Average rating across all products
+   - Product with highest revenue
+3. Create a bar chart showing revenue by product
+
+## Part 3: DataCamp & Course Preparation (6 points)
+
+### Task 3.1: DataCamp Progress (4 points)
+
+1. Complete at least 50% of the "Introduction to Python" course on DataCamp
+2. Take a screenshot showing your progress
+3. Write a brief reflection (100-150 words) on:
+   - One new concept you learned
+   - One concept you found challenging
+   - How you plan to use DataCamp throughout the course
+
+### Task 3.2: Course Readiness Checklist (2 points)
+
+Confirm completion of the following (include screenshots where applicable):
+
+- Honorlock installed and test quiz completed
+- Access to course Canvas page verified
+- Python environment set up (Jupyter Notebook or preferred IDE)
+- GitHub account created (optional but recommended)
+
+## Submission Requirements
+
+::: {.callout-important}
+## Files to Submit
+
+Submit a single ZIP file named `week01_assignment_[YourStudentID].zip` containing:
+
+1. `part1_ml_concepts.pdf` - Your answers to Part 1 questions
+2. `environment_check.py` - Your Python script from Task 2.1
+3. `test_plot.png` - Generated plot from Task 2.1
+4. `data_exploration.py` - Your code for Task 2.2
+5. `revenue_chart.png` - Bar chart from Task 2.2
+6. `datacamp_progress.png` - Screenshot of DataCamp progress
+7. `course_preparation.pdf` - Reflection and readiness checklist
+:::
+
+## Grading Rubric (20 Points Total)
+
+| Component | Points | Excellent (100%) | Good (80%) | Needs Improvement (60%) | Inadequate (40%) |
+|-----------|--------|------------------|------------|-------------------------|------------------|
+| **Part 1: ML Concepts** | 8 | Clear, accurate, and insightful answers demonstrating deep understanding | Mostly accurate answers with good understanding | Basic understanding shown but some inaccuracies | Significant misunderstandings or incomplete |
+| **Part 2: Python Setup** | 6 | All code runs perfectly, well-commented, goes beyond requirements | Code runs with minor issues, meets requirements | Code partially works, some requirements missing | Code doesn't run or major components missing |
+| **Part 3: DataCamp & Prep** | 6 | >75% DataCamp completed, thoughtful reflection, all items verified | 50-75% completed, good reflection, most items verified | 25-50% completed, basic reflection, some items missing | <25% completed or missing components |
+
+## Important Notes
+
+::: {.callout-warning}
+## Submission Guidelines
+
+- Late submissions will not be accepted unless pre-approved
+- Code must be your own work - cite any external resources used
+- Ensure all files are properly named and included in the ZIP file
+- Test your code before submission - it should run without errors
+:::
+
+## Tips for Success
+
+- Start early - don't wait until the last minute
+- Review lecture slides thoroughly before attempting Part 1
+- Use Python documentation and DataCamp resources for Part 2
+- Reach out to TA or instructor if you encounter technical issues
+- Double-check your submission contains all required files

@@ -1,0 +1,795 @@
+---
+title: "Week 3 Study Guide"
+subtitle: "Data Preparation & Quality Assessment"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: false
+    theme: cosmo
+---
+
+# Week 3: Data Preparation Deep Dive
+
+## Overview
+
+Week 3 focused on one of the most critical and time-consuming aspects of machine learning: data preparation. You learned systematic approaches to assess data quality, handle missing values, filter and group data, and prepare datasets for modeling. Remember: 60-80% of ML project time is spent here!
+
+---
+
+## Learning Objectives Recap
+
+By the end of Week 3, you should be able to:
+
+- Systematically assess data quality across multiple dimensions
+- Identify and understand different missing data mechanisms
+- Apply appropriate strategies for handling missing data
+- Use advanced filtering techniques to extract relevant data
+- Perform grouping and aggregation operations
+- Build data preparation pipelines
+- Make informed decisions about data handling strategies
+
+---
+
+## Key Concepts and Definitions
+
+### The Importance of Data Quality
+
+::: {.callout-important}
+## Critical Principle
+**"Garbage In, Garbage Out"** - No algorithm can compensate for poor quality data. The best model trained on bad data will produce bad predictions.
+:::
+
+### The Six Dimensions of Data Quality
+
+| Dimension | Definition | Example Issue |
+|-----------|------------|---------------|
+| **Completeness** | Minimal missing values | 30% of customer ages missing |
+| **Consistency** | Uniform formats and conventions | "NY", "New York", "new york" |
+| **Accuracy** | Values reflect reality | Negative age values |
+| **Uniqueness** | No unwanted duplicates | Same customer listed twice |
+| **Timeliness** | Data is current and relevant | Using 2015 data for 2024 predictions |
+| **Validity** | Values conform to rules | Email without @ symbol |
+
+---
+
+## Part 1: Data Quality Assessment
+
+### Systematic Quality Check Process
+
+::: {.callout-tip}
+## The Assessment Workflow
+1. Load and preview data
+2. Check basic statistics (describe())
+3. Identify missing values
+4. Detect outliers
+5. Check for duplicates
+6. Validate data types
+7. Check for inconsistencies
+8. Document findings
+:::
+
+### Essential Code Patterns
+
+```python
+# 1. Basic overview
+df.info()           # Data types, non-null counts
+df.describe()       # Summary statistics
+df.shape            # Dimensions
+
+# 2. Missing data analysis
+df.isnull().sum()                    # Count per column
+(df.isnull().sum() / len(df)) * 100  # Percentage per column
+df.isnull().sum().sum()              # Total missing
+
+# 3. Duplicate detection
+df.duplicated().sum()                # Count duplicates
+df[df.duplicated()]                  # View duplicates
+df.drop_duplicates(inplace=True)     # Remove duplicates
+
+# 4. Outlier detection (IQR method)
+Q1 = df['column'].quantile(0.25)
+Q3 = df['column'].quantile(0.75)
+IQR = Q3 - Q1
+lower_bound = Q1 - 1.5 * IQR
+upper_bound = Q3 + 1.5 * IQR
+outliers = df[(df['column'] < lower_bound) | (df['column'] > upper_bound)]
+```
+
+### Data Quality Metrics
+
+**Quality Score Formula:**
+```
+Quality Score = 100
+  - (duplicate_percentage × 2)
+  - average_missing_percentage
+  - (outlier_percentage × 0.5)
+```
+
+---
+
+## Part 2: Missing Data Strategies
+
+### Understanding Missing Data Mechanisms
+
+::: {.callout-important}
+## Three Types (Know These!)
+:::
+
+#### 1. MCAR - Missing Completely At Random
+
+**Definition:** Missingness has no relationship to any variable (observed or unobserved)
+
+**Example:** Survey responses lost due to mail delivery problems
+
+**Characteristics:**
+- Truly random
+- No systematic pattern
+- Least problematic type
+
+**How to detect:** No significant difference in other variables between complete and missing cases
+
+**Best handling:** Simple imputation methods work well
+
+#### 2. MAR - Missing At Random
+
+**Definition:** Missingness is related to other observed variables, but not to the value itself
+
+**Example:** Younger people less likely to report income (age is observed, income missingness depends on age)
+
+**Characteristics:**
+- Conditional on other variables
+- Most common in practice
+- Pattern can be predicted
+
+**How to detect:** Compare groups - missing data correlates with other observed variables
+
+**Best handling:** Advanced imputation using related variables
+
+#### 3. MNAR - Missing Not At Random
+
+**Definition:** Missingness is related to the unobserved value itself
+
+**Example:** High earners don't report income (missingness depends on the income value)
+
+**Characteristics:**
+- Self-censoring pattern
+- Most problematic type
+- Can bias results
+
+**How to detect:** Domain knowledge, residual patterns after accounting for MAR
+
+**Best handling:** Model the missingness explicitly, collect more data, or accept limitations
+
+### Decision Framework: Drop vs Impute
+
+::: {.callout-tip}
+## The Decision Rules
+
+**Drop Columns When:**
+- >50% missing
+- Not important for analysis
+- High cardinality with many missing
+
+**Drop Rows When:**
+- <5% affected
+- Large dataset (can afford loss)
+- MCAR mechanism
+
+**Impute When:**
+- 5-50% missing
+- Important feature
+- MAR or MCAR mechanism
+- Sufficient data remains
+:::
+
+### Imputation Methods
+
+#### Simple Methods
+
+**1. Mean/Median Imputation**
+```python
+from sklearn.impute import SimpleImputer
+
+# Mean for normal distributions
+imputer = SimpleImputer(strategy='mean')
+df['column'] = imputer.fit_transform(df[['column']])
+
+# Median for skewed distributions or outliers
+imputer = SimpleImputer(strategy='median')
+df['column'] = imputer.fit_transform(df[['column']])
+```
+
+**Pros:** Simple, fast, preserves sample size
+**Cons:** Reduces variance, ignores relationships, can distort distributions
+
+**2. Mode Imputation (Categorical)**
+```python
+imputer = SimpleImputer(strategy='most_frequent')
+df['category'] = imputer.fit_transform(df[['category']])
+```
+
+**3. Forward/Backward Fill (Time Series)**
+```python
+df['column'].fillna(method='ffill')  # Forward fill
+df['column'].fillna(method='bfill')  # Backward fill
+```
+
+#### Advanced Methods
+
+**4. KNN Imputation**
+```python
+from sklearn.impute import KNNImputer
+
+imputer = KNNImputer(n_neighbors=5)
+df_imputed = imputer.fit_transform(df)
+```
+
+**How it works:** Uses k nearest neighbors to estimate missing values
+
+**Pros:** Considers relationships, better for MAR
+**Cons:** Computationally expensive, sensitive to scaling
+
+**5. Iterative Imputation (MICE - Multiple Imputation by Chained Equations)**
+```python
+from sklearn.impute import IterativeImputer
+
+imputer = IterativeImputer(random_state=42, max_iter=10)
+df_imputed = imputer.fit_transform(df)
+```
+
+**How it works:** Models each feature with missing values as a function of other features
+
+**Pros:** Most sophisticated, handles complex relationships
+**Cons:** Slow, requires careful validation
+
+### Imputation Best Practices
+
+::: {.callout-warning}
+## Critical Rules
+1. **Impute after train/test split** - Prevents data leakage
+2. **Fit on training data only** - Transform validation/test
+3. **Document your strategy** - Explain decisions
+4. **Validate impact** - Check if relationships preserved
+5. **Consider domain knowledge** - Some missingness is informative
+:::
+
+```python
+# WRONG - Data leakage!
+imputer.fit(X)  # Fit on all data
+X_train, X_test = train_test_split(X)
+
+# CORRECT
+X_train, X_test = train_test_split(X)
+imputer.fit(X_train)  # Fit on training only
+X_train_imputed = imputer.transform(X_train)
+X_test_imputed = imputer.transform(X_test)
+```
+
+---
+
+## Part 3: Data Filtering
+
+### Boolean Indexing Fundamentals
+
+::: {.callout-tip}
+## The Pattern
+```python
+# Create boolean mask
+mask = df['column'] > threshold
+
+# Apply mask
+filtered_df = df[mask]
+
+# Or combine
+filtered_df = df[df['column'] > threshold]
+```
+:::
+
+### Single Condition Filtering
+
+```python
+# Comparison operators
+df[df['age'] > 30]
+df[df['salary'] >= 50000]
+df[df['name'] == 'Alice']
+df[df['status'] != 'inactive']
+
+# String methods
+df[df['email'].str.contains('@gmail.com')]
+df[df['name'].str.startswith('A')]
+df[df['city'].str.lower() == 'new york']
+```
+
+### Multiple Condition Filtering
+
+::: {.callout-important}
+## Operators (Memorize!)
+- `&` : AND (both conditions must be True)
+- `|` : OR (at least one condition must be True)
+- `~` : NOT (negation)
+- **Must use parentheses around each condition!**
+:::
+
+```python
+# AND condition
+df[(df['age'] > 30) & (df['salary'] < 60000)]
+
+# OR condition
+df[(df['department'] == 'Sales') | (df['department'] == 'Marketing')]
+
+# NOT condition
+df[~(df['status'] == 'inactive')]
+
+# Complex combination
+df[(df['age'] > 25) & (df['experience'] > 2) &
+   ((df['degree'] == 'Masters') | (df['certifications'] > 0))]
+```
+
+### isin() Method
+
+```python
+# Check if values in list
+departments = ['Sales', 'Marketing', 'IT']
+df[df['department'].isin(departments)]
+
+# Negation
+df[~df['department'].isin(departments)]
+```
+
+### query() Method (Alternative Syntax)
+
+```python
+# More readable for complex queries
+df.query("age > 30 and salary < 60000")
+df.query("department in ['Sales', 'Marketing']")
+df.query("age > @min_age")  # Use variable with @
+```
+
+### Date-Based Filtering
+
+```python
+# Convert to datetime
+df['date'] = pd.to_datetime(df['date'])
+
+# Filter by date range
+df[(df['date'] >= '2023-01-01') & (df['date'] <= '2023-12-31')]
+
+# Extract components
+df[df['date'].dt.month == 6]  # June only
+df[df['date'].dt.year == 2023]
+df[df['date'].dt.dayofweek < 5]  # Weekdays only
+```
+
+---
+
+## Part 4: Grouping and Aggregation
+
+### Why Group Data?
+
+**Use cases:**
+- Calculate statistics by category
+- Identify patterns and trends
+- Prepare data for visualization
+- Generate summary reports
+- Feature engineering for ML
+
+### Basic Grouping
+
+```python
+# Group by single column
+df.groupby('department')['salary'].mean()
+
+# Group by multiple columns
+df.groupby(['department', 'level'])['salary'].mean()
+
+# Multiple aggregations
+df.groupby('department')['salary'].agg(['mean', 'min', 'max', 'count'])
+```
+
+### Aggregation Functions
+
+::: {.callout-tip}
+## Common Aggregations
+```python
+.mean()      # Average
+.median()    # Middle value
+.sum()       # Total
+.count()     # Number of items
+.min()       # Minimum
+.max()       # Maximum
+.std()       # Standard deviation
+.var()       # Variance
+.first()     # First value
+.last()      # Last value
+.nunique()   # Number of unique values
+```
+:::
+
+### Advanced Aggregations
+
+```python
+# Different aggregations for different columns
+df.groupby('department').agg({
+    'salary': ['mean', 'min', 'max'],
+    'age': 'mean',
+    'employee_id': 'count',
+    'bonus': 'sum'
+})
+
+# Custom aggregation functions
+def salary_range(x):
+    return x.max() - x.min()
+
+df.groupby('department')['salary'].agg([
+    'mean',
+    'std',
+    ('range', salary_range),
+    ('cv', lambda x: x.std() / x.mean())  # Coefficient of variation
+])
+```
+
+### Transform Operations
+
+**Add group statistics to original DataFrame:**
+
+```python
+# Add group mean
+df['dept_avg_salary'] = df.groupby('department')['salary'].transform('mean')
+
+# Compare to group mean
+df['above_dept_avg'] = df['salary'] > df['dept_avg_salary']
+
+# Normalize within groups
+df['salary_normalized'] = df.groupby('department')['salary'].transform(
+    lambda x: (x - x.mean()) / x.std()
+)
+```
+
+### Pivot Tables
+
+**Cross-tabulation with aggregation:**
+
+```python
+# Basic pivot
+pivot = pd.pivot_table(
+    df,
+    values='sales',
+    index='product',
+    columns='region',
+    aggfunc='sum'
+)
+
+# Multiple aggregations
+pivot = pd.pivot_table(
+    df,
+    values='sales',
+    index='product',
+    columns='region',
+    aggfunc=['sum', 'mean', 'count']
+)
+
+# Add margins (totals)
+pivot = pd.pivot_table(
+    df,
+    values='sales',
+    index='product',
+    columns='region',
+    aggfunc='sum',
+    margins=True,
+    margins_name='Total'
+)
+```
+
+---
+
+## Common Pitfalls and Misconceptions
+
+### Pitfall 1: Ignoring Missing Data Mechanism
+**Wrong:** Always use mean imputation
+**Right:** Understand WHY data is missing first
+
+### Pitfall 2: Imputing Before Split
+**Wrong:** `imputer.fit(X)` then `train_test_split(X)`
+**Right:** `train_test_split(X)` then `imputer.fit(X_train)`
+
+### Pitfall 3: Forgetting Parentheses in Boolean Indexing
+**Wrong:** `df[df['age'] > 30 & df['salary'] < 60000]`
+**Right:** `df[(df['age'] > 30) & (df['salary'] < 60000)]`
+
+### Pitfall 4: Using 'and'/'or' Instead of '&'/'|'
+**Wrong:** `df[(df['age'] > 30) and (df['salary'] < 60000)]`
+**Right:** `df[(df['age'] > 30) & (df['salary'] < 60000)]`
+
+### Pitfall 5: Not Checking Imputation Results
+**Wrong:** Impute and move on
+**Right:** Validate that distributions and relationships are preserved
+
+### Pitfall 6: Over-aggregating
+**Wrong:** Grouping by too many columns losing important details
+**Right:** Balance between detail and summarization
+
+---
+
+## Practice Questions
+
+### Conceptual Questions
+
+1. **What are the three missing data mechanisms? Give an example of each.**
+
+::: {.callout-note collapse="true"}
+## Answer
+- **MCAR**: Survey responses lost in mail (truly random)
+- **MAR**: Younger people less likely to report income (depends on age, which we observe)
+- **MNAR**: High earners don't report income (depends on income itself, which we don't observe)
+:::
+
+2. **When should you drop rows vs impute missing values?**
+
+::: {.callout-note collapse="true"}
+## Answer
+**Drop rows when:**
+- Less than 5% affected
+- Large dataset
+- MCAR mechanism
+- Missing values in target variable
+
+**Impute when:**
+- 5-50% missing
+- Important feature
+- MAR mechanism
+- Want to preserve sample size
+:::
+
+3. **Why is mean imputation problematic?**
+
+::: {.callout-note collapse="true"}
+## Answer
+Problems:
+- Reduces variance (all imputed values same)
+- Distorts distribution
+- Weakens correlations
+- Ignores relationships with other variables
+- Can bias statistical tests
+
+Better for initial exploration than final model.
+:::
+
+### Coding Questions
+
+4. **Find all customers with age > 30 and salary between 50K and 80K.**
+
+::: {.callout-note collapse="true"}
+## Answer
+```python
+filtered = df[(df['age'] > 30) &
+              (df['salary'] >= 50000) &
+              (df['salary'] <= 80000)]
+```
+:::
+
+5. **Calculate average, min, and max salary by department.**
+
+::: {.callout-note collapse="true"}
+## Answer
+```python
+summary = df.groupby('department')['salary'].agg(['mean', 'min', 'max'])
+```
+:::
+
+6. **Impute missing ages using the median, but do it correctly to avoid data leakage.**
+
+::: {.callout-note collapse="true"}
+## Answer
+```python
+from sklearn.impute import SimpleImputer
+
+# Split first
+X_train, X_test, y_train, y_test = train_test_split(X, y)
+
+# Fit on training only
+imputer = SimpleImputer(strategy='median')
+X_train['age'] = imputer.fit_transform(X_train[['age']])
+
+# Transform test
+X_test['age'] = imputer.transform(X_test[['age']])
+```
+:::
+
+7. **Find the top 3 products by total sales in each region.**
+
+::: {.callout-note collapse="true"}
+## Answer
+```python
+top_products = df.groupby(['region', 'product'])['sales'].sum() \
+                 .reset_index() \
+                 .sort_values(['region', 'sales'], ascending=[True, False]) \
+                 .groupby('region').head(3)
+```
+:::
+
+### Application Questions
+
+8. **You have a dataset with 1000 rows. Income is missing for 400 rows (40%). Young people (age < 30) have 60% missing, while older people have only 20% missing. What mechanism is this? How would you handle it?**
+
+::: {.callout-note collapse="true"}
+## Answer
+**Mechanism:** MAR (Missing At Random) - missingness depends on age, which we observe.
+
+**Handling strategy:**
+1. Don't drop (would lose 40% of data)
+2. Don't use simple mean imputation (ignores age relationship)
+3. Use KNN or iterative imputation that considers age
+4. Or impute separately by age group
+5. Validate that age-income relationship is preserved
+
+```python
+# Approach: Impute by age group
+young_median = df[df['age'] < 30]['income'].median()
+old_median = df[df['age'] >= 30]['income'].median()
+
+df.loc[(df['age'] < 30) & (df['income'].isnull()), 'income'] = young_median
+df.loc[(df['age'] >= 30) & (df['income'].isnull()), 'income'] = old_median
+```
+:::
+
+9. **You notice that customer IDs 100-150 appear twice in your dataset. How do you investigate and clean this?**
+
+::: {.callout-note collapse="true"}
+## Answer
+```python
+# 1. Investigate
+duplicates = df[df.duplicated(subset='customer_id', keep=False)]
+print(duplicates.sort_values('customer_id'))
+
+# 2. Check if truly duplicates or different records
+# If all columns identical: true duplicates
+# If some columns differ: need business logic
+
+# 3. Remove duplicates (if truly duplicates)
+df = df.drop_duplicates(subset='customer_id', keep='first')
+
+# 4. Verify
+print(f"Rows after deduplication: {len(df)}")
+print(f"Unique customer IDs: {df['customer_id'].nunique()}")
+```
+:::
+
+10. **Create a quality score for each row based on completeness.**
+
+::: {.callout-note collapse="true"}
+## Answer
+```python
+# Calculate completeness per row
+df['quality_score'] = (df.notna().sum(axis=1) / len(df.columns)) * 100
+
+# Categorize
+df['quality_level'] = pd.cut(
+    df['quality_score'],
+    bins=[0, 70, 90, 100],
+    labels=['Poor', 'Good', 'Excellent']
+)
+
+# Summary
+print(df['quality_level'].value_counts())
+```
+:::
+
+---
+
+## Quick Reference Tables
+
+### Missing Data Decision Matrix
+
+| Missing % | Data Size | Mechanism | Recommendation |
+|-----------|-----------|-----------|----------------|
+| <5% | Any | Any | Drop rows |
+| 5-20% | Large | MCAR/MAR | Simple imputation |
+| 5-20% | Small | MCAR/MAR | Advanced imputation |
+| 20-50% | Any | MAR | Advanced imputation |
+| >50% | Any | Any | Drop column or collect more data |
+| Any | Any | MNAR | Model missingness or domain solution |
+
+### Imputation Methods Comparison
+
+| Method | Pros | Cons | When to Use |
+|--------|------|------|-------------|
+| Mean | Simple, fast | Reduces variance | MCAR, initial exploration |
+| Median | Robust to outliers | Reduces variance | Skewed distributions |
+| Mode | Works for categorical | Reduces variance | Categorical variables |
+| Forward Fill | Preserves trends | Propagates errors | Time series |
+| KNN | Considers relationships | Slow, needs scaling | MAR, continuous variables |
+| Iterative | Most sophisticated | Slowest, complex | MAR, important features |
+
+### Boolean Operators
+
+| Operator | Meaning | Example |
+|----------|---------|---------|
+| `&` | AND | `(age > 30) & (salary < 60000)` |
+| `\|` | OR | `(dept == 'Sales') \| (dept == 'Marketing')` |
+| `~` | NOT | `~(status == 'inactive')` |
+| `==` | Equal | `df['name'] == 'Alice'` |
+| `!=` | Not equal | `df['status'] != 'pending'` |
+| `>`, `<` | Greater/Less | `df['age'] > 30` |
+| `>=`, `<=` | Greater/Less or equal | `df['score'] >= 80` |
+
+---
+
+## Study Tips
+
+### For Quizzes
+1. **Memorize missing data mechanisms** - MCAR, MAR, MNAR with examples
+2. **Know the decision framework** - When to drop vs impute
+3. **Practice boolean indexing** - Multiple conditions with &, |, ~
+4. **Understand imputation methods** - Pros/cons of each
+5. **Master groupby syntax** - Single and multiple aggregations
+
+### For Practical Work
+1. **Always start with data.info()** and data.describe()
+2. **Visualize missing patterns** - Use missingno library
+3. **Check your filtering** - Verify row counts make sense
+4. **Validate imputations** - Compare distributions before/after
+5. **Document decisions** - Keep notes on why you chose each method
+
+### Common Exam Topics
+- Identifying missing data mechanisms from scenarios
+- Choosing appropriate imputation strategies
+- Writing boolean filtering expressions
+- Grouping and aggregation syntax
+- Detecting and handling outliers
+- Data quality assessment metrics
+
+---
+
+## Connections to Future Topics
+
+**Week 4**: Clean data is essential for training ML models
+**Week 5+**: Feature engineering builds on these data manipulation skills
+**Real Projects**: Data preparation is 60-80% of the work!
+
+---
+
+## Pre-Assessment Checklist
+
+Before assessments, ensure you can:
+
+- [ ] Identify the six dimensions of data quality
+- [ ] Explain MCAR, MAR, and MNAR with examples
+- [ ] Decide when to drop vs impute missing values
+- [ ] Implement various imputation methods
+- [ ] Write complex boolean filtering expressions
+- [ ] Use groupby with multiple aggregations
+- [ ] Create and interpret pivot tables
+- [ ] Detect and handle outliers using IQR method
+- [ ] Avoid data leakage in imputation
+- [ ] Validate data quality after cleaning
+
+---
+
+## Additional Resources
+
+### Documentation
+- [Pandas Missing Data Guide](https://pandas.pydata.org/docs/user_guide/missing_data.html)
+- [Scikit-learn Imputation](https://scikit-learn.org/stable/modules/impute.html)
+- [Missingno Library](https://github.com/ResidentMario/missingno)
+
+### Further Reading
+- "Data Cleaning" chapter in Python for Data Analysis
+- [Handling Missing Data (Medium)](https://towardsdatascience.com/handling-missing-data-for-a-data-scientist-5b723f3d5e4d)
+
+---
+
+## Final Tips for Success
+
+::: {.callout-tip}
+## Master Data Preparation
+1. **Quality before quantity** - Clean data beats more data
+2. **Understand before acting** - Always investigate patterns first
+3. **Document your decisions** - Future you will thank you
+4. **Validate everything** - Check results after each transformation
+5. **Think about implications** - How will cleaning affect models?
+6. **Practice on real data** - Messy data teaches the most
+7. **Build pipelines** - Make preprocessing reproducible
+:::
+
+Data preparation is not glamorous, but it's the foundation of successful ML. Master Week 3 concepts, and you'll be ahead of 80% of aspiring data scientists!

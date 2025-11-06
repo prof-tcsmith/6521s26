@@ -1,0 +1,242 @@
+---
+title: "Week 3 Assignment: Data Preparation Deep Dive"
+format: html
+---
+
+::: {.callout-note}
+## Assignment Overview
+
+**Due Date:** End of Week 3 (Sunday 11:59 PM)
+
+**Total Points:** 25
+
+**Learning Objectives:** Apply comprehensive data preparation techniques including handling missing data, outliers, encoding, scaling, and feature engineering on a real-world dataset.
+:::
+
+## Dataset
+
+You'll work with a customer churn dataset from a telecommunications company. Download the dataset from Canvas: `telecom_churn.csv`
+
+**Dataset Description:**
+
+- **Rows:** 7,043 customers
+- **Target:** `Churn` (Yes/No) - whether customer left the company
+- **Features:** Demographics, account information, and service usage
+
+## Part 1: Data Exploration and Quality Assessment (5 points)
+
+### Task 1.1: Initial Exploration (2.5 points)
+
+```python
+import pandas as pd
+import numpy as np
+
+df = pd.read_csv('telecom_churn.csv')
+```
+
+a. Display basic dataset information:
+   - Shape, column names, data types
+   - First and last 10 rows
+   - Summary statistics for numerical columns
+
+b. Create a data quality report showing:
+   - Missing values count and percentage per column
+   - Number of duplicate rows
+   - Data type issues (if any)
+
+### Task 1.2: Visual Exploration (2.5 points)
+
+Create visualizations to understand:
+
+a. Distribution of the target variable (Churn)
+b. Distribution of numerical features (histograms)
+c. Correlation matrix heatmap for numerical features
+d. Count plots for categorical variables
+
+## Part 2: Handling Missing Data (5 points)
+
+### Task 2.1: Missing Data Analysis (2 points)
+
+a. Identify patterns in missing data
+b. Determine missing data mechanism (MCAR, MAR, or MNAR) for each column with missing values
+c. Justify your assessment with analysis
+
+### Task 2.2: Missing Data Treatment (3 points)
+
+Implement appropriate strategies:
+
+a. For numerical columns:
+   - Impute using median for skewed distributions
+   - Impute using mean for normal distributions
+   - Create missing indicator variables
+
+b. For categorical columns:
+   - Create 'Unknown' category for missing values
+   - Or use mode imputation with justification
+
+c. Document your strategy and compare dataset before/after imputation
+
+## Part 3: Outlier Detection and Treatment (5 points)
+
+### Task 3.1: Outlier Detection (2.5 points)
+
+For numerical features:
+
+a. Use multiple methods to detect outliers:
+   - Z-score method (threshold = 3)
+   - IQR method
+   - Visualization (box plots)
+
+b. Create a summary showing:
+   - Number of outliers per feature per method
+   - Overlap between methods
+   - Visual comparison
+
+### Task 3.2: Outlier Treatment (2.5 points)
+
+a. For at least 3 numerical features, apply different treatments:
+   - Remove outliers (for one feature)
+   - Cap/floor using percentiles (for one feature)
+   - Log transformation (for one feature)
+
+b. Compare distributions before and after treatment
+c. Justify your choice of treatment for each feature
+
+## Part 4: Feature Encoding and Scaling (5 points)
+
+### Task 4.1: Categorical Encoding (2.5 points)
+
+a. Identify ordinal vs nominal categorical variables
+b. Apply appropriate encoding:
+   - Label encoding for ordinal variables
+   - One-hot encoding for nominal variables with few categories (<10)
+   - Consider frequency/target encoding for high cardinality features
+
+c. Show the shape of the dataset before and after encoding
+
+### Task 4.2: Feature Scaling (2.5 points)
+
+a. Apply different scaling methods to different features:
+   - StandardScaler for normally distributed features
+   - MinMaxScaler for features with specific range requirements
+   - RobustScaler for features with outliers
+
+b. Create visualization comparing original vs scaled features
+c. Explain why you chose each scaling method
+
+## Part 5: Feature Engineering (5 points)
+
+### Task 5.1: Create New Features (3 points)
+
+Engineer at least 5 meaningful features:
+
+a. Interaction features (e.g., tenure × monthly_charges)
+b. Ratio features (e.g., total_charges / tenure)
+c. Binned features (e.g., age groups, tenure groups)
+d. Aggregate features (if applicable)
+e. Domain-specific features based on business logic
+
+For each feature, provide:
+- Feature name and formula
+- Business rationale
+- Expected impact on churn prediction
+
+### Task 5.2: Feature Selection (2 points)
+
+a. Calculate feature importance or correlation with target
+b. Identify top 10 most promising features for predicting churn
+c. Remove highly correlated features (correlation > 0.9)
+d. Justify your feature selection strategy
+
+## Part 6: Complete Pipeline (Bonus: +3 points)
+
+Create a scikit-learn Pipeline that includes:
+
+```python
+from sklearn.pipeline import Pipeline
+from sklearn.compose import ColumnTransformer
+
+# Create comprehensive preprocessing pipeline
+preprocessor = ColumnTransformer([
+    # Add your transformers here
+])
+
+# Test pipeline
+X_train_processed = preprocessor.fit_transform(X_train)
+X_test_processed = preprocessor.transform(X_test)
+```
+
+Requirements:
+- Handle all data preparation steps
+- Be reusable on new data
+- Include error handling
+- Document each step
+
+## Submission Requirements
+
+::: {.callout-important}
+## Files to Submit
+
+Submit a single ZIP file named `week03_assignment_[YourStudentID].zip` containing:
+
+1. `data_preparation.ipynb` - Jupyter notebook with all code and analysis
+2. `data_preparation_report.pdf` - Summary report (3-4 pages) including:
+   - Data quality findings
+   - Treatment decisions and rationale
+   - Feature engineering strategies
+   - Before/after comparisons
+   - Key insights and recommendations
+3. `prepared_data.csv` - Final prepared dataset
+4. `preprocessing_pipeline.pkl` - Saved pipeline (if Part 6 completed)
+:::
+
+## Grading Rubric (25 Points Total)
+
+| Component | Points | Criteria |
+|-----------|--------|----------|
+| **Part 1: Exploration** | 5 | Comprehensive EDA, clear visualizations |
+| **Part 2: Missing Data** | 5 | Appropriate strategies, well-justified |
+| **Part 3: Outliers** | 5 | Multiple detection methods, thoughtful treatment |
+| **Part 4: Encoding & Scaling** | 5 | Correct methods, proper implementation |
+| **Part 5: Feature Engineering** | 5 | Creative, business-relevant features |
+| **Bonus: Pipeline** | +3 | Complete, reusable, well-documented |
+
+### Quality Criteria
+
+- **Code Quality:** Clean, commented, organized (20%)
+- **Analysis Depth:** Thorough investigation and justification (30%)
+- **Visualizations:** Clear, properly labeled, informative (20%)
+- **Documentation:** Clear explanations and insights (20%)
+- **Completeness:** All requirements addressed (10%)
+
+## Important Notes
+
+::: {.callout-warning}
+## Critical Reminders
+
+- **Train/Test Split:** Split data BEFORE preprocessing to prevent data leakage
+- **Fit on Train Only:** Only fit transformers on training data, then transform test
+- **Documentation:** Explain WHY you made each decision, not just what you did
+- **Reproducibility:** Set random seeds where applicable
+:::
+
+## Tips for Success
+
+1. **Start with EDA:** Understand your data before transforming it
+2. **Iterate:** Try multiple approaches and compare
+3. **Visualize:** Create before/after visualizations
+4. **Document:** Comment your code and explain decisions
+5. **Validate:** Check your transformations worked correctly
+6. **Business Context:** Consider what makes sense for churn prediction
+
+## Additional Resources
+
+- [Pandas Documentation](https://pandas.pydata.org/docs/)
+- [Scikit-learn Preprocessing Guide](https://scikit-learn.org/stable/modules/preprocessing.html)
+- [Feature Engineering for Machine Learning](https://www.oreilly.com/library/view/feature-engineering-for/9781491953235/)
+
+## Questions?
+
+Post in the discussion forum or attend office hours:
+- **Instructor:** Dr. Smith - Wed 4:00-5:30 PM
+- **TA:** Santhoshini - Sat 1:00-4:00 PM

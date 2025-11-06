@@ -1,0 +1,882 @@
+---
+title: "Week 10 Study Guide: Neural Networks"
+format: html
+---
+
+# Welcome to Your Week 10 Study Guide!
+
+This comprehensive guide covers everything you need to know about **Neural Networks and Multi-Layer Perceptrons (MLPs)** for quizzes and exams. Use this as your primary review resource.
+
+---
+
+## Learning Objectives Recap
+
+By the end of Week 10, you should be able to:
+
+1. Explain how neural networks learn through training iterations
+2. Understand key concepts: epochs, batches, loss functions, and optimization
+3. Implement neural networks for classification and regression using scikit-learn
+4. Configure network architectures and understand the impact of hidden layers
+5. Evaluate neural network performance and diagnose training issues
+6. Apply best practices for preprocessing, regularization, and hyperparameter tuning
+7. Build production-ready ML workflows using pipelines
+
+---
+
+## Key Concepts and Definitions
+
+### What Are Neural Networks?
+
+**Artificial Neural Networks (ANNs)** are computational models inspired by biological neural networks in the human brain. They consist of interconnected processing units (neurons) organized in layers that learn complex patterns from data.
+
+::: {.callout-important}
+## Why Neural Networks?
+
+Neural networks are **universal function approximators** - they can learn ANY shaped decision boundary (circles, spirals, complex curves), unlike linear models or decision trees.
+:::
+
+### Historical Context
+
+- **1943**: First mathematical model of a neuron (McCulloch & Pitts)
+- **1958**: Perceptron invented (Rosenblatt)
+- **1986**: Backpropagation algorithm popularized (Rumelhart, Hinton, Williams)
+- **2010s**: Deep learning revolution enabled by GPUs, big data, and improved algorithms
+
+### Neural Networks vs Traditional ML
+
+| Aspect | Traditional ML | Neural Networks |
+|--------|---------------|-----------------|
+| **Feature Engineering** | Manual | Automatic feature learning |
+| **Data Requirements** | Smaller datasets OK | Requires large datasets |
+| **Interpretability** | More interpretable | "Black box" |
+| **Computational Cost** | Lower | Higher (training) |
+| **Non-linearity** | Limited by model | Highly flexible |
+
+---
+
+## Neural Network Architecture
+
+### 1. Basic Components
+
+#### Neurons (Nodes)
+
+A neuron:
+- Receives inputs from previous layer
+- Applies weights to each input
+- Sums weighted inputs and adds bias
+- Passes result through activation function
+
+**Mathematical representation:**
+
+$$y = f\left(\sum_{i=1}^{n} w_i x_i + b\right)$$
+
+Where:
+- $x_i$ = input features
+- $w_i$ = weights
+- $b$ = bias term
+- $f$ = activation function
+
+#### Layers
+
+- **Input Layer**: Receives raw features (one neuron per feature)
+- **Hidden Layers**: Intermediate layers that learn representations
+- **Output Layer**: Produces final predictions
+
+### 2. Activation Functions
+
+Activation functions introduce **non-linearity**, enabling networks to learn complex patterns.
+
+| Function | Formula | Range | Use Case |
+|----------|---------|-------|----------|
+| **ReLU** | $f(x) = \max(0, x)$ | $[0, \infty)$ | Most common for hidden layers |
+| **Sigmoid** | $f(x) = \frac{1}{1 + e^{-x}}$ | $(0, 1)$ | Binary classification output |
+| **Tanh** | $f(x) = \tanh(x)$ | $(-1, 1)$ | Alternative to sigmoid |
+| **Softmax** | $f(x_i) = \frac{e^{x_i}}{\sum_j e^{x_j}}$ | $(0, 1)$, sums to 1 | Multi-class output |
+
+::: {.callout-tip}
+## Why ReLU is Popular
+
+- Computationally efficient
+- Reduces vanishing gradient problem
+- Introduces sparsity (some neurons output zero)
+:::
+
+---
+
+## Important Formulas and Algorithms
+
+### Training Process: Forward Propagation
+
+1. Input data flows through network layer by layer
+2. Each layer transforms data: $h^{(l)} = f(W^{(l)} h^{(l-1)} + b^{(l)})$
+3. Final layer produces predictions
+
+### Training Process: Backpropagation
+
+1. **Loss Function**: Measures prediction error
+   - Classification: Cross-entropy loss
+   - Regression: Mean squared error (MSE)
+2. **Optimization**: Gradient descent variants (SGD, Adam)
+   - Compute gradients using chain rule
+   - Update weights: $w \leftarrow w - \alpha \frac{\partial L}{\partial w}$
+
+### Key Training Concepts
+
+**Epoch**: One complete pass through the entire training dataset
+
+**Batch**: Subset of data processed together before weight update
+
+**Iteration**: One weight update step
+
+**Example**: 1000 samples, batch size 100
+- 10 iterations = 1 epoch
+- Each iteration processes 100 samples
+
+### Batch Size Types
+
+| Type | Size | Pros | Cons |
+|------|------|------|------|
+| **Full Batch** | All training data | Stable gradients | Slow, high memory |
+| **Mini-Batch** | 32, 64, 128, 256 | Good balance | Some noise |
+| **Stochastic (SGD)** | 1 sample | Very fast | Very noisy |
+
+::: {.callout-note}
+## The Three-Way Split
+
+When `early_stopping=True`:
+
+- **Training subset** (72% of total): Used for gradient updates → creates `loss_curve_`
+- **Validation subset** (8% of total): Monitors generalization → creates `validation_scores_`
+- **Test set** (20% of total): Final evaluation only
+:::
+
+---
+
+## MLPClassifier/MLPRegressor Key Parameters
+
+### Architecture Parameters
+
+```python
+MLPClassifier(
+    hidden_layer_sizes=(100, 50),   # 2 layers: 100 and 50 neurons
+    activation='relu',               # ReLU for hidden layers
+    solver='adam',                   # Adam optimizer
+
+    # Training control
+    max_iter=1000,                  # Maximum epochs
+    batch_size=200,                 # Samples per update
+    learning_rate_init=0.001,       # Initial learning rate
+
+    # Regularization
+    alpha=0.0001,                   # L2 regularization strength
+
+    # Early stopping
+    early_stopping=True,            # Enable validation-based stopping
+    validation_fraction=0.1,        # 10% for validation
+    n_iter_no_change=10,           # Patience: stop if no improvement
+
+    random_state=42                 # Reproducibility
+)
+```
+
+### Parameter Guide
+
+| Parameter | Description | Default | Recommended |
+|-----------|-------------|---------|-------------|
+| `hidden_layer_sizes` | Tuple of layer sizes | `(100,)` | Start with `(50,)` or `(100,)` |
+| `activation` | Activation function | `'relu'` | Use `'relu'` for most cases |
+| `solver` | Optimization algorithm | `'adam'` | `'adam'` (adaptive learning) |
+| `alpha` | L2 regularization | `0.0001` | Increase if overfitting |
+| `learning_rate` | Learning rate schedule | `'constant'` | `'adaptive'` for auto-tuning |
+| `max_iter` | Maximum iterations | `200` | Increase if not converging |
+
+---
+
+## Common Pitfalls and Misconceptions
+
+### ❌ WRONG: Scaling After Split
+```python
+scaler = StandardScaler()
+X_scaled = scaler.fit(X)  # Uses test set statistics!
+X_train, X_test = train_test_split(X_scaled)
+```
+
+### ✅ CORRECT: Scale Training Only
+```python
+X_train, X_test = train_test_split(X)
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)  # Fit only on training
+X_test_scaled = scaler.transform(X_test)        # Transform test
+```
+
+### Common Mistakes
+
+1. **Forgetting to scale features** → Neural networks won't converge properly
+2. **Too few iterations** (`max_iter` too low) → Model didn't finish training
+3. **Too complex network on small data** → Overfitting
+4. **No early stopping** → Overfits to training data
+5. **Wrong output layer** → MLPClassifier automatically chooses:
+   - Binary: 1 neuron with sigmoid
+   - Multi-class: K neurons with softmax
+
+### Training Diagnostics
+
+**What to look for:**
+
+✅ Good signs:
+- Loss steadily decreasing
+- Validation score increasing or stable
+- Training stopped before `max_iter` (early stopping worked)
+
+⚠️ Warning signs:
+- Loss flat → learning rate too low
+- Loss oscillating → learning rate too high
+- Validation dropping while loss decreasing → overfitting!
+
+---
+
+## Scikit-learn Pipelines
+
+### Why Use Pipelines?
+
+1. **Prevents data leakage** - Automatically fits preprocessors only on training data
+2. **Cleaner code** - One object instead of many
+3. **Production-ready** - Deploy entire workflow as single unit
+4. **GridSearchCV compatible** - Tune all parameters together
+
+### Basic Pipeline Structure
+
+```python
+from sklearn.pipeline import Pipeline
+
+pipeline = Pipeline([
+    ('scaler', StandardScaler()),
+    ('mlp', MLPClassifier(
+        hidden_layer_sizes=(100,),
+        max_iter=1000,
+        early_stopping=True
+    ))
+])
+
+# Train (scaler.fit_transform + mlp.fit happen automatically)
+pipeline.fit(X_train, y_train)
+
+# Predict (scaler.transform + mlp.predict happen automatically)
+y_pred = pipeline.predict(X_test)
+```
+
+### GridSearchCV with Pipelines
+
+Use **double underscore** `__` to specify step parameters:
+
+```python
+from sklearn.model_selection import GridSearchCV
+
+param_grid = {
+    'mlp__hidden_layer_sizes': [(50,), (100,), (50, 50)],
+    'mlp__alpha': [0.0001, 0.001, 0.01],
+    'mlp__activation': ['relu', 'tanh']
+}
+
+grid_search = GridSearchCV(pipeline, param_grid, cv=5)
+grid_search.fit(X_train, y_train)
+```
+
+---
+
+## Quick Reference Tables
+
+### Architecture Design Guidelines
+
+| Scenario | Architecture | Rationale |
+|----------|--------------|-----------|
+| **Simple classification** | `(64, 32)` | Fast, less overfitting |
+| **Complex classification** | `(128, 64, 32)` | More capacity |
+| **Regression** | `(128, 64, 32)` | Smooth outputs |
+| **High-dimensional** | `(256, 128, 64)` | More features need more neurons |
+| **Small dataset** | `(32, 16)` | Prevent overfitting |
+
+### When to Use Neural Networks
+
+✅ **Good for:**
+- Complex non-linear relationships
+- Large datasets (1000+ samples)
+- Images, audio, sequences
+- When accuracy is paramount
+
+❌ **Consider alternatives:**
+- Small datasets (<500 samples) → Use simpler models
+- Tabular data → Try Random Forest/XGBoost first
+- Need interpretability → Use decision trees, linear models
+- Limited compute → Use simpler models
+
+### Performance Metrics
+
+**Classification:**
+- Accuracy, Precision, Recall, F1-Score
+- Confusion Matrix
+- ROC-AUC
+
+**Regression:**
+- MSE, RMSE, MAE
+- R² Score
+- MAPE (Mean Absolute Percentage Error)
+
+---
+
+## Pre-Assessment Checklist
+
+Before your quiz or exam, make sure you can:
+
+- [ ] Explain the difference between epochs, batches, and iterations
+- [ ] Describe forward propagation and backpropagation
+- [ ] List and explain common activation functions (ReLU, sigmoid, tanh, softmax)
+- [ ] Understand why feature scaling is critical for neural networks
+- [ ] Explain the three-way data split (train/validation/test)
+- [ ] Configure MLPClassifier/MLPRegressor with appropriate hyperparameters
+- [ ] Interpret `loss_curve_` and `validation_scores_` attributes
+- [ ] Recognize signs of overfitting and underfitting
+- [ ] Create and use scikit-learn pipelines
+- [ ] Use GridSearchCV to tune hyperparameters
+- [ ] Know when to use neural networks vs. traditional ML algorithms
+- [ ] Explain the difference between MLPClassifier and MLPRegressor
+
+---
+
+## Practice Questions
+
+### Question 1: Conceptual Understanding
+
+**Q:** Explain the difference between an epoch and an iteration. If you have 1000 training samples and a batch size of 50, how many iterations equal one epoch?
+
+::: {.callout-note collapse="true"}
+## Answer
+
+An **epoch** is one complete pass through the entire training dataset, while an **iteration** is one weight update step.
+
+With 1000 samples and batch size 50:
+- Iterations per epoch = 1000 / 50 = **20 iterations**
+
+After each iteration, the model updates its weights based on 50 samples. After 20 iterations (one epoch), the model has seen all 1000 samples once.
+:::
+
+### Question 2: Activation Functions
+
+**Q:** Why can't we use only linear activations in a multi-layer neural network? What would happen?
+
+::: {.callout-note collapse="true"}
+## Answer
+
+If we use only linear activations, the entire network collapses to a single linear transformation, regardless of depth. This is because:
+
+$$f(W_2 \cdot f(W_1 \cdot x)) = f(W_2 \cdot W_1 \cdot x) = f(W_{combined} \cdot x)$$
+
+Where $f$ is linear. The composition of linear functions is still linear.
+
+**Result**: The network can only learn linear decision boundaries, defeating the purpose of having multiple layers. Non-linear activation functions (ReLU, sigmoid, tanh) are essential for learning complex patterns.
+:::
+
+### Question 3: Data Preprocessing
+
+**Q:** You're building an MLPClassifier for a dataset with features of different scales:
+- Age (18-65)
+- Income ($20,000-$200,000)
+- Credit Score (300-850)
+
+What preprocessing should you apply and why?
+
+::: {.callout-note collapse="true"}
+## Answer
+
+You should apply **feature scaling** (StandardScaler or MinMaxScaler) because:
+
+1. **Neural networks are sensitive to feature scales**: Features with larger ranges (Income) will dominate the loss function and gradient calculations
+2. **Gradient descent converges faster** with normalized features
+3. **Prevents numerical instability** during training
+
+**Example:**
+```python
+from sklearn.preprocessing import StandardScaler
+
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)  # Fit on training only!
+X_test_scaled = scaler.transform(X_test)        # Transform test
+```
+
+**Always fit the scaler only on training data** to prevent data leakage!
+:::
+
+### Question 4: Architecture Selection
+
+**Q:** You have a binary classification problem with 50 features and 10,000 training samples. Which architecture would be most appropriate?
+
+A) `(10,)`
+B) `(100,)`
+C) `(500, 250, 100)`
+D) `(1000, 500, 250, 100)`
+
+::: {.callout-note collapse="true"}
+## Answer
+
+**B) `(100,)`** is the most appropriate.
+
+**Reasoning:**
+- **A)** Too small - may not have enough capacity to learn patterns
+- **B)** ✅ Good starting point - reasonable capacity without overfitting risk
+- **C)** Too complex for this problem size - higher overfitting risk
+- **D)** Excessively deep - likely to overfit, slower training
+
+**Best practice:** Start simple with 1-2 hidden layers, then increase complexity only if needed.
+:::
+
+### Question 5: Training Diagnostics
+
+**Q:** You observe the following during training:
+- `loss_curve_`: [0.8, 0.6, 0.5, 0.48, 0.47, 0.46, ...]
+- Training accuracy: 0.95
+- Test accuracy: 0.72
+
+What's happening and how would you fix it?
+
+::: {.callout-note collapse="true"}
+## Answer
+
+**Problem**: The model is **overfitting**. The large gap between training (0.95) and test accuracy (0.72) indicates the model has memorized the training data rather than learning generalizable patterns.
+
+**Solutions:**
+
+1. **Increase regularization**:
+   ```python
+   alpha=0.01  # Higher alpha (from default 0.0001)
+   ```
+
+2. **Simplify architecture**:
+   ```python
+   hidden_layer_sizes=(50,)  # Instead of (200, 100)
+   ```
+
+3. **Enable early stopping**:
+   ```python
+   early_stopping=True,
+   validation_fraction=0.1,
+   n_iter_no_change=10
+   ```
+
+4. **Get more training data** if possible
+
+5. **Add dropout** (not available in scikit-learn, would need TensorFlow/PyTorch)
+:::
+
+### Question 6: Output Layer Selection
+
+**Q:** How does MLPClassifier automatically determine the output layer activation function?
+
+::: {.callout-note collapse="true"}
+## Answer
+
+MLPClassifier inspects `y_train` during `fit()` to determine the number of classes:
+
+**Binary Classification (2 classes):**
+- Uses **logistic (sigmoid)** activation on 1 output neuron
+- Outputs probability between 0 and 1
+- Prediction: class 1 if probability > 0.5, else class 0
+
+**Multi-Class Classification (3+ classes):**
+- Uses **softmax** activation on K output neurons (one per class)
+- Outputs K probabilities that sum to 1.0
+- Prediction: argmax(probabilities) - class with highest probability
+
+**Example:**
+```python
+# Binary: y = [0, 1, 0, 1, 1]
+mlp.fit(X, y)  # → 1 output neuron with sigmoid
+
+# Multi-class: y = [0, 1, 2, 1, 0]
+mlp.fit(X, y)  # → 3 output neurons with softmax
+```
+
+The `activation` parameter you set only affects **hidden layers**!
+:::
+
+### Question 7: Pipelines and Data Leakage
+
+**Q:** What's wrong with this code?
+
+```python
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+X_train, X_test = train_test_split(X_scaled, y)
+model.fit(X_train, y_train)
+```
+
+::: {.callout-note collapse="true"}
+## Answer
+
+**Problem**: **Data leakage!** The scaler was fit on the entire dataset (including test data) before splitting. This means the scaler learned statistics (mean, std) from the test set, which the model shouldn't have access to.
+
+**Correct approach:**
+
+```python
+# Split first
+X_train, X_test, y_train, y_test = train_test_split(X, y)
+
+# Fit scaler only on training data
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)  # Only transform, don't fit!
+
+model.fit(X_train_scaled, y_train)
+```
+
+**Or use a pipeline** (automatically prevents leakage):
+
+```python
+pipeline = Pipeline([
+    ('scaler', StandardScaler()),
+    ('model', MLPClassifier())
+])
+
+X_train, X_test, y_train, y_test = train_test_split(X, y)
+pipeline.fit(X_train, y_train)  # Scaler fits only on X_train
+```
+:::
+
+### Question 8: Regularization
+
+**Q:** You increase the `alpha` parameter from 0.0001 to 0.1. What effect will this have?
+
+::: {.callout-note collapse="true"}
+## Answer
+
+**Effect of increasing alpha (L2 regularization):**
+
+**Positive effects:**
+- **Reduces overfitting**: Penalizes large weights, encouraging simpler models
+- **Improves generalization**: Better test set performance
+- **Reduces train-test gap**: Training and test accuracy become closer
+
+**Potential negative effects:**
+- **May underfit** if alpha is too high: Model becomes too simple
+- **Training accuracy may decrease**: Model is constrained
+
+**Visual impact:**
+
+- Low alpha (0.0001): Complex decision boundary, may overfit
+- High alpha (0.1): Smoother decision boundary, better generalization but may be too simple
+
+**Rule of thumb:**
+- Start with default (0.0001)
+- Increase if you see overfitting (large train-test gap)
+- Decrease if model is underfitting (both train and test accuracy are low)
+:::
+
+### Question 9: Solver Comparison
+
+**Q:** What's the difference between `'sgd'` and `'adam'` solvers? When would you use each?
+
+::: {.callout-note collapse="true"}
+## Answer
+
+**SGD (Stochastic Gradient Descent):**
+- Classic optimization algorithm
+- Uses fixed learning rate (or schedule)
+- Simpler, more predictable
+- May require careful learning rate tuning
+- Can get stuck in local minima
+
+**Adam (Adaptive Moment Estimation):**
+- Adaptive learning rate for each parameter
+- Combines momentum and RMSprop
+- Generally converges faster
+- More robust to hyperparameter choices
+- Industry standard for deep learning
+
+**Recommendation:**
+- **Use Adam** (`solver='adam'`) for most cases - it's the default for good reason
+- **Use SGD** (`solver='sgd'`) only if:
+  - You need reproducibility with specific learning rate schedules
+  - You're experimenting with learning rate tuning
+  - You have specific domain knowledge suggesting SGD is better
+
+**Performance comparison** (typical):
+- Adam: Faster convergence, higher accuracy in fewer epochs
+- SGD: May require more iterations but can work well with proper tuning
+:::
+
+### Question 10: Multi-Step Pipeline
+
+**Q:** Create a pipeline that:
+1. Selects the top 10 features
+2. Scales the selected features
+3. Trains an MLP with 2 hidden layers (100, 50 neurons)
+
+Then use GridSearchCV to tune the MLP's alpha parameter.
+
+::: {.callout-note collapse="true"}
+## Answer
+
+```python
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.feature_selection import SelectKBest, f_classif
+from sklearn.neural_network import MLPClassifier
+from sklearn.model_selection import GridSearchCV
+
+# Create pipeline
+pipeline = Pipeline([
+    ('feature_selection', SelectKBest(f_classif, k=10)),
+    ('scaler', StandardScaler()),
+    ('mlp', MLPClassifier(
+        hidden_layer_sizes=(100, 50),
+        max_iter=1000,
+        early_stopping=True,
+        random_state=42
+    ))
+])
+
+# Define parameter grid (use double underscore!)
+param_grid = {
+    'mlp__alpha': [0.0001, 0.001, 0.01, 0.1]
+}
+
+# GridSearchCV
+grid_search = GridSearchCV(
+    pipeline,
+    param_grid,
+    cv=5,
+    scoring='accuracy'
+)
+
+# Fit
+grid_search.fit(X_train, y_train)
+
+# Best parameters
+print("Best alpha:", grid_search.best_params_['mlp__alpha'])
+print("Best CV score:", grid_search.best_score_)
+
+# Evaluate on test set
+test_score = grid_search.score(X_test, y_test)
+print("Test score:", test_score)
+```
+
+**Key points:**
+- Use `step__parameter` format for GridSearchCV
+- Pipeline automatically handles the workflow
+- SelectKBest fits only on training data
+- Scaler fits only on selected features from training data
+:::
+
+### Question 11: Business Application
+
+**Q:** You're building a credit risk model using MLPClassifier. You achieve 92% accuracy, but the business team says they're more concerned about **not approving risky customers** (who will default) than occasionally rejecting good customers. How would you adjust your model evaluation?
+
+::: {.callout-note collapse="true"}
+## Answer
+
+The business priority is **minimizing false negatives** (risky customers classified as safe). This means **recall for the "default" class** is more important than overall accuracy.
+
+**Adjustments:**
+
+1. **Use appropriate metrics:**
+   ```python
+   from sklearn.metrics import classification_report, recall_score
+
+   # Focus on recall for the default class (class 1)
+   recall = recall_score(y_test, y_pred, pos_label=1)
+   print(f"Recall for defaults: {recall}")
+
+   # Full report
+   print(classification_report(y_test, y_pred,
+                               target_names=['No Default', 'Default']))
+   ```
+
+2. **Adjust decision threshold:**
+   ```python
+   # Get probabilities instead of hard predictions
+   y_proba = mlp.predict_proba(X_test)[:, 1]
+
+   # Lower threshold to catch more defaults (higher recall)
+   threshold = 0.3  # Instead of default 0.5
+   y_pred_adjusted = (y_proba > threshold).astype(int)
+   ```
+
+3. **Use class weights** to penalize missing defaults more:
+   ```python
+   # Not available in MLPClassifier, but good to know for other models
+   # Would need to use sample_weight in fit() or switch to other models
+   ```
+
+4. **Calculate business cost:**
+   ```python
+   # Example costs
+   cost_false_negative = 17500  # Lost if we approve a default
+   cost_false_positive = 2500   # Lost revenue from rejected good customer
+
+   # Calculate total cost for different thresholds
+   # Choose threshold that minimizes total business cost
+   ```
+
+**Key insight**: Accuracy isn't always the right metric. Match your evaluation to business objectives!
+:::
+
+### Question 12: MNIST Performance
+
+**Q:** You're training an MLP on MNIST (28×28 grayscale images, 10 digit classes). After 10 epochs with architecture `(128, 64)`, you get 95% test accuracy. What could you try to improve performance?
+
+::: {.callout-note collapse="true"}
+## Answer
+
+**Potential improvements:**
+
+1. **More training epochs:**
+   ```python
+   max_iter=50  # Instead of 10
+   ```
+   Loss might still be decreasing; give it more time.
+
+2. **Larger/deeper architecture:**
+   ```python
+   hidden_layer_sizes=(256, 128, 64)  # More capacity
+   ```
+   MNIST is complex enough to benefit from deeper networks.
+
+3. **Adjust learning rate:**
+   ```python
+   learning_rate_init=0.01  # Try higher or lower
+   learning_rate='adaptive'  # Auto-adjust if plateau
+   ```
+
+4. **Regularization tuning:**
+   ```python
+   alpha=0.001  # Adjust to find sweet spot
+   ```
+
+5. **Different activation:**
+   ```python
+   activation='tanh'  # Sometimes works better than relu
+   ```
+
+6. **Ensure proper preprocessing:**
+   ```python
+   X = X / 255.0  # Normalize pixels to [0, 1]
+   ```
+
+7. **Use better optimizer:**
+   ```python
+   solver='adam'  # If not already using it
+   ```
+
+8. **For even better performance**, consider:
+   - Switching to TensorFlow/Keras for CNNs (designed for images)
+   - Data augmentation (rotations, shifts)
+   - Batch normalization
+   - Dropout layers
+
+**Most likely cause** if accuracy is stuck at 95%: Need more epochs or deeper network. 95% is actually quite good for a simple MLP on MNIST!
+:::
+
+---
+
+## Study Tips
+
+### How to Use This Guide
+
+1. **First pass**: Read through all sections, focus on understanding concepts
+2. **Practice**: Work through the practice questions without looking at answers
+3. **Active recall**: Try to explain concepts in your own words
+4. **Code practice**: Implement examples from scratch in Jupyter notebook
+5. **Review**: Focus extra time on sections marked with ⚠️ warnings
+
+### Key Topics to Master
+
+**High Priority:**
+- Epochs vs iterations vs batches
+- Forward propagation and backpropagation
+- Activation functions (especially ReLU, sigmoid, softmax)
+- Feature scaling (why it's critical)
+- Pipeline usage to prevent data leakage
+- Overfitting vs underfitting diagnostics
+
+**Medium Priority:**
+- Architecture design guidelines
+- Hyperparameter tuning strategies
+- Early stopping mechanism
+- GridSearchCV with pipelines
+- Business metric interpretation
+
+**Good to Know:**
+- Historical context of neural networks
+- Solver comparisons (Adam vs SGD)
+- Advanced regularization techniques
+- Production deployment considerations
+
+### Common Exam Question Types
+
+1. **Conceptual**: "Explain the difference between..."
+2. **Code debugging**: "What's wrong with this code?"
+3. **Parameter selection**: "Which architecture is most appropriate for..."
+4. **Interpretation**: "You observe these training curves, what's happening?"
+5. **Application**: "How would you apply neural networks to solve..."
+6. **Code writing**: "Write code to implement..."
+
+---
+
+## Additional Resources
+
+### Official Documentation
+- [scikit-learn MLP Documentation](https://scikit-learn.org/stable/modules/neural_networks_supervised.html)
+- [scikit-learn Pipeline Documentation](https://scikit-learn.org/stable/modules/generated/sklearn.pipeline.Pipeline.html)
+
+### Books
+- *Neural Networks and Deep Learning* by Michael Nielsen (free online)
+- *Deep Learning* by Goodfellow, Bengio, and Courville
+
+### Online Courses
+- 3Blue1Brown Neural Networks Series (YouTube)
+- Fast.ai Practical Deep Learning
+- Coursera Deep Learning Specialization
+
+### Practice Datasets
+- Iris (multi-class classification)
+- Breast Cancer (binary classification)
+- Diabetes (regression)
+- MNIST (image classification)
+
+---
+
+## Final Checklist
+
+Before the quiz/exam, ensure you can:
+
+**Conceptual Understanding:**
+- [ ] Explain neural network architecture components
+- [ ] Describe the training process (forward/backward propagation)
+- [ ] List and explain activation functions
+- [ ] Understand loss functions and optimization
+
+**Implementation:**
+- [ ] Configure MLPClassifier/MLPRegressor with appropriate parameters
+- [ ] Create pipelines for preprocessing + modeling
+- [ ] Use GridSearchCV for hyperparameter tuning
+- [ ] Properly split and scale data to prevent leakage
+
+**Evaluation:**
+- [ ] Interpret loss_curve_ and validation_scores_
+- [ ] Diagnose overfitting and underfitting
+- [ ] Calculate and interpret classification/regression metrics
+- [ ] Make business recommendations based on model results
+
+**Best Practices:**
+- [ ] Always scale features for neural networks
+- [ ] Use early stopping to prevent overfitting
+- [ ] Start with simple architectures, add complexity as needed
+- [ ] Monitor training curves for diagnostics
+- [ ] Save models using joblib for deployment
+
+---
+
+## Good luck with your studies!
+
+Remember: Neural networks are powerful tools, but the key to success is understanding **when** to use them, **how** to configure them properly, and **how** to interpret their results. Focus on the fundamentals, practice with real code, and you'll do great!
+
+If you have questions, review the relevant notebook sections or reach out during office hours.

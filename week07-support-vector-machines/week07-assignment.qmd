@@ -1,0 +1,593 @@
+---
+title: "Week 7 Assignment: Email Spam Detection with SVM"
+format: html
+---
+
+# 1. Business Context: SecureInbox Email Filtering System
+
+## 1.1. Background
+
+You are a data scientist at **SecureInbox**, a cybersecurity company that provides email filtering services to small and medium-sized businesses. Your company's email filter currently uses simple rule-based systems (e.g., blocking emails with too many exclamation marks or certain keywords), but these are becoming increasingly ineffective against sophisticated spam campaigns.
+
+## 1.2. The Problem
+
+Your manager has tasked you with building a **machine learning-based spam filter** using Support Vector Machines (SVM). The company has collected data from 800 emails, with features extracted from email content and metadata. Each email has been manually labeled by security analysts as either legitimate or spam.
+
+## 1.3. Business Requirements
+
+The filter must correctly identify spam with high accuracy to protect users from malicious content.
+
+Spam marked as legitimate is **very concerning** - spam could contain phishing attempts or malware that reach users' inboxes.
+
+Legitimate emails marked as spam is **problematic** - important business communications could be missed, affecting productivity.
+
+The model should efficiently handle the 10-20 features extracted from emails for real-time filtering.
+
+## 1.4. Your Task
+
+Build and evaluate an SVM-based spam classifier, compare different kernel approaches, and provide recommendations to your manager about which model to deploy in production.
+
+---
+
+# 2. Dataset Description
+
+The dataset `email_spam_data.csv` contains **800 emails** with the following features:
+
+## 2.1. Email Content Features
+
+| Feature | Description | Typical Range |
+|---------|-------------|---------------|
+| `capital_letter_ratio` | Percentage of uppercase letters | 0-100% |
+| `exclamation_count` | Number of exclamation marks (!) | 0-20+ |
+| `dollar_sign_count` | Number of dollar signs ($) | 0-10+ |
+| `subject_length` | Length of email subject line | 10-100 characters |
+| `link_count` | Number of hyperlinks in email | 0-10+ |
+| `urgent_word_count` | Count of urgent words (FREE, WIN, ACT NOW, etc.) | 0-15+ |
+| `business_word_count` | Count of legitimate business terms | 0-15+ |
+| `html_content_ratio` | Percentage of HTML formatting | 0-100% |
+| `image_count` | Number of embedded images | 0-10+ |
+| `email_length` | Total email length in characters | 100-5000 |
+
+## 2.2. Derived Features
+
+These features are already calculated in the dataset:
+
+| Feature | Description |
+|---------|-------------|
+| `caps_exclaim_ratio` | Ratio of capitals to exclamations |
+| `links_per_100_chars` | Link density per 100 characters |
+
+## 2.3. Target Variable
+
+- **`is_spam`**: 0 = Legitimate email, 1 = Spam email
+
+::: {.callout-note}
+## Dataset Generation
+
+Run `python generate_spam_data.py` to create the `email_spam_data.csv` file before starting the assignment.
+:::
+
+---
+
+# 3. Assignment Tasks
+
+::: {.callout-tip}
+## Deliverable Format
+
+Complete all tasks in a Jupyter notebook named `week07_assignment_[yourname].ipynb`.
+
+Use markdown cells for explanations and interpretations. Make sure all code cells are executed and show outputs.
+:::
+
+## 3.1. Task 1: Data Loading and Exploration
+
+**Points: 4**
+
+### 3.1.1. 1.1 Generate and Load Dataset
+
+Generate the dataset by running:
+
+```python
+python generate_spam_data.py
+```
+
+Then load the data and display:
+
+- Dataset shape (rows and columns)
+- First 10 rows
+- Data types of all columns
+- Check for missing values
+
+### 3.1.2. 1.2 Class Distribution Analysis
+
+Perform initial analysis:
+
+- Calculate the class distribution (how many spam vs. legitimate emails)
+- Is the dataset balanced or imbalanced?
+- What percentage of emails are spam?
+- Why does class balance matter for machine learning?
+
+### 3.1.3. 1.3 Exploratory Data Analysis
+
+Compute and display summary statistics:
+
+- Calculate mean, standard deviation, min, and max for all features
+- Group statistics by spam/legitimate class
+- Create **at least 2 visualizations** that show differences between spam and legitimate emails
+
+**Suggested visualizations:**
+
+- Box plots comparing feature distributions
+- Histograms showing feature differences
+- Scatter plots of feature relationships
+
+### 3.1.4. 1.4 Business Interpretation
+
+Analyze your findings:
+
+1. Identify which **3 features** have the largest difference between spam and legitimate emails
+2. Explain in 2-3 sentences **why** these features might be good indicators of spam
+3. From a business perspective, which features would be easiest vs. hardest for spammers to manipulate?
+
+---
+
+## 3.2. Task 2: Data Preparation
+
+**Points: 3**
+
+### 3.2.1. 2.1 Feature Selection
+
+Select features and target:
+
+- Use all **10 original features** (exclude the 2 derived features for now)
+- Create `X` (feature matrix) and `y` (target vector) variables
+- Print the shape of X and y to verify
+
+::: {.callout-tip}
+The original features are: `capital_letter_ratio`, `exclamation_count`, `dollar_sign_count`, `subject_length`, `link_count`, `urgent_word_count`, `business_word_count`, `html_content_ratio`, `image_count`, `email_length`
+:::
+
+### 3.2.2. 2.2 Train-Test Split
+
+Split the data properly:
+
+```python
+from sklearn.model_selection import train_test_split
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y,
+    test_size=0.30,
+    random_state=42,
+    stratify=y
+)
+```
+
+**Verify your split:**
+
+- Print the shapes of X_train, X_test, y_train, y_test
+- Calculate and display the class distribution in both train and test sets
+- Confirm that stratification maintained the class proportions
+
+### 3.2.3. 2.3 Feature Scaling
+
+::: {.callout-warning}
+## Critical Step for SVM!
+
+Feature scaling is **absolutely essential** for SVM to work properly. Without it, your model will perform poorly.
+:::
+
+Implement proper feature scaling:
+
+```python
+from sklearn.preprocessing import StandardScaler
+
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+```
+
+**Important questions to answer:**
+
+1. Why do we `fit_transform()` on training data but only `transform()` on test data?
+2. Explain in 2-3 sentences why feature scaling is critical for SVM (hint: think about distance calculations)
+3. What would happen if we forgot to scale the features?
+
+---
+
+## 3.3. Task 3: Baseline SVM with Linear Kernel
+
+**Points: 5**
+
+### 3.3.1. 3.1 Train Linear SVM
+
+Train your first SVM model:
+
+```python
+from sklearn.svm import SVC
+
+svm_linear = SVC(kernel='linear', random_state=42)
+svm_linear.fit(X_train_scaled, y_train)
+```
+
+**Report:**
+
+- Training accuracy
+- Training time (optional: use `%%time` magic command)
+
+### 3.3.2. 3.2 Evaluate on Test Set
+
+Make predictions and calculate metrics:
+
+```python
+from sklearn.metrics import accuracy_score, classification_report
+from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
+
+y_pred_linear = svm_linear.predict(X_test_scaled)
+```
+
+**Display the following:**
+
+1. Test accuracy
+2. Classification report (precision, recall, F1-score for both classes)
+3. Confusion matrix visualization using `ConfusionMatrixDisplay`
+
+::: {.callout-tip}
+Pay special attention to the classification report. Precision and recall tell you different things about your model's performance on each class.
+:::
+
+### 3.3.3. 3.3 Analyze Support Vectors
+
+Examine model complexity:
+
+```python
+n_support_vectors = len(svm_linear.support_vectors_)
+total_training_samples = len(X_train)
+support_vector_percentage = (n_support_vectors / total_training_samples) * 100
+```
+
+**Answer these questions:**
+
+1. How many support vectors does the model have?
+2. What percentage of training data are support vectors?
+3. What does this percentage tell you about model complexity?
+   - If >60%: Model might be too complex
+   - If 20-50%: Good range
+   - If <15%: Model might be too simple
+
+### 3.3.4. 3.4 Business Interpretation
+
+::: {.callout-important}
+## Critical Business Analysis
+
+From the confusion matrix, answer:
+
+1. How many **spam emails** were incorrectly classified as legitimate? (**False Negatives**)
+2. How many **legitimate emails** were incorrectly classified as spam? (**False Positives**)
+3. Which type of error is **more concerning** for SecureInbox's business and why?
+4. If you had to choose between 95% precision or 95% recall for the spam class, which would you prioritize and why?
+:::
+
+---
+
+## 3.4. Task 4: SVM with RBF Kernel
+
+**Points: 5**
+
+### 3.4.1. 4.1 Train RBF Kernel SVM
+
+Now train a non-linear SVM:
+
+```python
+svm_rbf = SVC(kernel='rbf', gamma='scale', random_state=42)
+svm_rbf.fit(X_train_scaled, y_train)
+```
+
+**Report:**
+
+- Training accuracy
+- Compare training time with linear kernel (if you measured it)
+
+### 3.4.2. 4.2 Evaluate on Test Set
+
+Make predictions and calculate the same metrics as Task 3:
+
+```python
+y_pred_rbf = svm_rbf.predict(X_test_scaled)
+```
+
+**Display:**
+
+1. Test accuracy
+2. Classification report
+3. Confusion matrix visualization
+
+### 3.4.3. 4.3 Model Comparison
+
+Create a comparison table showing:
+
+| Metric | Linear Kernel | RBF Kernel |
+|--------|--------------|------------|
+| Training Accuracy | ? | ? |
+| Test Accuracy | ? | ? |
+| Number of Support Vectors | ? | ? |
+| False Positives | ? | ? |
+| False Negatives | ? | ? |
+| Spam Precision | ? | ? |
+| Spam Recall | ? | ? |
+
+**Create at least one visualization comparing the two models** (e.g., bar chart of metrics, grouped confusion matrices)
+
+### 3.4.4. 4.4 Kernel Selection and Overfitting Analysis
+
+Answer the following questions:
+
+1. **Which kernel performed better** on the test set? By how much?
+
+2. **Overfitting analysis:**
+   - For each model, calculate: `training_accuracy - test_accuracy`
+   - Is there evidence of overfitting in either model?
+   - What does the train-test gap tell you?
+
+3. **Support vector comparison:**
+   - Which kernel uses more support vectors?
+   - What does this suggest about model complexity?
+
+4. **Final recommendation:**
+   - Write 3-4 sentences explaining which kernel you would recommend deploying
+   - Consider: accuracy, overfitting, false negative rate, false positive rate, and model complexity
+   - Justify your choice from a business perspective
+
+::: {.callout-note}
+Higher accuracy isn't always better if the model is overfitting or misses critical spam emails!
+:::
+
+---
+
+## 3.5. Task 5: Business Recommendations
+
+**Points: 3**
+
+### 3.5.1. 5.1 Model Selection for Production
+
+Based on your complete analysis, write a recommendation memo:
+
+**Your recommendation should address:**
+
+1. Which model (linear SVM or RBF SVM) would you recommend for SecureInbox's production email filter?
+
+2. Justify your choice considering:
+   - Overall accuracy
+   - False negative rate (missed spam - security risk)
+   - False positive rate (legitimate emails blocked - user frustration)
+   - Model complexity and interpretability
+   - Computational efficiency for real-time filtering
+
+3. What is the main risk of deploying this model?
+
+### 3.5.2. 5.2 Deployment Considerations
+
+Answer these questions about putting the model into production:
+
+1. **Acceptable accuracy threshold:**
+   - What threshold accuracy would you consider acceptable for deploying this filter?
+   - Why did you choose this threshold?
+   - Is 85% accuracy good enough? What about 90%? 95%?
+
+2. **Monitoring strategy:**
+   - How would you monitor the model's performance after deployment?
+   - What metrics would you track?
+   - How often would you check these metrics?
+
+3. **Model degradation:**
+   - What would you do if spam tactics evolve and the model's accuracy drops from 90% to 75%?
+   - What options does SecureInbox have?
+
+### 3.5.3. 5.3 Feature Engineering Suggestions
+
+Based on your exploratory analysis, suggest improvements:
+
+1. Propose **2-3 additional features** that could improve the spam filter
+2. Explain **why** these features might be useful (be specific about spam patterns)
+3. Would these features be easy or difficult to extract from emails?
+
+**Example features to consider:**
+
+- Time of day email was sent
+- Presence of attachments
+- Sender domain reputation
+- Reply-to address differs from sender
+- Use of all caps in subject line
+
+::: {.callout-tip}
+## Think Like a Data Scientist
+
+Good feature suggestions should be:
+
+1. **Measurable** - Can be extracted from email data
+2. **Discriminative** - Different for spam vs. legitimate emails
+3. **Robust** - Hard for spammers to manipulate
+:::
+
+---
+
+# 4. Deliverables
+
+::: {.callout-important}
+## Submit to Canvas
+
+Submit the following files:
+
+1. **`week07_assignment_[yourname].ipynb`**
+   - Jupyter notebook with all code, outputs, and markdown explanations
+   - All code cells must be executed and show outputs
+   - Use markdown cells to answer all interpretation questions
+   - Include your name and date at the top
+
+2. **`email_spam_data.csv`**
+   - The dataset generated from the provided script
+
+3. **Optional:** Any additional visualizations or analysis documents
+:::
+
+::: {.callout-warning}
+## Before Submitting
+
+Check that:
+
+- All code cells execute without errors
+- All visualizations are visible
+- All interpretation questions are answered
+- Markdown is properly formatted
+- Your name is on the notebook
+:::
+
+---
+
+# 5. Grading Rubric
+
+**Total Points: 20**
+
+| Component | Points | Evaluation Criteria |
+|-----------|--------|---------------------|
+| **Task 1: Data Exploration** | 4 | • Data loaded correctly with no errors (1 pt)<br>• Comprehensive EDA with appropriate visualizations (2 pts)<br>• Business interpretation of feature differences (1 pt) |
+| **Task 2: Data Preparation** | 3 | • Correct train/test split with stratification (1 pt)<br>• Proper feature scaling (fit on train, transform both) (1.5 pts)<br>• Clear explanation of why scaling is critical for SVM (0.5 pt) |
+| **Task 3: Linear SVM** | 5 | • Model trained correctly with proper evaluation (1.5 pts)<br>• Comprehensive evaluation metrics displayed (1.5 pts)<br>• Support vector analysis (1 pt)<br>• Business interpretation of errors (1 pt) |
+| **Task 4: RBF SVM** | 5 | • Model trained correctly with proper evaluation (1.5 pts)<br>• Comprehensive comparison between kernels (1.5 pts)<br>• Overfitting analysis (1 pt)<br>• Kernel selection justification (1 pt) |
+| **Task 5: Business Recommendations** | 3 | • Clear model recommendation with justification (1.5 pts)<br>• Thoughtful deployment considerations (1 pt)<br>• Reasonable feature engineering suggestions (0.5 pt) |
+
+## 5.1. Additional Evaluation Criteria
+
+Beyond the rubric points, your work will be evaluated on:
+
+**Code Quality (part of each task score):**
+
+- Clean, well-commented code
+- Proper variable naming conventions
+- Code executes without errors
+- Efficient implementation
+
+**Documentation Quality (part of each task score):**
+
+- Clear markdown explanations
+- Answers demonstrate understanding of concepts
+- Professional presentation
+- Proper grammar and formatting
+
+**Completeness:**
+
+- All tasks completed
+- All questions answered thoroughly
+- Required visualizations included
+- Business context maintained throughout
+
+---
+
+# 6. Hints and Tips
+
+::: {.callout-warning}
+## Feature Scaling - Critical for SVM!
+
+SVM is extremely sensitive to feature scales because it computes distances between points. If `email_length` ranges from 100-5000 while `image_count` ranges from 0-10, the SVM will be dominated by `email_length`.
+
+Always use `StandardScaler` to transform features to zero mean and unit variance.
+:::
+
+::: {.callout-note}
+## Class Imbalance
+
+Check if your dataset is imbalanced. If spam is much less common than legitimate emails:
+
+- Overall accuracy might be misleading
+- Pay more attention to **precision** and **recall** for the spam class
+- F1-score gives a better overall picture
+
+In this dataset, spam is ~40% of emails, which is reasonably balanced.
+:::
+
+::: {.callout-tip}
+## Support Vectors
+
+The percentage of training data that are support vectors tells you about model complexity:
+
+- **>60%**: Too complex, likely overfitting
+- **20-50%**: Healthy range
+- **<15%**: Might be too simple, possibly underfitting
+
+More support vectors = more complex decision boundary
+:::
+
+---
+
+# 7. Resources
+
+## 7.1. Course Materials
+
+- **Week 7 Lecture Notes:** SVM Fundamentals
+- **Week 7 Notebook:** `week07-part2-svc-svm-fundamentals.ipynb`
+- **Course Readings:** SVM chapter in textbook
+
+## 7.2. Documentation
+
+- [Scikit-learn SVC](https://scikit-learn.org/stable/modules/generated/sklearn.svm.SVC.html)
+- [StandardScaler](https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.StandardScaler.html)
+- [Classification Metrics](https://scikit-learn.org/stable/modules/model_evaluation.html#classification-metrics)
+
+## 7.3. Additional Reading
+
+- Understanding Precision vs Recall
+- ROC Curves and AUC (for advanced students)
+- Cost-Sensitive Learning (handling class imbalance)
+
+---
+
+# 8. Frequently Asked Questions
+
+**Q: Should I use the derived features (`caps_exclaim_ratio`, `links_per_100_chars`)?**
+
+A: For the main tasks (Tasks 2-4), use only the original 10 features. However, you're encouraged to experiment with derived features in Task 5 or for extra insights.
+
+---
+
+**Q: How do I generate the dataset?**
+
+A: Run `python generate_spam_data.py` in your terminal. This will create `email_spam_data.csv` in the same directory.
+
+**Q: My model's accuracy is around 85-90%. Is that good enough?**
+
+A: For spam detection, this is reasonable but not excellent. In your business recommendations (Task 5), discuss what accuracy threshold would be acceptable and why.
+
+---
+
+**Q: Should I tune hyperparameters like C and gamma?**
+
+A: No, use the default parameters for this assignment. We'll cover hyperparameter tuning in Week 8.
+
+**Q: Should I scale the target variable (y)?**
+
+A: **No!** Only scale the features (X). The target variable (is_spam) should remain as 0s and 1s.
+
+---
+
+**Q: Can I work with a partner?**
+
+A: You may **discuss concepts** with classmates, but all submitted work must be your own. Do not share code or notebooks.
+
+---
+
+::: {.callout-important}
+## Final Reminders
+
+**Success in this assignment depends on:**
+
+1. **Understanding the business context** - This isn't just an ML exercise
+2. **Proper feature scaling** - SVM will fail without it
+3. **Thoughtful interpretation** - Explain what your results mean
+4. **Clear documentation** - Use markdown cells extensively
+5. **Attention to detail** - Answer all questions thoroughly
+
+**Good luck! Remember: Understanding the business context and interpreting your results is just as important as getting the code to run.**
+:::
+
+---
+
+**Questions? Post on Canvas Discussion Board or attend office hours.**
